@@ -74,7 +74,9 @@ BARE = {"hub-core", "battery", "chain-cap", "dial", "hub-radio"}
 HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22918"), "numpad": ("MCP23S17-E/SO", "TPS22918"),
         "pod": ("SWD",)}
 ORDER_NOTE = "Assembled boards: order assembly of 2, not 5, where the board house allows (every assembled board carries a full set of parts)."
-PLATE_NOTE = ["Switch plate: FR4, 1.6 mm (user, 2026-11-14), NO COPPER on either side; order as a plain 2-layer board. "
+PLATE_NOTE = ["FALLBACK, not in the first order (user, 2026-11-15): the first plates are printed in ASA "
+              "(mech/case/build_case.py, part plate-print); this FR4 plate is ordered only if the printed one fails.",
+              "Switch plate: FR4, 1.6 mm (user, 2026-11-14), NO COPPER on either side; order as a plain 2-layer board. "
               "Thickness tolerance matters: MX switches clip into 1.5 +/- 0.1 mm.",
               "Cut-outs: 14.0 mm square with 0.5 mm corner radius (routed, not drilled); all holes non-plated."]
 
@@ -191,7 +193,9 @@ def main():
              "| Board | Per keyboard | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
              "| --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
             ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn`, `port-module` and `usb-port`;",
-             "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into.",
+             "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into",
+             "(**fallback only**: the first plates are printed in ASA, `build/case/<module>/<module>-plate-print.stl`).",
+             "Key boards: hot-swap sockets are HanElectricity CPG151101S11-2 (JLC C49352235), matrix diodes B5819W (JLC C8598).",
              "The per-board notes list what to ask the board house before the order (D7)."]
             + ["", "Not exported:"] * bool(failed) + failed) + "\n")
     sys.exit(1 if failed else 0)

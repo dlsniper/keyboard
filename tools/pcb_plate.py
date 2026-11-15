@@ -49,6 +49,12 @@ SLOT_W = 3.6             # slot over the spare-pin header
 WEB_MIN = 1.2            # least FR4 between two cut-outs
 EDGE_MIN = 1.5           # least FR4 between a cut-out and the outline
 HOLE_D = 2.2
+# Printed plate (cost session C, 2026-11-15; built by mech/case/build_case.py from the "printed" block of the geometry):
+# a 1.5 mm skin with the M0 test cell's cut-out, ribs under it wherever no switch latch, stabiliser or wire needs room.
+PRINT_CUT = 14.1         # FDM switch cut-out (mech/testcell, signed off at M0)
+PRINT_POCKET = 15.6      # square under the skin, round each switch: room for the latches on any side
+PRINT_STAB = (5.0, -10.5, 12.5)      # stabiliser housing under the skin: half width, y from, y to (check on the parts)
+PRINT_WIRE = 5.5         # the wire's strip between the two housings starts at this y (the notch side)
 
 
 # ---- small geometry ---------------------------------------------------------------------------
@@ -181,6 +187,21 @@ def build(name, field_only):
                 cuts.append(("slot", ref, [((ax - ux * e + s * -uy * w, ay - uy * e + s * ux * w) if end == 0 else
                                             (bx + ux * e + s * -uy * w, by + uy * e + s * ux * w), 1.0)
                                            for end, s in ((0, 1), (1, 1), (1, -1), (0, -1))]))
+    raw = lambda k, pts, turn=0.0: [p for p, _ in framed(k, pts, turn)]
+    sq = lambda a: ((-a / 2, -a / 2), (a / 2, -a / 2), (a / 2, a / 2), (-a / 2, a / 2))
+    printed = {"switch": [], "pocket": [], "thickness": 1.5}
+    for k in keys:
+        if k["kind"] == "encoder":
+            continue
+        printed["switch"].append(raw(k, sq(PRINT_CUT)))
+        printed["pocket"].append(raw(k, sq(PRINT_POCKET)))
+        if k["stab"]:
+            turn = -90.0 if k["h"] > k["w"] else 0.0
+            hw, y0, y1 = PRINT_STAB
+            for side in (-1, 1):
+                x = side * STAB_X
+                printed["pocket"].append(raw(k, ((x - hw, y0), (x + hw, y0), (x + hw, y1), (x - hw, y1)), turn))
+            printed["pocket"].append(raw(k, ((-STAB_X, PRINT_WIRE), (STAB_X, PRINT_WIRE), (STAB_X, y1), (-STAB_X, y1)), turn))
     shapes = [(kind, kid, fillet(pts)) for kind, kid, pts in cuts]
     polys = [(kind, kid, polyline(arcs)) for kind, kid, arcs in shapes]
 
@@ -257,6 +278,8 @@ def build(name, field_only):
             f"least web {web[0]:.2f} mm ({web[1]}), least edge margin {margin[0]:.2f} mm ({margin[1]})")
     geom = {"outline": edge, "cuts": [q for _, _, q in polys], "holes": kb_only, "dial_holes": dial_holes, "hole_d": HOLE_D, "port": port,
             "board": [list(c) for c in corners], "thickness": THICKNESS, "plate_z": PLATE_Z}
+    printed["other"] = [q for kind, _, q in polys if kind != "switch"]
+    geom["printed"] = printed
     return outline, shapes, holes, errors, info, geom, at
 
 

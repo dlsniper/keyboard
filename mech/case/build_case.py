@@ -89,6 +89,13 @@ DECK = 16.5                    # rail walls under the pod: 2.5 mm under its unde
 POD_TOOTH = (6.0, 2.5)         # support under the pod's rear edge: width along the rear wall, depth from its inner face (pod_case.py)
 LID_Z, LID_T, LID_EDGE, GROOVE = 17.2, 1.6, 1.0, 0.7    # sliding lids: seat, body, edge flange in the groove, groove depth in the walls
 HOOD_X0 = -22.9                # cover's west end over the rail in the bay frame: room for the lead's plug beside the pod
+# ---- printed plate (cost session C, 2026-11-15; geometry from tools/pcb_plate.py "printed"): a skin with the test cell's
+# cut-outs and ribs under it down to the key board; bosses at the plate screws stand on the board (no loose spacers).
+# Same outline, top face and holes as the FR4 plate, so the tray takes either.
+RIB_GAP = 0.2          # ribs end this far above the key board; the bosses carry
+PRINT_BOSS = 6.0
+PRINT_HOLE = 2.4       # M2 through a printed hole
+ASA_E, FR4_E = 2.0, 22.0       # GPa, estimates (printed ASA in the layer plane; FR4)
 FLAT = {}              # part name -> the shape as it lies on the printer bed, where that is not the assembly position
 CAP_Z = (6.5, 17.5)    # keycap envelope above the plate top (for the picture and the clash checks only)
 
@@ -343,6 +350,25 @@ def build(name):
         hood = hood.cut(cyl(dh[1], SCREW_D, 0, 99)).cut(cyl(dh[1], HEAD_D, zh - HEAD_H, 99)).removeSplitter()
         dparts = {"dial-hood": hood, "dial-frame": frame.removeSplitter()}
 
+    # ---- printed plate
+    pp = d["plate"]["printed"]
+    zs = Z_PTOP - pp["thickness"]
+    pout = poly([c(p) for p in d["plate"]["outline"]])
+    all_holes = plate_holes + [c(h) for h in d["plate"].get("dial_holes", [])]
+    thru = [prism(poly([c(p) for p in q]), Z_BTOP - 1, Z_PTOP + 1) for q in pp["switch"] + pp["other"]]
+    thru += [cyl(h, PRINT_HOLE, Z_BTOP - 1, Z_PTOP + 1) for h in all_holes]
+    ribs = prism(pout, Z_BTOP + RIB_GAP, zs).cut([prism(poly([c(p) for p in q]), Z_BTOP - 1, zs) for q in pp["pocket"]])
+    if dial:                                      # the dial frame keeps its place between board and skin
+        ribs = ribs.cut(dbx(-11.6, 11.6, -13.7, 21.7, 0, zs))
+    pplate = prism(pout, zs, Z_PTOP).fuse([ribs] + [cyl(h, PRINT_BOSS, Z_BTOP, zs) for h in plate_holes]).cut(thru).removeSplitter()
+    turned = pplate.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
+    FLAT["plate-print"] = turned                  # top face on the bed, ribs up, no supports
+    stab_keys = [k for k in d["keys"] if k["kind"] == "switch" and k["w"] >= 2 and k["h"] == 1]
+    fk = c((stab_keys[0]["x"], stab_keys[0]["y"]))
+    fit_plate = pplate.common(Part.makeBox(64, 46, 60, V(fk.x - 32, fk.y - 23, -1)))
+    turned = fit_plate.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
+    FLAT["fit-plate"] = turned
+
     # ---- small printed parts
     tube = lambda p, dia, z0, z1: cyl(p, dia, z0, z1).cut(cyl(p, SCREW_D, z0 - 1, z1 + 1))
     spacers = Part.makeCompound([tube(h, SPACER_D, Z_BTOP, Z_PLATE) for h in plate_holes])
@@ -356,13 +382,13 @@ def build(name):
     p0, p1 = q - n * (4 * math.sqrt(2)), q + n * (34 * math.sqrt(2))
     fit_front = tray.common(Part.makeBox(abs(p1.x - p0.x), abs(p1.y - p0.y), 60, V(min(p0.x, p1.x), min(p0.y, p1.y), -1)))
 
-    parts = {"tray": tray, "cover": cover, "spacers": spacers, "sleeves": sleeves}
+    parts = {"tray": tray, "cover": cover, "plate-print": pplate, "spacers": spacers, "sleeves": sleeves}
     parts.update({k_: v[0] for k_, v in bars.items()})
     parts.update(dparts)
     refs = {"board": board, "plate": plate, "port": port, "caps": caps}
     if dref:
         refs["dial"] = dref
-    fits = {"fit-bay": fit_bay, "fit-front": fit_front}
+    fits = {"fit-bay": fit_bay, "fit-front": fit_front, "fit-plate": fit_plate}
     extra = []
     if VARIANT == "pod":
         import importlib.util
@@ -386,15 +412,29 @@ def build(name):
                f"bay M2 x {(Z_COVER - HEAD_H - Z_PORT_TOP) + PORT_T + PORT_GAP + PCB_T + 4:.1f} for a full insert (M2 x 22)")
     rep.append("tilt bars (M2 x 6 into 2 inserts set from below): " + ", ".join(f"{k_} {v[1]:.1f} mm at the screws" for k_, v in bars.items()))
     rep.append(f"spacers {Z_PLATE - Z_BTOP:.2f} mm, bay sleeves {PORT_GAP:.2f} mm")
+    bb = pplate.BoundBox
+    far = max(((a - b).Length, i, j) for i, a in enumerate(plate_holes) for j, b in enumerate(plate_holes))
+    wa, wb, tk, hr = 19.05 - 14.1, 19.05 - 15.6, pp["thickness"], zs - Z_BTOP - RIB_GAP      # weakest section: through a row of cut-outs
+    yb = (wa * tk * tk / 2 + wb * hr * (tk + hr / 2)) / (wa * tk + wb * hr)
+    it = wa * tk ** 3 / 12 + wa * tk * (yb - tk / 2) ** 2 + wb * hr ** 3 / 12 + wb * hr * (tk + hr / 2 - yb) ** 2
+    ei = (ASA_E * it, ASA_E * wa * tk ** 3 / 12, FR4_E * (19.05 - 14.0) * PLATE_T ** 3 / 12)
+    rep.append(f"printed plate: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.2f} mm, skin {tk} mm, ribs to {RIB_GAP} mm above the board, "
+               f"{pplate.Volume / 1000:.1f} cm3 (about {pplate.Volume / 1000 * 1.07:.0f} g of ASA solid); bending stiffness per key pitch at a row of "
+               f"cut-outs, estimate: ribbed {ei[0]:.0f}, skin alone {ei[1]:.1f}, FR4 1.6 mm {ei[2]:.0f} kN mm2")
+    rep.append(f"printed plate, scale check: holes {far[1] + 1} and {far[2] + 1} must be {far[0]:.2f} mm apart on the print "
+               f"(0.1 % of shrink error = {far[0] / 1000:.2f} mm)")
     bad = 0
-    pairs = [("tray", tray, "board", board), ("tray", tray, "plate", plate), ("tray", tray, "port", port),
+    pairs = [("plate-print", pplate, "tray", tray), ("plate-print", pplate, "board", board), ("plate-print", pplate, "port", port),
+             ("plate-print", pplate, "cover", cover), ("plate-print", pplate, "caps", caps),
+             ("tray", tray, "board", board), ("tray", tray, "plate", plate), ("tray", tray, "port", port),
              ("cover", cover, "port", port), ("cover", cover, "plate", plate), ("cover", cover, "caps", caps),
              ("cover", cover, "tray", tray), ("cover", cover, "board", board), ("cover", cover, "sleeves", sleeves),
              ("spacers", spacers, "plate", plate), ("spacers", spacers, "board", board), ("tray", tray, "caps", caps)]
     pairs += [(k_, v[0], "tray", parts["tray"]) for k_, v in bars.items()]
     if dref:
         hood, frame = dparts["dial-hood"], dparts["dial-frame"]
-        pairs += [("dial-hood", hood, "caps", caps), ("dial-hood", hood, "plate", plate), ("dial-hood", hood, "dial", dref),
+        pairs += [("plate-print", pplate, "dial-frame", frame), ("plate-print", pplate, "dial-hood", hood), ("plate-print", pplate, "dial", dref),
+                  ("dial-hood", hood, "caps", caps), ("dial-hood", hood, "plate", plate), ("dial-hood", hood, "dial", dref),
                   ("dial-hood", hood, "tray", tray), ("dial-hood", hood, "cover", cover), ("dial-frame", frame, "board", board),
                   ("dial-frame", frame, "plate", plate), ("dial-frame", frame, "dial", dref), ("dial-frame", frame, "spacers", spacers),
                   ("dial", dref, "caps", caps), ("dial", dref, "plate", plate), ("dial", dref, "tray", tray)]
@@ -420,7 +460,7 @@ def build(name):
 
 
 COLOURS = {"tray": (0.25, 0.27, 0.30), "cover": (0.85, 0.45, 0.10), "spacers": (0.9, 0.8, 0.1), "sleeves": (0.9, 0.8, 0.1),
-           "board": (0.05, 0.35, 0.15), "plate": (0.75, 0.70, 0.50), "port": (0.10, 0.45, 0.25), "caps": (0.85, 0.85, 0.88), "dial-hood": (0.85, 0.45, 0.10), "dial-frame": (0.9, 0.8, 0.1), "dial": (0.10, 0.45, 0.25), "tilt4": (0.85, 0.45, 0.10), "tilt7": (0.6, 0.3, 0.1),
+           "board": (0.05, 0.35, 0.15), "plate": (0.75, 0.70, 0.50), "plate-print": (0.80, 0.25, 0.25), "port": (0.10, 0.45, 0.25), "caps": (0.85, 0.85, 0.88), "dial-hood": (0.85, 0.45, 0.10), "dial-frame": (0.9, 0.8, 0.1), "dial": (0.10, 0.45, 0.25), "tilt4": (0.85, 0.45, 0.10), "tilt7": (0.6, 0.3, 0.1),
            "palm": (0.35, 0.55, 0.75), "tent7-long": (0.85, 0.45, 0.10)}
 SHOWN = ("tent7-long",)    # of the pose parts that share a place (tent*, tiltp*), the GUI shows these
 

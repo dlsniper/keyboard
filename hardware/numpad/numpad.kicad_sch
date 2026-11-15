@@ -8993,7 +8993,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 88.9 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9047,7 +9047,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 91.44 38.0999 0)
 			(hide yes)
 			(show_name no)
@@ -9187,7 +9187,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 180.34 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9241,7 +9241,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 182.88 152.3999 0)
 			(hide yes)
 			(show_name no)
@@ -9344,7 +9344,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 27.9399 0)
 			(hide yes)
 			(show_name no)
@@ -9393,7 +9393,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 180.34 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9447,7 +9447,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 182.88 60.9599 0)
 			(hide yes)
 			(show_name no)
@@ -9496,7 +9496,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9550,7 +9550,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 38.0999 0)
 			(hide yes)
 			(show_name no)
@@ -10124,7 +10124,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 91.44 50.7999 0)
 			(hide yes)
 			(show_name no)
@@ -10351,7 +10351,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10405,7 +10405,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 38.0999 0)
 			(hide yes)
 			(show_name no)
@@ -10707,7 +10707,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10761,7 +10761,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 83.8199 0)
 			(hide yes)
 			(show_name no)
@@ -10810,7 +10810,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 88.9 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10864,7 +10864,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 91.44 60.9599 0)
 			(hide yes)
 			(show_name no)
@@ -11311,7 +11311,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 182.88 50.7999 0)
 			(hide yes)
 			(show_name no)
@@ -11861,7 +11861,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 96.5199 0)
 			(hide yes)
 			(show_name no)
@@ -11964,7 +11964,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 91.44 73.6599 0)
 			(hide yes)
 			(show_name no)
@@ -12088,7 +12088,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12142,7 +12142,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 129.5399 0)
 			(hide yes)
 			(show_name no)
@@ -12300,7 +12300,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12354,7 +12354,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 106.6799 0)
 			(hide yes)
 			(show_name no)
@@ -12532,7 +12532,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 182.88 73.6599 0)
 			(hide yes)
 			(show_name no)
@@ -13041,7 +13041,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 91.44 119.3799 0)
 			(hide yes)
 			(show_name no)
@@ -13465,7 +13465,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 73.6599 0)
 			(hide yes)
 			(show_name no)
@@ -13659,7 +13659,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 91.44 96.5199 0)
 			(hide yes)
 			(show_name no)
@@ -14090,7 +14090,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 50.7999 0)
 			(hide yes)
 			(show_name no)
@@ -14193,7 +14193,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 27.9399 0)
 			(hide yes)
 			(show_name no)
@@ -14420,7 +14420,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14474,7 +14474,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 152.3999 0)
 			(hide yes)
 			(show_name no)
@@ -15261,7 +15261,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 182.88 27.9399 0)
 			(hide yes)
 			(show_name no)
@@ -15567,7 +15567,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15621,7 +15621,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 60.9599 0)
 			(hide yes)
 			(show_name no)
@@ -15957,7 +15957,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16011,7 +16011,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 152.3999 0)
 			(hide yes)
 			(show_name no)
@@ -16804,7 +16804,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 182.88 119.3799 0)
 			(hide yes)
 			(show_name no)
@@ -17283,7 +17283,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 88.9 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17337,7 +17337,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 91.44 129.5399 0)
 			(hide yes)
 			(show_name no)
@@ -17386,7 +17386,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17440,7 +17440,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 129.5399 0)
 			(hide yes)
 			(show_name no)
@@ -17592,7 +17592,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17646,7 +17646,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 83.8199 0)
 			(hide yes)
 			(show_name no)
@@ -17749,7 +17749,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 91.44 27.9399 0)
 			(hide yes)
 			(show_name no)
@@ -18098,7 +18098,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 180.34 30.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18152,7 +18152,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 182.88 38.0999 0)
 			(hide yes)
 			(show_name no)
@@ -18351,7 +18351,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 180.34 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18405,7 +18405,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 182.88 83.8199 0)
 			(hide yes)
 			(show_name no)
@@ -18726,7 +18726,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 73.6599 0)
 			(hide yes)
 			(show_name no)
@@ -19266,7 +19266,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 142.2399 0)
 			(hide yes)
 			(show_name no)
@@ -19472,7 +19472,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 142.2399 0)
 			(hide yes)
 			(show_name no)
@@ -19575,7 +19575,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 96.5199 0)
 			(hide yes)
 			(show_name no)
@@ -19895,7 +19895,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 88.9 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19949,7 +19949,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 91.44 106.6799 0)
 			(hide yes)
 			(show_name no)
@@ -20579,7 +20579,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 180.34 121.92 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20633,7 +20633,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 182.88 129.5399 0)
 			(hide yes)
 			(show_name no)
@@ -20845,7 +20845,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 182.88 142.2399 0)
 			(hide yes)
 			(show_name no)
@@ -21201,7 +21201,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 119.3799 0)
 			(hide yes)
 			(show_name no)
@@ -21428,7 +21428,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 43.18 99.06 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21482,7 +21482,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 45.72 106.6799 0)
 			(hide yes)
 			(show_name no)
@@ -21831,7 +21831,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 88.9 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21885,7 +21885,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 91.44 83.8199 0)
 			(hide yes)
 			(show_name no)
@@ -23043,7 +23043,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 137.16 50.7999 0)
 			(hide yes)
 			(show_name no)
@@ -23461,7 +23461,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Kailh CPG151101S11 hotswap socket"
+		(property "MPN" "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"
 			(at 45.72 119.3799 0)
 			(hide yes)
 			(show_name no)
@@ -23797,7 +23797,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BAT43W"
+		(property "Value" "B5819W"
 			(at 134.62 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23851,7 +23851,7 @@
 				(justify left)
 			)
 		)
-		(property "MPN" "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"
+		(property "MPN" "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"
 			(at 137.16 60.9599 0)
 			(hide yes)
 			(show_name no)

@@ -41,7 +41,7 @@ Not done / to know: the diode's copper is an estimate (50-60 K/W), to measure at
 not simulated; "preferred" JLC parts carrying no fee is from memory; TPS3840PL36 is not listed at JLC; the firmware's
 per-pack LED cap must fall to about 5.5 W below 4.6 V (O3); KiCad was open on hub-conn while the board was
 rewritten: reload it, do not save the old view. Unused symbols `LM74610QDGK` and `SQ4184EY` stay in the library.
-Session B: done (block below). Sessions C, D of `plans/prompt-cost-sessions.md` are open; `/build` runs the next one (C).
+Sessions B and C: done (blocks below). Session D of `plans/prompt-cost-sessions.md` is open; `/build` runs it.
 
 **Cost session B done (2026-11-15): Preci-Dip seam strip on a longer riser, bare ENIG targets, no buttons.**
 User decisions (options UI), spec §3a "Chain seam parts" and "Buttons":
@@ -69,6 +69,27 @@ User decisions (options UI), spec §3a "Chain seam parts" and "Buttons":
   `build/ds/buttons/onpow_gq16.pdf`.
 - **Everything below this block that speaks of the Mill-Max 827 / 1578, the DW-08-17-T-D-254 or the NKK buttons
   is history.**
+
+**Cost session C done (2026-11-15): B5819W matrix diodes, socket clone, printed ribbed plates.**
+User decisions (options UI), spec §2:
+- **B5819W (JSCJ, JLC C8598) in place of BAT43W**, value-only on `left`, `right`, `numpad`, `dial` (schematic
+  scripts, schematics and boards as text; no copper moved): ERC 0, DRC 0, parity 0, 0 open. **Firmware rules (M4):
+  idle rows driven high, never floating; 20 us or more from a row write to the column read** (leakage 6 uA typ at
+  25 C and up to 20 times that; 183 pF a diode). Forward drop at 0.3 mA is extrapolated (0.12-0.15 V): measure one.
+- **Socket: HanElectricity CPG151101S11-2 (JLC C49352235), fitted by JLC**: same drawing as Kailh's, footprint and
+  shells unchanged; tin contacts. Only the MPN text changed.
+- **Printed plate `plate-print`: ASA, 5 mm ribbed (1.5 mm skin, 14.1 mm cut-outs, 15.6 mm latch pockets, ribs to
+  0.2 mm above the board, bosses at the screws; no loose spacers); `right` in one piece on the H2S, scale checked
+  by the hole distance in `report.txt`.** No tray, cover or dial part changed; the FR4 plates are the fallback
+  (`tools/fab.py` notes say so). `tools/pcb_plate.py` (`PRINT_*`, `printed` block), `tools/case_dump.py` re-run,
+  `mech/case/build_case.py` (`plate-print`, `fit-plate`, stiffness and scale lines in the report): 0 clashes in all
+  six shells. STL: `build/case/<module>/<module>-plate-print.stl` (top face down) and `<module>-fit-plate.stl`.
+- Not done / to know: nothing printed yet: **print `fit-plate` first** (latch pocket 15.6 mm, stabiliser pockets
+  from memory, switch bodies and stabilisers are not modelled); stiffness figures are estimates (E = 2 GPa); the
+  `spacers` part is still exported (FR4 only); the dial frame keeps its place (ribs cut away round it); whether
+  C8598 is a JLC basic part was not re-checked; no socket or diode was measured; KiCad may be open on the key
+  boards: reload, do not save an old view; `hardware/plate-left/plate-left.kicad_pro` had a change before this
+  session and was left alone.
 
 **Roadmap: `plans/roadmap.md`** (M0 layout, M1 schematics, M2 PCBs, M3 case, M4 firmware bring-up, M5 firmware,
 M6 wireless; hardware first by the user's choice). **M0 tasks 1 and 2 are done (2026-11-13)**: D1 decided (key set

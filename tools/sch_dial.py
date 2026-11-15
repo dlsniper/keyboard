@@ -4,7 +4,7 @@
 Dial on `right` (spec §2a "Dial board", §2 "Selector", §8, parts shortlist "Encoder"):
 Bourns PEC11R 24 detents / 24 ppr with push switch -> 1k + 10 nF low-pass per
 quadrature channel (pull-ups stay on the core) -> J_DIAL to the key board. The
-push switch is a matrix key with its Schottky diode (BAT43W) on this board; the mounting lugs go
+push switch is a matrix key with its Schottky diode (B5819W) on this board; the mounting lugs go
 to GND; a TPD4E1U06 ESD footprint on the encoder pins is not fitted.
 Hand-solderable: 0805 passives, SOD-123, SOT-23-6, through-hole encoder.
 
@@ -38,8 +38,8 @@ PARTS = [
      {"1": "ENC_B", "2": "GND"}, {"Voltage": "50V", "Dielectric": "X7R"}),
     # push switch diode, col2row: column -> switch -> anode -> cathode -> row.
     # Device:D (1 K, 2 A): Diode:1N4148W extends 1N4001 and trips lib_symbol_mismatch
-    ("D901", "Device:D", "BAT43W", "Diode_SMD:D_SOD-123", (36, 58),
-     {"1": "SW_ROW", "2": "SW_D"}, {"MPN": "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"}),
+    ("D901", "Device:D", "B5819W", "Diode_SMD:D_SOD-123", (36, 58),
+     {"1": "SW_ROW", "2": "SW_D"}, {"MPN": "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"}),
     # ESD on the four encoder-side nets: footprint only (fit only if the §16 ESD test needs it)
     ("U901", "keyboard:TPD4E1U06DBV", "TPD4E1U06", "keyboard:TI_SOT-23-6_DBV0006A", (14, 48),
      {"1": "ENC_A_SW", "3": "ENC_B_SW", "4": "SW_D", "6": "SW_COL", "2": "GND", "5": None},

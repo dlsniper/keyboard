@@ -35,7 +35,7 @@ Budget: tokens are tight. PCB and CAD work stays with you. No leftover backgroun
 End by updating next.md and the spec, committing, and giving me the prompt for the next session.
 ```
 
-## C. Key modules: printed plates, matrix diode, socket
+## C. Key modules: printed plates, matrix diode, socket (done 2026-11-15)
 ```
 Keyboard project, rev 9.1, branch rev9-go. Read next.md ("Cost review session" block), plans/keyboard.md sections 2a
 and 3c, nothing else to start.

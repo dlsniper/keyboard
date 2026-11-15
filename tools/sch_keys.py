@@ -4,7 +4,7 @@
 Spec: plans/keyboard.md sections 1 and 2 ("Wire plan", bay header table, "Key board circuit").
 Everything per key comes from layout/keys.json (matrix row/col, LED order); nothing is hard-coded.
 
-Key board: MX hotswap switch + Schottky diode (BAT43W) per key (column -> switch -> anode, cathode -> row),
+Key board: MX hotswap switch + Schottky diode (B5819W) per key (column -> switch -> anode, cathode -> row),
 MCP23S17 expander(s) (SOIC-28) wired to the spec table, 10 k column pull-ups, SK6812MINI-E chain
 behind a TPS22918 load switch (+5V -> +5V_LED), 2x6 bay header, spare-pin header; `right` also has
 J_DIAL to the dial board (same 5-pin pin-out as hardware/dial).
@@ -167,9 +167,9 @@ def build_key_board(name, mod):
         n = f"N_R{r}C{c}"
         ox, oy = X0 + c * CW, Y0 + r * CH
         s.part(sw, "Switch:SW_Push", k["id"], hotswap_fp(k), (ox + 9, oy + 1), {"1": f"COL{c}", "2": n},
-               {"KeyID": k["id"], "MPN": "Kailh CPG151101S11 hotswap socket"})
-        s.part(d, "Device:D", "BAT43W", FP_D, (ox + 9, oy + 5), {"1": f"ROW{r}", "2": n},
-               {"KeyID": k["id"], "MPN": "Schottky, SOD-123: BAT43W (VF 0.33 V max at 2 mA)"})
+               {"KeyID": k["id"], "MPN": "Hotswap socket HanElectricity CPG151101S11-2 (JLC C49352235; drop-in for Kailh CPG151101S11)"})
+        s.part(d, "Device:D", "B5819W", FP_D, (ox + 9, oy + 5), {"1": f"ROW{r}", "2": n},
+               {"KeyID": k["id"], "MPN": "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"})
     y = Y0 + rows * CH + 4
     # ---- LED chain block -----------------------------------------------------------------------
     LW, LH, per_row = 28, 12, 8
