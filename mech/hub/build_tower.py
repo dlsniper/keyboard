@@ -168,8 +168,9 @@ def module(i, shelves):
             "holder": (box(hx - g.HOLDER[0] / 2, hx + g.HOLDER[0] / 2, hy - g.HOLDER[1] / 2, hy + g.HOLDER[1] / 2, zt, zt + g.HOLDER[2]), "holder"),
             "chain": (Part.makeCompound([box(rx - 10.16, rx + 10.16, ry - 2.54, ry + 2.54, zt, zc),
                                          box(cx - g.CAP_BOARD[0] / 2, cx + g.CAP_BOARD[0] / 2, cy - g.CAP_BOARD[1] / 2, cy + g.CAP_BOARD[1] / 2, zc, zc + g.T_PCB),
-                                         box(px - 10.16, px + 10.16, py - 2.54, py + 2.54, zc + g.T_PCB, zb + g.PITCH - g.TARGET_H),     # pins as pressed
-                                         box(px - 10.16, px + 10.16, py - 2.54, py + 2.54, zb - g.TARGET_H, zb)]), "pin"),
+                                         box(px - 10.16, px + 10.16, py - 2.54, py + 2.54, zc + g.T_PCB, zc + g.T_PCB + g.POGO_BODY),    # strip body
+                                         Part.makeCompound([cyl(1.07, px + 2.54 * (i - 3.5), py + s * 1.27, zc + g.T_PCB + g.POGO_BODY, zb + g.PITCH)
+                                                            for i in range(8) for s in (-1, 1)])]), "pin"),                # pistons as pressed, on the pads
             "magnets": (Part.makeCompound(m1 + m2), "magnet")}
     return s, refs
 
@@ -194,8 +195,7 @@ def connector(shelves, screws):
     refs["board"] = (pcb(-g.CONN_X, g.CONN_X, g.CONN_FRONT, g.CONN_REAR, zb), "board")
     refs["parts"] = (Part.makeCompound(
         [box(sx_ - 32.0, sx_ + 32.0, sy_ - g.ESQ_W / 2, sy_ + g.ESQ_W / 2, zt, zt + g.ESQ_BODY_H), box(sx_ - 31.75, sx_ + 31.75, sy_ - 1.6, sy_ + 1.6, zt - g.ESQ_TAIL, zb),
-         cyl(g.CAN[0], 30, 0, zt, zt + g.CAN[1]), box(jx - 3.2, jx + 3.2, jy - 9.1, jy + 9.1, zt, zt + 4.05),
-         box(px - 10.16, px + 10.16, py - 2.54, py + 2.54, zb - g.TARGET_H, zb)]
+         cyl(g.CAN[0], 30, 0, zt, zt + g.CAN[1]), box(jx - 3.2, jx + 3.2, jy - 9.1, jy + 9.1, zt, zt + 4.05)]
         + [box(x - g.USBC[0] / 2, x + g.USBC[0] / 2, g.CONN_FRONT - g.USBC_NOSE, g.CONN_FRONT - g.USBC_NOSE + g.USBC[1], zt, zt + g.USBC[2]) for x in g.PORT_X]), "part")
     refs["usb_port"] = (Part.makeCompound(
         [box(g.UP_X[0], g.UP_X[1], g.UP_Y[0], g.UP_Y[1], zu, zu + g.T_PCB), box(rx - rw / 2, rx + rw / 2, g.REAR_Y - rd, g.REAR_Y, zu + g.T_PCB, zu + g.T_PCB + rh)]

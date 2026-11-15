@@ -3934,7 +3934,7 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "Hub core layer (spec section 3a). The only controller: Pico 2 W on sockets, VSYS from the stack's +5V through D1\n(so the Pico's own micro-USB cannot back-feed the hub rail); the Pico's 3V3 output is the hub's +3V3 logic rail.\nHost USB D+/D- and BOOTSEL reach the Pico through three pogo pins on its underside pads TP2, TP3, TP6.\nJ1 is the frozen 2x25 stack connector to the connector layer; pin map in tools/sch_hub.py STACK.\nPower switch: closed = PWR_SW_A (UVLO output, pack level, microamps) to PWR_SW_B (battery-switch gate); open = gate to GND.\nOn USB the hub is on regardless of the switch. GP0/GP1 (SDA/SCL) and SP1-SP4 go to the expansion header and the stack."
+	(text "Hub core layer (spec section 3a). The only controller: Pico 2 W on sockets, VSYS from the stack's +5V through D1\n(so the Pico's own micro-USB cannot back-feed the hub rail); the Pico's 3V3 output is the hub's +3V3 logic rail.\nHost USB D+/D- and BOOTSEL reach the Pico through three pogo pins on its underside pads TP2, TP3, TP6.\nJ1 is the frozen 2x25 stack connector to the connector layer; pin map in tools/sch_hub.py STACK.\nNo power switch: a wire link joins PWR_SW_A (UVLO output, pack level, microamps) to PWR_SW_B (battery-switch gate); open = gate to GND = off.\nOn USB the hub is on regardless of the switch. GP0/GP1 (SDA/SCL) and SP1-SP4 go to the expansion header and the stack."
 		(exclude_from_sim no)
 		(at 30.48 264.16 0)
 		(effects
@@ -6473,7 +6473,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "POWER (latching, on leads)"
+		(property "Value" "POWER (no switch: wire link 1-2)"
 			(at 190.5 142.24 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6515,7 +6515,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB16KKG01N-F on leads to a JST XHP-3; board: JST B3B-XH-A"
+		(property "MPN" "no part: wire link between pads 1 and 2 (a switch on a JST B3B-XH-A can be added)"
 			(at 193.04 152.3999 0)
 			(hide yes)
 			(show_name no)
@@ -8075,7 +8075,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "RESET (on leads)"
+		(property "Value" "RESET (not fitted)"
 			(at 261.62 145.796 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8117,7 +8117,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"
+		(property "MPN" "not fitted (footprint for a JST B2B-XH-A kept)"
 			(at 264.16 152.3999 0)
 			(hide yes)
 			(show_name no)
@@ -9410,7 +9410,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BOOT (on leads)"
+		(property "Value" "BOOT (not fitted)"
 			(at 327.66 145.796 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9452,7 +9452,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"
+		(property "MPN" "not fitted (footprint for a JST B2B-XH-A kept)"
 			(at 330.2 152.3999 0)
 			(hide yes)
 			(show_name no)

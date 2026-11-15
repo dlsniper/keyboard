@@ -17,7 +17,7 @@ TPS22918 on the key boards and the pod's debug header J4 left out of the placeme
 fab-notes.txt), assembly of 2. Tested on left, pod, dial. **Decided by the user, not applied (four sessions, prompts in
 `plans/prompt-cost-sessions.md`)**: Schottky pack inputs in place of LM74610 + SQ4184EY and basic values on hub-conn
 (A, **done**, block below); generic 2x8 spring-pin strip (1.25 A per pin today, so a pin of 2 A or more needs no more doubling), ENIG target
-pads, generic hub buttons (B); printed ASA plates first with FR4 as the fallback, B5819W matrix diodes, hot-swap
+pads, generic hub buttons (B, **done**, block below); printed ASA plates first with FR4 as the fallback, B5819W matrix diodes, hot-swap
 socket clone check (C); pod radio module P1MV2, Sunlord inductors, basic values, SMD USB-C (D). **Until those
 sessions run, the spec sections 2, 2a, 2b and 3a still describe the old parts.** Owed by the user: a JLC instant quote
 (`right`, a plate, `hub-conn`), prices of generic buttons. Prices came from subagents and were not re-checked.
@@ -41,7 +41,34 @@ Not done / to know: the diode's copper is an estimate (50-60 K/W), to measure at
 not simulated; "preferred" JLC parts carrying no fee is from memory; TPS3840PL36 is not listed at JLC; the firmware's
 per-pack LED cap must fall to about 5.5 W below 4.6 V (O3); KiCad was open on hub-conn while the board was
 rewritten: reload it, do not save the old view. Unused symbols `LM74610QDGK` and `SQ4184EY` stay in the library.
-Sessions B, C, D of `plans/prompt-cost-sessions.md` are open; `/build` runs the next one (B).
+Session B: done (block below). Sessions C, D of `plans/prompt-cost-sessions.md` are open; `/build` runs the next one (C).
+
+**Cost session B done (2026-11-15): Preci-Dip seam strip on a longer riser, bare ENIG targets, no buttons.**
+User decisions (options UI), spec §3a "Chain seam parts" and "Buttons":
+- **No generic part fitted the brief**: no stock 2x8 through-hole spring-pin strip with a datasheet from the Chinese
+  makers; no latching changeover button that is under 18 mm deep and good for microamps. Chosen strip:
+  **Preci-Dip 813-S1-016-10-017101** (3.5 A, 7.5 mm, stroke 1.4, 0.85 N a pin), riser **Samtec DW-08-15-T-D-358**
+  (9.09 mm; number built from the catalogue, confirm with Samtec), **bare ENIG pads** (no paste) on hub-conn and
+  battery. **Buttons: none** (user: "If it's powered, it's on ... To reset, remove power"): `SW1` on hub-core is a
+  wire link between pads 1 and 2, `SW2` / `SW3` unfitted, footprints and stack pins kept.
+- Changed: `mech/hub/hub_geom.py` (seam block, `PIN_FORCE` 0.85, `UB_*` gone), `build_hub.py`, `build_core.py`
+  (plain front wall), `build_tower.py` (strip body and pistons drawn); `tools/sch_hub.py` (values, MPN),
+  `PogoTarget_2x08_P2.54mm` (no paste), `tools/fab.py` notes (ENIG; hub-conn one-sided). The four boards were
+  edited as text (values, MPN, paste layer): **no copper, outline or hole moved**. ERC 0, DRC 0, parity 0,
+  0 open on hub-core, hub-conn, battery, chain-cap; cross checks 0 failed; fab outputs in `build/fab/`.
+- Checks: pins pressed 0.69 of 1.4 mm; stack tails pass 4.96 mm behind the cap board (they now end 1.24 mm below
+  its top face); 0 clashes in tower and core. Magnets: ratio 1.76 -> 1.22 with the two-pair pattern;
+  **user: keep two pairs, the seam test pair decides, it must now carry more than 1.4 kg**.
+- Not done / to know: Preci-Dip price is a listing for another height code; shop pages (TME, Farnell, RS) blocked
+  the lookups; the riser number is unconfirmed; the idle drain without a power switch (2-3 days a pack) is an
+  estimate, measure at M4 (O6); firmware must offer a key combination into the loader (M4); the core board's
+  front strip (y -50 .. -30) is free now, nothing was moved into it; the seam test pair STL did not change;
+  `esd_stub.py` not run (no copper changed); hub-conn's BOM still lists J3 as a row saying "no part";
+  KiCad was open during the edits: reload the four hub boards, do not save an old view.
+  Datasheets: `build/ds/pogo/` (pd813_s1, wppro_3234, samesky_cpg02thb, harwin, hecon, mm827_016),
+  `build/ds/buttons/onpow_gq16.pdf`.
+- **Everything below this block that speaks of the Mill-Max 827 / 1578, the DW-08-17-T-D-254 or the NKK buttons
+  is history.**
 
 **Roadmap: `plans/roadmap.md`** (M0 layout, M1 schematics, M2 PCBs, M3 case, M4 firmware bring-up, M5 firmware,
 M6 wireless; hardware first by the user's choice). **M0 tasks 1 and 2 are done (2026-11-13)**: D1 decided (key set

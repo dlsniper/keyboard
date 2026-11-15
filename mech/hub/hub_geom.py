@@ -23,7 +23,7 @@ GAP = 17.5                  # [user] board to board everywhere: ESQ stack (core/
 PITCH = GAP + T_PCB         # 19.1
 HOLE_X = 43.5               # [rev8] M2 holes 3.5 mm from the side edges
 MOUNT_XY = [(sx * HOLE_X, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]      # [rev8] connector layer, battery
-CORE_FRONT_Y = -30.0        # [rev8][user] core board front edge: room for the NKK UB bodies (board 94 x 77)
+CORE_FRONT_Y = -30.0        # [rev8][user] core board front edge: was room for the NKK UB bodies (board 94 x 77)
 CORE_XY = MOUNT_XY          # [user 2026-11-14] core screws above the screws of the boards below (were at y -26.5 / 26)
 
 # --- stack connector, core <-> connector layer (frozen 2x25) ---------------------------------------------------------
@@ -35,17 +35,21 @@ ESQ_TAIL = 9.65             # [rev8] tail length (8.05 below the board)
 ESQ_W = 4.95
 
 # --- battery chain seam (2x8) ----------------------------------------------------------------------------------------
-# [rev8] parts, in 2x8: Samtec DW-08-17-T-D-254 riser on the battery board (pins up), a small cap board on it that
-# carries a Mill-Max 827-22-016-10-004101 spring-pin strip; Mill-Max 1578-0-57-15-00-00-03-0 target discs under the
-# board above. [check] the 827 2x8 strip and its drawing (the lookup did not find the -004101 drawing again).
+# Cost session B (user, 2026-11-15), in 2x8: Samtec DW-08-15-T-D-358 riser on the battery board (pins up; stacker
+# 0.358", tail 2.79, post 4.1: [check] the part number with Samtec), a small cap board on it that carries a Preci-Dip
+# 813-S1-016-10-017101 spring-pin strip (build/ds/pogo/pd813_s1.pdf: 7.5 mm high, body 4.0, stroke 1.4, 0.85 N at half
+# stroke, 3.5 A, piston 1.07 dia, tail 0.8 dia x 3.0, rows 2.54 apart); bare ENIG pads under the board above.
+# Before: DW-08-17-T-D-254 (6.452), Mill-Max 827-22-016-10-004101 (9.957 free, stroke 2.286, 0.59 N), 1578 target
+# discs (0.635 high).
 CHAIN_RISER_XY = (22.0, 20.0)   # riser on the battery board, long axis along X (behind the holder)
 CHAIN_PADS_XY = (22.0, 29.0)    # spring pins on the cap board = target pads under the board above
 CAP_BOARD = (26.0, 18.0)        # cap board, spans riser and pin strip; centre between the two
-POGO_FREE = 9.957               # [rev8] tip above the cap board, free
-POGO_STROKE = 2.286             # [rev8]
-RISER_SPACE = 6.452             # [rev8] battery board top to cap board bottom
-TARGET_H = 0.635                # [rev8]
-TARGET_D = 1.98
+POGO_FREE = 7.5                 # tip above the cap board, free
+POGO_BODY = 4.0                 # plastic body above the cap board
+POGO_STROKE = 1.4
+RISER_SPACE = 9.093             # battery board top to cap board bottom: 0.358" stacker, pins at half stroke
+TARGET_H = 0.0                  # bare pads: nothing stands under the board
+TARGET_D = 2.1                  # pad (footprint PogoTarget_2x08_P2.54mm)
 
 # --- battery module --------------------------------------------------------------------------------------------------
 HOLDER = (61.3, 57.2, 15.5)     # [rev8] MPD BC4AAPC body: along the cells (X), across, height
@@ -80,10 +84,11 @@ PICO_UNDER = 11.04              # Pico underside above the core board: 8.5 mm so
 SPRING_FREE = 12.19
 SPRING_STROKE = 1.40
 EXP_XY = (-36.0, 41.0)          # 2x5 expansion header, long axis along X, rear left
-BUTTONS = (("power", -30.0), ("reset", 8.0), ("boot", 28.0))    # [rev8] NKK UB16 (latching) / UB15, x on the front wall
-BUTTON_PLUG_Y = -25.5           # their JST XH plugs on the core board, behind each button
-UB_CUT = 16.2                   # [rev8] panel cut-out
-UB_BODY = (15.8, 10.0, 15.8)    # [rev8] width, depth behind the panel face, height
+# No buttons since cost session B (user, 2026-11-15): powered = on; the footprints of the three JST XH plugs stay on the
+# core board (power: a wire link between pads 1 and 2; reset, boot: unfitted). Before: NKK UB16 (latching) / UB15 in the
+# front wall, cut-out 16.2 square, body 15.8 x 10.0 x 15.8, bezel 17.8.
+BUTTONS = (("power", -30.0), ("reset", 8.0), ("boot", 28.0))    # x of the plug footprints
+BUTTON_PLUG_Y = -25.5
 
 # --- section heights (board top faces), from the base up ---------------------------------------------------------------
 BASE_H = 6.0                    # [rev8]
@@ -102,9 +107,9 @@ def levels(n_batt=1):
 
 # --- core section shell, lid and the radio (M3 session 5, mech/hub/build_core.py) -------------------------------------
 SPLIT = 9.5                     # [rev8] core / connector seam below the core board's bottom face (screwed seam)
-LID_SEAM = GAP                  # core / lid seam above the core board's TOP face: the UB bezels end 0.65 mm under it
+LID_SEAM = GAP                  # core / lid seam above the core board's TOP face
 LIP_T, LIP_H, LIP_CLR = 1.2, 2.0, 0.2       # [rev8] lip inside the upper wall; here it stands on a 1.4 mm band of the wall
-KEY_X, KEY_W, KEY_D, KEY_CLR = -15.0, 5.0, 1.0, 0.2     # [rev8] key on the front lip, between the power and reset buttons
+KEY_X, KEY_W, KEY_D, KEY_CLR = -15.0, 5.0, 1.0, 0.2     # [rev8] key on the front lip
 MAGNET = (20.0, 10.0, 2.0)      # [rev8] the user's NdFeB blocks: along the wall, depth, thickness
 POCKET_CLR, SKIN, SHELF_FLOOR = 0.3, 0.6, 0.6           # [rev8] loose side-entry pocket, skin towards the seam
 # Lid seam magnets on the REAR wall, behind the core board (rev 8 had them mid-way on the side walls: there they would
@@ -113,7 +118,6 @@ POCKET_CLR, SKIN, SHELF_FLOOR = 0.3, 0.6, 0.6           # [rev8] loose side-entr
 SHELF_X = (-8.0, 38.0)
 LID_RIM, LID_ROOF = 4.0, 2.0    # flat lid: rim (takes the magnet shelf) and roof
 BOSS_D, M2_CLEAR = 6.5, 2.4     # [rev8]
-UB_BEZEL = 17.8                 # [rev8] NKK UB bezel, square
 # radio: hub-radio carrier on the expansion header, the pod on its bay header (tools/pcb_pod.py CAR_*, POD_*)
 CAR_OUT = [(-52.0, 32.5), (-24.5, 32.5), (-24.5, 38.0), (-26.6, 38.0), (-26.6, 52.5), (-52.0, 52.5)]
 CAR_XY = (-39.5, 55.5)          # bay frame (a, t) -> hub (CAR_XY[0] - a, CAR_XY[1] - t)
@@ -135,7 +139,7 @@ INSERT = (3.2, 5.0)             # [rev8] Ruthex RX-M2x4: hole diameter, depth
 PIN_SHELVES = {"diag": (("east", 0.0), ("rear", -43.5)),                    # one overhang: the board goes in 3.3 mm to the west, then down
                "sides": (("east", 0.0), ("west", 0.0)),                     # rev 8: both overhang, the board goes in under one of them
                "three": (("east", 0.0), ("rear", -43.5), ("rear", 43.5))}   # 6 magnets a seam
-PIN_FORCE = 0.59                # N per spring pin at mid stroke (Mill-Max standard spring, 60 g) [check] 827 drawing
+PIN_FORCE = 0.85                # N per spring pin at half stroke (Preci-Dip 813 datasheet; the Mill-Max 827 had 0.59)
 MAGNET_PULL = 10.0              # N per pair through 2 x SKIN [estimate, grade unknown]: the seam test piece measures it
 PORT_CUT = (13.0, 7.0)          # module-port openings in the front wall: USB-C plug overmold (12.35 x 6.5 max) + play [check] on the cable
 STANDOFF = (4.0, 8.0, 6.0)      # M2 hex standoff, male / female: across flats, body (= hub-conn top to the core seam), stud

@@ -80,11 +80,10 @@ for i in range(1, N_BATT + 1):
     add(f"{n}_cap_board", cbox((rx + px) / 2, (ry + py) / 2, g.CAP_BOARD[0], g.CAP_BOARD[1], zc, zc + top), "board")
     tip = zc + top + g.POGO_FREE
     add(f"{n}_spring_pins", cbox(px, py, 20.32, 5.08, zc + top, tip), "pin", 40)
-    target = z + g.PITCH - g.TARGET_H                               # target disc face under the board above
+    target = z + g.PITCH - g.TARGET_H                               # pad face under the board above
     checks.append((f"{n}: chain spring pins compressed (stroke {g.POGO_STROKE})", tip - target, g.POGO_STROKE - (tip - target)))
     checks.append((f"{n}: holder top to the board above", z + g.PITCH - (z + top + g.HOLDER[2]), None))
     checks.append((f"{n}: cap board front edge to the holder (y)", (ry + py) / 2 - g.CAP_BOARD[1] / 2 - (g.HOLDER_XY[1] + g.HOLDER[1] / 2), None))
-    add(f"{n}_targets", cbox(px, py, 20.32, 5.08, z - g.TARGET_H, z), "pin")
 
 # ---- connector layer ------------------------------------------------------------------------------------------------
 z = lv["conn"]
@@ -109,14 +108,14 @@ checks.append(("usb-port: board rear edge to the receptacle mouth flush with the
                0.05 - abs(g.REAR_Y - g.UP_Y[1] - g.USB4085_OVER), None))
 checks.append(("usb-port: plug top to the core board's expansion header pins (z, 3 mm pins)", (g.GAP - 3.0) - (g.UP_STANDOFF + top + 3.8), None))
 checks.append(("usb-port: standoff to the receptacle's shell lug (x)", 8.0 - 2.31 - (4.325 + 0.45), None))
-add("conn_targets", cbox(*g.CHAIN_PADS_XY, 20.32, 5.08, z - g.TARGET_H, z), "pin")
 for p, x in zip("ABC", g.PORT_X):
     add(f"conn_port_{p}", box(x - g.USBC[0] / 2, x + g.USBC[0] / 2, -g.BOARD / 2 - g.USBC_NOSE, -g.BOARD / 2 - g.USBC_NOSE + g.USBC[1],
                               z + top, z + top + g.USBC[2]), "part")
 add("conn_can", cyl(g.CAN[0], 30, 0, z + top, z + top + g.CAN[1]), "part")          # tallest part; place is the PCB script's
 checks.append(("conn: 220 uF can to the core board", g.GAP - g.CAN[1], None))
-checks.append(("conn: ESQ tails below the board, to battery 1's cap board top (not above each other; z only)",
-               (z - (g.ESQ_TAIL - top)) - (lv["battery1"] + top + g.RISER_SPACE + top), None))
+# since cost session B the tails end 1.24 mm below the cap board's top face (the riser grew): they pass behind it
+checks.append(("conn: ESQ tails to the rear edge of battery 1's cap board (y; the tails end below its top face)",
+               (g.STACK_XY[1] - 2.54) - ((g.CHAIN_RISER_XY[1] + g.CHAIN_PADS_XY[1]) / 2 + g.CAP_BOARD[1] / 2), None))
 
 # ---- core layer -----------------------------------------------------------------------------------------------------
 zc = lv["core"]
@@ -136,15 +135,7 @@ ex, ey = g.EXP_XY
 add("core_expansion", cbox(ex, ey, 12.7, 5.08, zc + top, zc + top + 8.5), "conn")
 checks.append(("core: expansion header to the stack socket (x)", (g.STACK_XY[0] - (2.54 * 25 + 0.51) / 2) - (ex + 6.35), None))
 checks.append(("core: Pico rear edge to the stack socket (y)", (g.STACK_XY[1] - g.ESQ_W / 2) - (py + g.PICO[1] / 2), None))
-zb = zc + g.PITCH - 0.65 - g.UB_BODY[2] / 2 - 1.0            # [rev8] buttons at the top of the core wall
-front = g.FRONT_Y
-for name, x in g.BUTTONS:
-    add(f"button_{name}", box(x - g.UB_BODY[0] / 2, x + g.UB_BODY[0] / 2, front, front + g.UB_BODY[1], zb - g.UB_BODY[2] / 2, zb + g.UB_BODY[2] / 2), "part")
-    add(f"plug_{name}", cbox(x, g.BUTTON_PLUG_Y, 9.9 if name == "power" else 7.4, 5.75, zc + top, zc + top + 7.0), "conn")
-checks.append(("core: button body back to the core board front edge (y)", g.CORE_FRONT_Y - (front + g.UB_BODY[1]), None))
-checks.append(("core: button underside above the module-port receptacles (z)", (zb - g.UB_BODY[2] / 2) - (z + top + g.USBC[2]), None))
-bz = [n for n, _ in g.BUTTONS]
-checks.append(("core: gap between the reset and boot buttons (x)", g.BUTTONS[2][1] - g.BUTTONS[1][1] - g.UB_BODY[0], None))
+# no buttons since cost session B (hub_geom.py): the plug footprints on the core board stay, nothing is fitted
 
 # ---- shell, as a plain tube for scale -------------------------------------------------------------------------------
 h = zc + g.PITCH + 2.0

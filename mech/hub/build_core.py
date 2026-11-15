@@ -171,13 +171,7 @@ def build(height="lid", support="shelf", radio=True):
         sx = 1 if x > 0 else -1
         sec = sec.fuse(cyl(g.BOSS_D, x, y, z0, ZC)).fuse(box(min(x, sx * (XI + 0.5)), max(x, sx * (XI + 0.5)), y - g.BOSS_D / 2, y + g.BOSS_D / 2, z0, ZC))
         cuts.append(cyl(g.M2_CLEAR, x, y, z0 - 1, ZC + 1))
-    zb = ZC + g.PITCH - 0.65 - g.UB_BODY[2] / 2 - 1.0   # button centre (build_hub.py)
-    buttons = []
-    for name, x in g.BUTTONS:
-        cuts.append(box(x - g.UB_CUT / 2, x + g.UB_CUT / 2, g.FRONT_Y - 1, YF + BAND + 0.1, zb - g.UB_CUT / 2, zb + g.UB_CUT / 2))
-        buttons.append(box(x - g.UB_BODY[0] / 2, x + g.UB_BODY[0] / 2, g.FRONT_Y, g.FRONT_Y + g.UB_BODY[1], zb - g.UB_BODY[2] / 2, zb + g.UB_BODY[2] / 2))
-        buttons.append(box(x - g.UB_BEZEL / 2, x + g.UB_BEZEL / 2, g.FRONT_Y - 1.4, g.FRONT_Y, zb - g.UB_BEZEL / 2, zb + g.UB_BEZEL / 2))
-        buttons.append(box(x - 4.95, x + 4.95, g.BUTTON_PLUG_Y - 2.9, g.BUTTON_PLUG_Y + 2.9, ZT, ZT + 7.0))
+    buttons = []                                        # none since cost session B: the front wall is plain
     # ---- reference solids
     px, py = g.PICO_XY
     zp = ZT + g.PICO_UNDER

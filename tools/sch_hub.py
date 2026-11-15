@@ -6,7 +6,7 @@ Spec: plans/keyboard.md section 1 (wire plan, hub column), section 3 (power) and
 connector, pin map, port circuit, pack priority). The tables below are the source; the spec quotes them.
 
 hub-core: Pico 2 W on pin sockets, three pogo pins to its underside pads (TP2 USB D-, TP3 USB D+,
-          TP6 BOOTSEL), power / reset / boot buttons, the frozen 2x25 stack connector, expansion header.
+          TP6 BOOTSEL), the footprints of the former power / reset / boot buttons (cost session B: none fitted), the frozen 2x25 stack connector, expansion header.
 hub-conn: three module ports (24-pin USB-C receptacle, TPS25810 Type-C source switch, 74LVC125 SPI
           buffer gated by the port's CS, ESD arrays), one 74AHCT125 for LED data, the host-port cable
           header (hardware/usb-port J502), and the power path: five pack inputs (TVS, Schottky diode onto
@@ -44,7 +44,7 @@ FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
 FP_STACK = "Connector_PinSocket_2.54mm:PinSocket_2x25_P2.54mm_Vertical"
 MPN_STACK = "Samtec ESQ-125-24-T-D (stack-through: body 13.59 mm, tail 9.65 mm; 17.5 mm between the boards)"
 FP_TARGET = "keyboard:PogoTarget_2x08_P2.54mm"      # on the board's underside
-MPN_TARGET = "16 x Mill-Max 1578-0-57-15-00-00-03-0 target discs, underside"
+MPN_TARGET = "bare ENIG pads on the underside (no part; board finish ENIG)"
 FP_XH2 = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 FP_XH3 = "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
 
@@ -194,13 +194,14 @@ def build_core():
     for net, name in (("USB_DN", "TP2 USB D-"), ("USB_DP", "TP3 USB D+"), ("BOOTSEL", "TP6 BOOTSEL")):
         b.part("TP", "Connector:TestPoint", f"pogo, Pico {name}", "keyboard:SpringPin_MillMax_0929_THT", (16, 16), {1: net},
                {"MPN": "Mill-Max 0929-7-15-20-75-14-11-0 (12.19 mm free, 1.40 mm stroke)"})
-    # buttons: power is latching (on: UVLO output to the battery-switch gate; off: gate line to GND)
-    b.part("SW", "Switch:SW_SPDT", "POWER (latching, on leads)", FP_XH3, (30, 16), {1: "PWR_SW_A", 2: "PWR_SW_B", 3: "GND"},
-           {"MPN": "NKK UB16KKG01N-F on leads to a JST XHP-3; board: JST B3B-XH-A"})
-    b.part("SW", "Switch:SW_Push", "RESET (on leads)", FP_XH2, (26, 16), {1: "RUN", 2: "GND"},
-           {"MPN": "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"})
-    b.part("SW", "Switch:SW_Push", "BOOT (on leads)", FP_XH2, (26, 16), {1: "BOOTSEL", 2: "GND"},
-           {"MPN": "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"})
+    # no buttons since cost session B (user, 2026-11-15): powered = on. The power plug's pads 1-2 are linked by a wire
+    # (UVLO output to the battery-switch gate); reset and boot footprints stay unfitted.
+    b.part("SW", "Switch:SW_SPDT", "POWER (no switch: wire link 1-2)", FP_XH3, (30, 16), {1: "PWR_SW_A", 2: "PWR_SW_B", 3: "GND"},
+           {"MPN": "no part: wire link between pads 1 and 2 (a switch on a JST B3B-XH-A can be added)"})
+    b.part("SW", "Switch:SW_Push", "RESET (not fitted)", FP_XH2, (26, 16), {1: "RUN", 2: "GND"},
+           {"MPN": "not fitted (footprint for a JST B2B-XH-A kept)"})
+    b.part("SW", "Switch:SW_Push", "BOOT (not fitted)", FP_XH2, (26, 16), {1: "BOOTSEL", 2: "GND"},
+           {"MPN": "not fitted (footprint for a JST B2B-XH-A kept)"})
     b.row(2)
     b.part("D", "Device:D_Schottky", "MBR120", FP_SOD123, (24, 12), {1: "VSYS", 2: "+5V"}, {"MPN": "onsemi MBR120VLSFT1G"})
     b.c("10u", "+5V")
@@ -215,7 +216,7 @@ def build_core():
         "(so the Pico's own micro-USB cannot back-feed the hub rail); the Pico's 3V3 output is the hub's +3V3 logic rail.\n"
         "Host USB D+/D- and BOOTSEL reach the Pico through three pogo pins on its underside pads TP2, TP3, TP6.\n"
         "J1 is the frozen 2x25 stack connector to the connector layer; pin map in tools/sch_hub.py STACK.\n"
-        "Power switch: closed = PWR_SW_A (UVLO output, pack level, microamps) to PWR_SW_B (battery-switch gate); open = gate to GND.\n"
+        "No power switch: a wire link joins PWR_SW_A (UVLO output, pack level, microamps) to PWR_SW_B (battery-switch gate); open = gate to GND = off.\n"
         "On USB the hub is on regardless of the switch. GP0/GP1 (SDA/SCL) and SP1-SP4 go to the expansion header and the stack.")
     return b, w, h
 
@@ -435,7 +436,7 @@ def build_battery():
             for p, n in CHAIN.items()}
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "CHAIN UP (pogo pins)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), up,
-           {"MPN": "Samtec DW-08-17-T-D-254 riser to the cap board (Mill-Max 827-22-016-10-004101 spring pins)"})
+           {"MPN": "Samtec DW-08-15-T-D-358 riser to the cap board (Preci-Dip 813-S1-016-10-017101 spring pins)"})
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "CHAIN DOWN (target pads)",
            FP_TARGET, (40, 24), down, {"MPN": MPN_TARGET})
     b.flag("GND")
@@ -455,10 +456,10 @@ def build_cap():
     line = {p: f"LINE{p}" for p in CHAIN}
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "RISER (from the battery board)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), line,
-           {"MPN": "upper end of the Samtec DW-08-17-T-D-254 on the battery board, soldered"})
+           {"MPN": "upper end of the Samtec DW-08-15-T-D-358 on the battery board, soldered"})
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "SPRING PINS (to the board above)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), line,
-           {"MPN": "Mill-Max 827-22-016-10-004101 spring-pin strip [check its drawing]"})
+           {"MPN": "Preci-Dip 813-S1-016-10-017101 spring-pin strip (7.5 mm, tails 0.8 mm)"})
     w, h = b.finish(
         "Cap board of the battery chain seam (spec section 3a): sits on the riser of a battery board and carries the spring-pin\n"
         "strip that presses on the target pads of the board above. Pin n to pin n, 16 lines, no parts. Nets are numbered by\n"

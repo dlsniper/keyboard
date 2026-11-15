@@ -20,7 +20,7 @@ Budget: tokens are tight. PCB work stays with you; delegate only lookups. No lef
 End by updating next.md and the spec, committing, and giving me the prompt for the next session.
 ```
 
-## B. Hub mechanics: chain seam and buttons
+## B. Hub mechanics: chain seam and buttons (done 2026-11-15)
 ```
 Keyboard project, rev 9.1, branch rev9-go. Read next.md ("Cost review session" block), plans/keyboard.md section 3c
 and the chain-seam and button parts of 3a, nothing else to start.

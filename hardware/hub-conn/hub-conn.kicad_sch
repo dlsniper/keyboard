@@ -38159,7 +38159,7 @@
 				)
 			)
 		)
-		(property "MPN" "16 x Mill-Max 1578-0-57-15-00-00-03-0 target discs, underside"
+		(property "MPN" "bare ENIG pads on the underside (no part; board finish ENIG)"
 			(at 287.02 66.0399 0)
 			(hide yes)
 			(show_name no)

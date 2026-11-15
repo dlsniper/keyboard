@@ -31,8 +31,8 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
 
 - **Hub tower** (114 x 114 mm ASA stack on the desk since M2 session 7, user, 2026-11-14; rev 8 concept, was 100 x 100): top to
   bottom optional layers, core layer, connector layer, AA battery modules. It holds
-  the only controller, the host USB-C port, the power path and the cells. Front
-  buttons: power, reset, boot.
+  the only controller, the host USB-C port, the power path and the cells. **No
+  buttons (user, cost session B, 2026-11-15): powered = on** (§3a "Buttons").
 - **Core layer = the upgrade unit**: Pico 2 W on pin sockets. The connector between
   core layer and the rest is frozen at M1 so a later core board (for example with a
   Nordic module, if Bluetooth on the Pico 2 W proves too hard) drops in without
@@ -571,10 +571,11 @@ tables and the boards against each other).
   108 x 108 mm, core (94 x 77) and battery (94 x 94) boards unchanged for now and all on the same four screw places
   (+-43.5 / +-20 mm), 17.5 mm between boards everywhere. Stack: Samtec ESQ-125 stack-through socket on both boards (both on top, the core's tails
   in the connector layer's socket). Pico on standard sockets; USB and BOOTSEL by three Mill-Max 0929-7 spring pins
-  (1.15 mm of 1.40 mm stroke used: check on the real socket stack). Buttons: NKK UB16 (power, latching) and UB15 on
-  leads to JST XH plugs on the core board. Module ports: Amphenol 12401548E4-2A on the connector layer's front edge.
-  Chain seam: riser (Samtec DW-08-17-T-D-254) and cap board with a Mill-Max 827 2x8 spring-pin strip on each battery
-  board, Mill-Max 1578 target discs under the board above. Placed and routed (next point).
+  (1.15 mm of 1.40 mm stroke used: check on the real socket stack). Buttons: none since cost session B (2026-11-15; were NKK UB16 / UB15 on
+  leads to JST XH plugs on the core board: the three plug footprints stay). Module ports: Amphenol 12401548E4-2A on the connector layer's front edge.
+  Chain seam (cost session B, 2026-11-15): riser (Samtec DW-08-15-T-D-358, 9.09 mm) and cap board with a Preci-Dip
+  813-S1-016-10-017101 2x8 spring-pin strip on each battery board, bare ENIG pads under the board above (were
+  DW-08-17-T-D-254, Mill-Max 827, Mill-Max 1578 discs; see "Chain seam parts" below). Placed and routed (next point).
 - **Core section shell, lid and the radio (M3 session 5, 2026-11-14)**, `mech/hub/build_core.py`, numbers in
   `hub_geom.py` (block "core section shell"); output `build/mech/hub/core/` (`core-section`, `lid`, `lid-radio`,
   `carrier-sleeve` as STL, `report.txt`); options side by side with `HUB_OPTIONS=1` (document `hub_core_options`).
@@ -644,7 +645,7 @@ tables and the boards against each other).
     stack connector's tails end 0.95 mm above its floor.
   - **Seam test pair (user): two low rings** (12 and 8 mm) with the real lip, key, pockets and bosses and a bar
     with a 5 mm hole at the pins' place in each: lift by the upper hole, hang weight on the lower one until the
-    seam opens; it has to carry more than 1 kg. Offered and not taken: a small coupon, waiting for the boards.
+    seam opens; it has to carry more than 1.4 kg (cost session B: 13.6 N of pins; was 1 kg). Offered and not taken: a small coupon, waiting for the boards.
   - Clash checks (28 solids, sections against boards, parts and each other, with two battery modules): 0.
   - **Open**: no grips on the outer walls (judge on the test pair whether a module comes off by hand); module-port
     openings are plain rectangles; the test pair's result decides pattern and skin.
@@ -717,8 +718,37 @@ tables and the boards against each other).
   - **Cap board `hardware/chain-cap`** (26 x 18 mm, 2 layers, no parts but the riser's upper end and the spring-pin
     strip): riser pin n to spring pin n, nets `LINE1`-`LINE16`. Every line passes one row of foreign pins through the
     0.84 mm gap between two pads as a 0.4 mm neck 2.5 mm long (about 3 mOhm), 1.2 mm wide otherwise.
-- **Buttons:** power is a latching switch in the battery-switch gate line (microamps;
-  on USB the hub is always on), reset pulls RUN low, boot pulls BOOTSEL low.
+- **Buttons: none (user, options UI, cost session B, 2026-11-15). Powered = on.** Found first: no cheap generic
+  button fits (18 mm behind the front wall to the core board; generic 12 / 16 mm latching buttons are 23-36 mm deep
+  and have silver contacts with a 3 V / 5 mA minimum load, ONPOW catalogue, against a microamp gate line; short APEM
+  latching ones are single-contact and NKK-priced). The user then asked to do without. **Removed features, accepted**:
+  switching off with a battery module attached (off on batteries = lift the tower off the module at its magnet seam;
+  left attached, a 4 x AA pack is empty after about 2-3 days idle: my estimate from 0.15-0.25 W, Pico 2 W idle current
+  not measured; the 4.0 V UVLO still protects the cells), and reset / firmware load from outside the closed tower
+  (reset = unplug USB and lift off the battery modules; firmware load = the flashing tool or a key combination
+  restarts into the loader, both from memory of TinyGo, to prove at M4; a hung firmware: lid off, hold the Pico's own
+  BOOTSEL button while plugging USB in, no battery module attached). **Board unchanged**: `SW1` (JST B3B-XH-A
+  footprint) gets a **wire link between pads 1 and 2** (`PWR_SW_A` = UVLO output to `PWR_SW_B` = battery-switch
+  gate; open = off), `SW2` (RUN) and `SW3` (BOOTSEL) stay unfitted; stack pins 41 / 42 and the BOOTSEL spring pin
+  stay, so a switch or tact switches can be added later. Core section: plain front wall, no cut-outs. Offered and
+  not taken: keep the NKK UB16 for power, a gold slide switch with a printed slider (not looked up), a deep generic
+  button in a bulged wall; for reset / boot recessed tact switches, E-Switch PV5 (12 mm, gold, about USD 7).
+- **Chain seam parts (user, options UI, cost session B, 2026-11-15).** Found first: no stock generic 2x8
+  through-hole spring-pin strip with a datasheet exists (LCSC / AliExpress hits are pin headers or 2-pin parts;
+  CFE, UPE, Hecon on quote only); catalogue strips are 7.5 mm high at most with 1.4 mm stroke. Chosen:
+  **Preci-Dip 813-S1-016-10-017101** (`build/ds/pogo/pd813_s1.pdf`: through-hole, 3.5 A a pin against 1.25 A of
+  load, 10 mOhm, 7.5 mm high, body 4.0, stroke 1.4, 0.25 N initial / 0.85 N at half stroke, 50 000 cycles, piston
+  1.07 mm, tails 0.8 mm x 3.0, rows 2.54 apart: the cap board's 2x8 header pattern with 1.0 mm holes fits, no copper
+  changed; about USD 12 at Mouser, listing only, against EUR 25-43 for the 827). **Riser Samtec DW-08-15-T-D-358**
+  (stacker 0.358" = 9.09 mm, tail 2.79, post 4.1 of which 2.5 above the cap board; part number built from the DW
+  catalogue page, to confirm with Samtec). **Targets: bare ENIG pads** 2.1 mm, no paste (`PogoTarget_2x08_P2.54mm`),
+  so `hub-conn` and `battery` are ordered in ENIG and hub-conn is assembled on one side only. Checks
+  (`mech/hub/build_hub.py`, `build_tower.py`): pins pressed 0.69 mm of 1.4 (0.71 left; the window is +-0.7 mm, was
+  +-1.14); the stack connector's tails now end 1.24 mm below the cap board's top face and pass 4.96 mm behind it;
+  0 clashes. **Magnets**: 16 pins push with 13.6 N (was 9.4), the chosen two-pair pattern's ratio falls from 1.76
+  to 1.22 on estimates; **user: keep two pairs, the seam test pair decides** (it must carry more than 1.4 kg, was
+  1 kg; `HUB_MAGNETS=three` gives 1.91). Offered and not taken: W+P 3234 (0.6 N, but reflow only and no price),
+  16 single Same Sky CPG-02-TH-B (16 N, 10 000 cycles, no cheaper), the 7.0 mm code pressed 0.19 mm, keeping the 827.
 - **Stack connector, frozen: 2x25, 2.54 mm**, pins on the core, socket on the
   connector layer. `SDA`/`SCL` (GP0/GP1), `RUN` and `SP1`-`SP4` are reserved for
   later boards and also sit on the core's 2x5 expansion header.
@@ -945,8 +975,7 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   23 C, 4.2 A at 40 C, 3.3 A at 60 C, trips at 10 A, 25 mOhm max, 2920 size (was
   MF-MSMF125, 1.25 A, which capped the battery at about 0.8 A at 5 V). Note: it needs
   10 A to trip, which NiMH cells deliver into a short and alkalines may not. Chain
-  seam: pack lines doubled, Mill-Max spring pins 4.8 A or more each (derated), 20 to
-  40 mOhm; headers 4.6 A or more per pin. Battery switch CSD25402Q3A: 8.9 mOhm max at
+  seam: pack lines doubled, Preci-Dip 813 spring pins 3.5 A each, 10 mOhm (cost session B; were Mill-Max, 4.8 A derated); headers 4.6 A or more per pin. Battery switch CSD25402Q3A: 8.9 mOhm max at
   -4.5 V, 15.9 at -2.5 V; about 0.3 W at 4.5 A, package limit 35 A. Pack diode PMEG045T050EPD: about 1.0 W at 2.5 A, 2.1 W at 4.5 A (§3a, cost session A).
 - **Core layer.** +5 V over two stack pins feeds only the Pico (MBR120: 0.28 V at
   0.1 A, VSYS about 4.7 V). The connector layer takes a few mA from the Pico's 3V3
@@ -976,13 +1005,13 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
 **Decided, not applied yet (own sessions, prompts in `plans/prompt-cost-sessions.md`):**
 - **Pack inputs: plain Schottky diodes in place of LM74610-Q1 + SQ4184EY. Applied 2026-11-15 (cost session A,
   §3a "Pack inputs")**, and the user went further: the lowest-first priority stage is dropped too.
-- **Chain seam: generic 2x8 spring-pin strip in place of the Mill-Max 827** (user: "generic strip, maybe double it,
+- **Chain seam: applied 2026-11-15 (cost session B, §3a "Chain seam parts"): Preci-Dip 813 strip, a longer riser, bare ENIG pads.** Decision as taken: generic 2x8 spring-pin strip in place of the Mill-Max 827 (user: "generic strip, maybe double it,
   if current/temps are a concern"). Pack lines are already doubled; one AA pack delivers 8-10 W (section 3b), about
   2.5 A at 4.0 V, so **1.25 A per pin**: a generic pin rated 2 A or more needs no further doubling on the frozen
   2x8, a 1 A pin does (then the seam grows to 26 pins or more on battery, chain-cap, hub-conn and the shells). Pick
   the part by its datasheet rating; stroke and height change the cap board and the compression check.
 - **Chain targets: bare ENIG pads** in place of the Mill-Max 1578 discs (hub-conn, battery); compression check again.
-- **Hub buttons: generic 16 mm latching button and plain momentary buttons** in place of the NKK UB16 / UB15; leads
+- **Hub buttons: applied 2026-11-15 (cost session B, §3a "Buttons"): no buttons at all.** Decision as taken: generic 16 mm latching button and plain momentary buttons in place of the NKK UB16 / UB15; leads
   and JST XH plugs stay, shell cut-outs change.
 - **hub-conn: odd resistor values and small parts moved to JLC basic parts. Applied 2026-11-15 (cost session A, §3a).**
 - **Plates: printed ASA first; the FR4 plate designs stay in the repo** and are ordered only if the printed ones
@@ -1001,7 +1030,7 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
 **Supply problems seen** (to solve at the order): Kailh CPG151101S11 out of stock and flagged discontinued at JLC (a
 clone C49352235 is in stock: drawing to check against the footprint); Amphenol 12401548E4-2A, both MDBT50Q variants
 and XGL3530-222 out of stock at JLC. **User lookups owed**: a JLC instant quote for `right`, a plate and `hub-conn`
-(is the keyboard surcharge charged on key boards too: about EUR 60 more), prices of the chosen generic buttons.
+(is the keyboard surcharge charged on key boards too: about EUR 60 more). (Button prices: void, there are none.)
 
 ## 4. Firmware
 

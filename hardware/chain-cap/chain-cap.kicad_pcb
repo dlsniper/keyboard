@@ -149,7 +149,7 @@
 				)
 			)
 		)
-		(property "MPN" "upper end of the Samtec DW-08-17-T-D-254 on the battery board, soldered"
+		(property "MPN" "upper end of the Samtec DW-08-15-T-D-358 on the battery board, soldered"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -547,7 +547,7 @@
 				)
 			)
 		)
-		(property "MPN" "Mill-Max 827-22-016-10-004101 spring-pin strip [check its drawing]"
+		(property "MPN" "Preci-Dip 813-S1-016-10-017101 spring-pin strip (7.5 mm, tails 0.8 mm)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)

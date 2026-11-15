@@ -1417,7 +1417,7 @@
 				)
 			)
 		)
-		(property "Value" "POWER (latching, on leads)"
+		(property "Value" "POWER (no switch: wire link 1-2)"
 			(at 2.5 4.6 180)
 			(layer "F.Fab")
 			(uuid "341579dd-6fe7-4075-8bca-4063955f84e5")
@@ -1462,7 +1462,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB16KKG01N-F on leads to a JST XHP-3; board: JST B3B-XH-A"
+		(property "MPN" "no part: wire link between pads 1 and 2 (a switch on a JST B3B-XH-A can be added)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2379,7 +2379,7 @@
 				)
 			)
 		)
-		(property "Value" "BOOT (on leads)"
+		(property "Value" "BOOT (not fitted)"
 			(at 1.25 4.6 180)
 			(layer "F.Fab")
 			(uuid "e793759a-bbe3-4565-878a-2bbcbec5844c")
@@ -2424,7 +2424,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"
+		(property "MPN" "not fitted (footprint for a JST B2B-XH-A kept)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5059,7 +5059,7 @@
 				)
 			)
 		)
-		(property "Value" "RESET (on leads)"
+		(property "Value" "RESET (not fitted)"
 			(at 1.25 4.6 180)
 			(layer "F.Fab")
 			(uuid "559a2fa2-7684-44ec-a9b7-003f4a120edf")
@@ -5104,7 +5104,7 @@
 				)
 			)
 		)
-		(property "MPN" "NKK UB15KKG01N-C on leads to a JST XHP-2; board: JST B2B-XH-A"
+		(property "MPN" "not fitted (footprint for a JST B2B-XH-A kept)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
