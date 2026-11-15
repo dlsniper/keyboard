@@ -3,7 +3,7 @@
 Saved 2026-11-15 at the end of the cost review session (spec section 3c holds the decisions). Four independent clean
 sessions, any order; A is the largest. The fit-print session (`plans/prompt-m3-session-7.md`) is independent too.
 
-## A. hub-conn: Schottky pack inputs, basic values
+## A. hub-conn: Schottky pack inputs, basic values (done 2026-11-15)
 ```
 Keyboard project, rev 9.1, branch rev9-go. Read next.md ("Cost review session" block), plans/keyboard.md section 3c
 and the power-path part of 3a, nothing else to start.

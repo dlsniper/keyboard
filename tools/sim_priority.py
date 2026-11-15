@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Pack-priority hand-over simulation (hub-conn power path, spec section 3a), ngspice.
 
-Run: python3 tools/sim_priority.py [re-arm resistor in ohms ...]     (decks and raw data go to build/sim/)
+RECORD ONLY since cost session A (2026-11-15): the user dropped the lowest-first priority stage; hub-conn now has one
+Schottky per pack straight onto VBAT and the packs drain together. This file no longer mirrors the board. It is kept
+because it shows why (and that the stage also worked with Schottkys, given 4.7k bleeders), and because
+tools/sim_switchover.py takes its pack input models (INPUTS) from here.
+
+Run: python3 tools/sim_priority.py [re-arm resistor in ohms ...] [--input=NAME] [--leak=A] [--bleed=OHMS] [--empty]
+     (decks and raw data go to build/sim/; --empty: only the empty-slot leakage sweep)
 
 Three pack inputs are modelled (the chain logic is the same for five): 1 = nearest the hub, 3 = lowest
 module (no priority FET, like hub input 5). Netlist mirrors tools/sch_hub.py build_pack_input():
@@ -22,13 +28,25 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "s
 N = 3
 RPACK = 0.45
 RBLEED = 22e3  # bleeder per pack input (on while the hub runs); 1e12 = none
+# pack input stage: (ngspice diode model, reverse leakage). Leakage as a resistor (LM74610: 60 uA typ at 13.5 V)
+# or, for a Schottky, as a current in A that does not fall with the reverse voltage (the cautious reading of
+# the datasheet curves, which are flat below 10 V); the model's own Is is part of that current.
+INPUTS = {
+    "lm74610": ("D(Is=1e-9 N=0.03 Rs=0.008)", ("r", 100e3)),  # + SQ4184EY: 16 mV / 8 mOhm (the parts before cost session A)
+    # Schottkys, fitted to the 25 C forward voltage at 0.06-0.1 / 1 / 2.5 / 4.5-5 A (cold = the largest drop); leakage at 6 V, 25 C
+    "pmeg045t050": ("D(Is=3.9e-7 N=0.92 Rs=0.0155)", ("i", 5e-6)),   # Nexperia trench, CFP15: 0.27 / 0.365 / 0.41 / 0.455 V; 0.25 mA at 75 C
+    "v10pm45": ("D(Is=4.2e-14 N=0.53 Rs=0.0095)", ("i", 1e-6)),      # Vishay TMBS, TO-277A: 0.39 / 0.43 / 0.46 / 0.49 V; 0.04 mA at 75 C
+    "ss54": ("D(Is=4.1e-7 N=1.0 Rs=0.0174)", ("i", 17e-6)),          # generic SMA (JLC basic): 0.30 / 0.40 / 0.47 / 0.50 V; 0.6 mA at 75 C
+}
+INPUT = "lm74610"
+ILEAK = None  # overrides the Schottky's leakage (A), e.g. for a hot board
 
 
 def deck(rfb, ocv, present, power, tend, name):
     """ocv[i], present[i]: PWL point lists [(t, v), ...] per pack (present: 1 = in the stack); power: PWL in W."""
     pwl = lambda pts: " ".join(f"{t} {v}" for t, v in pts)
     L = [f"* {name} rfb={rfb}", ".options reltol=1e-4 abstol=1e-11 vntol=1e-6 method=gear",
-         ".model DID D(Is=1e-9 N=0.03 Rs=0.008)", ".model DBODY D(Is=1e-11 N=1 Rs=0.02)",
+         f".model DID {INPUTS[INPUT][0]}", ".model DBODY D(Is=1e-11 N=1 Rs=0.02)",
          ".model DSCH D(Is=2e-7 N=1.05 Rs=5)", ".model PRES SW(vt=0.5 vh=0.1 ron=0.001 roff=1e9)",
          ".model SUP SW(vt=4.4 vh=0.1 ron=1 roff=1e9)", "VONE one 0 1",
          "CSYS vbat 0 380u", "RLEAK vbat 0 10Meg", f"VPW pw 0 PWL({pwl(power)})",
@@ -38,8 +56,7 @@ def deck(rfb, ocv, present, power, tend, name):
         L += [f"VOCV{i} ocv{i} 0 PWL({pwl(ocv[i])})", f"VPR{i} pr{i} 0 PWL({pwl(present[i])})",
               f"RP{i} ocv{i} cell{i} {RPACK}", f"SP{i} cell{i} pack{i} pr{i} 0 PRES",
               f"RBLEED{i} pack{i} 0 {RBLEED}", f"CIN{i} pack{i} 0 10n",
-              # ideal diode: 16 mV + 8 mOhm forward; reverse: the LM74610 leakage (60 uA typ at 13.5 V) as 100k
-              f"DID{i} pack{i} {vm} DID", f"RLK{i} pack{i} {vm} 100k"]
+              f"DID{i} pack{i} {vm} DID", leak(i, vm)]
         if i < N:
             L += [f"DB{i} vm{i} vbat DBODY", f"CVM{i} vm{i} 0 10n",
                   f"BQ{i} vm{i} vbat I = V(vm{i},vbat)/0.012/(1+exp(-(V(vbat,pg{i})-0.9)/0.04))",
@@ -59,6 +76,13 @@ def deck(rfb, ocv, present, power, tend, name):
     L += [".control", f"tran 200u {tend} uic", "set wr_singlescale", "set wr_vecnames",
           f"wrdata {OUT}/{name}.dat " + " ".join(sig), ".endc", ".end"]
     return "\n".join(L) + "\n", sig
+
+
+def leak(i, vm):
+    kind, val = INPUTS[INPUT][1]
+    if kind == "r":
+        return f"RLK{i} pack{i} {vm} {val}"
+    return f"BLEAK{i} {vm} pack{i} I = {ILEAK if ILEAK is not None else val}*tanh(max(V({vm},pack{i}),0)/0.3)"
 
 
 def run(rfb, name, ocv, present, power, tend):
@@ -121,7 +145,8 @@ def cases(rfb):
                        {i: (IN if i == k else OUTP) for i in range(1, N + 1)}, P, 6)
             out.append(f"start-up, only pack {k} ({v} V, 0.5 W): t=5.9s {at(h, r, 5.9, ['vbat'])}"
                        + (f" {at(h, r, 5.9, [f'pg{k}'])}" if k < N else "") + f"; min VBAT after 50 ms "
-                       f"{min(x[1] for x in r if x[0] > 0.05):.2f}")
+                       f"{min(x[1] for x in r if x[0] > 0.05):.2f}; empty inputs up to "
+                       f"{max(max(col(h, r, f'pack{i}')) for i in range(1, N + 1) if i != k):.2f} V")
     # all three full, the active (lowest) pack is pulled at 1 s; then pack 2 at 4 s
     for pw in (0.5, 5.0):
         h, r = run(rfb, f"pull_{pw}", {i: const(5.2) for i in range(1, N + 1)},
@@ -157,10 +182,37 @@ def cases(rfb):
     return out
 
 
+def empty_slot(rfb):
+    """Fresh alkaline pack (6.4 V) in slot 1 only: at which leakage does an empty slot below read as healthy?"""
+    global ILEAK, RBLEED
+    keep = ILEAK, RBLEED
+    for RBLEED in (22e3, 10e3, 4.7e3):
+        res = []
+        for ILEAK in (50e-6, 100e-6, 150e-6, 200e-6, 250e-6, 300e-6, 500e-6, 1e-3, 2e-3):
+            h, r = run(rfb, "leak", {1: const(6.4), 2: const(0), 3: const(0)}, {1: IN, 2: OUTP, 3: OUTP},
+                       [(0, 0.5), (100, 0.5)], 4)
+            last = r[-1]
+            res.append(f"{ILEAK * 1e6:.0f} uA: input {last[h.index('pack3')]:.2f} V "
+                       f"{'ok' if last[h.index('pg1')] < last[h.index('vbat')] - 2 else 'WRONG (pack 1 left on its body diode)'}")
+        print(f"  empty slots, bleeder {RBLEED / 1e3:g}k: " + "; ".join(res), flush=True)
+    ILEAK, RBLEED = keep
+
+
 if __name__ == "__main__":
     args = [float(a) for a in sys.argv[1:] if not a.startswith('--')]
-    if "--no-bleed" in sys.argv:
-        RBLEED = 1e12
+    for a in sys.argv[1:]:
+        if a == "--no-bleed":
+            RBLEED = 1e12
+        elif a.startswith("--bleed="):
+            RBLEED = float(a[8:])
+        elif a.startswith("--input="):
+            INPUT = a[8:]
+        elif a.startswith("--leak="):
+            ILEAK = float(a[7:])
     for rfb in args or [910e3]:
-        print(f"== re-arm resistor {rfb / 1e3:.0f}k, bleeder {RBLEED:g}")
-        cases(rfb)
+        print(f"== re-arm resistor {rfb / 1e3:.0f}k, bleeder {RBLEED:g}, input stage {INPUT}"
+              + (f", leakage {ILEAK * 1e6:g} uA" if ILEAK is not None else ""))
+        if "--empty" in sys.argv:
+            empty_slot(rfb)
+        else:
+            cases(rfb)

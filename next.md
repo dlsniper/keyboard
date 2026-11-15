@@ -16,11 +16,32 @@ changed)**: `BARE` (hub-core, battery, chain-cap, dial, hub-radio ordered withou
 TPS22918 on the key boards and the pod's debug header J4 left out of the placement file and BOM, named in
 fab-notes.txt), assembly of 2. Tested on left, pod, dial. **Decided by the user, not applied (four sessions, prompts in
 `plans/prompt-cost-sessions.md`)**: Schottky pack inputs in place of LM74610 + SQ4184EY and basic values on hub-conn
-(A); generic 2x8 spring-pin strip (1.25 A per pin today, so a pin of 2 A or more needs no more doubling), ENIG target
+(A, **done**, block below); generic 2x8 spring-pin strip (1.25 A per pin today, so a pin of 2 A or more needs no more doubling), ENIG target
 pads, generic hub buttons (B); printed ASA plates first with FR4 as the fallback, B5819W matrix diodes, hot-swap
 socket clone check (C); pod radio module P1MV2, Sunlord inductors, basic values, SMD USB-C (D). **Until those
 sessions run, the spec sections 2, 2a, 2b and 3a still describe the old parts.** Owed by the user: a JLC instant quote
 (`right`, a plate, `hub-conn`), prices of generic buttons. Prices came from subagents and were not re-checked.
+
+**Cost session A done (2026-11-15): hub-conn has Schottky pack inputs, the packs drain together, basic values.**
+User decisions (options UI): **PMEG045T050EPD** (Nexperia trench Schottky, CFP15) per pack input in place of
+LM74610 + SQ4184EY; then, on the user's own question, **the lowest-module-first priority stage is dropped** (plain
+diode-OR: 4 priority FETs, 4 TPS3840PL43, the bleeders and their switches gone; hub-conn 213 -> 154 parts); seven
+moves to JLC basic / preferred parts (FB 150 k / 47 k = 5.03 V, enable 100 k / 27 k + 27 k, overvoltage 200 k / 15 k,
+COMP 22 n, the 4.7 M in 0603, BAT54 -> BAT54C; the 910 k went with the priority stage). Price accepted: battery life
+about 6 % shorter at idle and 9-10 % at 2.5 A, a nearly empty pack alone gives about 5.5 W (was 8 W), about 1 W of
+heat per diode at 2.5 A, no full reserve module to rotate. O12 is smaller at the unplug (5.5 W, was 3 W) and now
+equals the steady limit. `tools/sch_hub.py`, `tools/pcb_hub.py` (`stage`, `ST_DIODE`, `ST_HEAT`), `tools/route_hub.py`
+(`stages`, VBAT heat areas on top and inner 2 in `power_areas`): placed and routed again, clean on the first try,
+**DRC 0, parity 0, 0 open, ERC 0, cross checks 0 failed, `tools/esd_stub.py` longest stub 0.2 mm**; outline, holes
+and connectors unchanged, so no shell was rebuilt; fab outputs in `build/fab/hub-conn/`. `tools/sim_switchover.py`
+now models the Schottky by default (`input=lm74610` gives the old stage); **`tools/sim_priority.py` is a record
+only** (no longer mirrors the board). Spec §3, §3a ("Pack inputs"), §3b, §3c, O12. **Everything below this block
+that speaks of pack priority, bleeders, the LM74610 or the SQ4184EY on hub-conn is history.**
+Not done / to know: the diode's copper is an estimate (50-60 K/W), to measure at M4; the COMP change is calculated,
+not simulated; "preferred" JLC parts carrying no fee is from memory; TPS3840PL36 is not listed at JLC; the firmware's
+per-pack LED cap must fall to about 5.5 W below 4.6 V (O3); KiCad was open on hub-conn while the board was
+rewritten: reload it, do not save the old view. Unused symbols `LM74610QDGK` and `SQ4184EY` stay in the library.
+Sessions B, C, D of `plans/prompt-cost-sessions.md` are open; `/build` runs the next one (B).
 
 **Roadmap: `plans/roadmap.md`** (M0 layout, M1 schematics, M2 PCBs, M3 case, M4 firmware bring-up, M5 firmware,
 M6 wireless; hardware first by the user's choice). **M0 tasks 1 and 2 are done (2026-11-13)**: D1 decided (key set

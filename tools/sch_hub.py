@@ -9,8 +9,8 @@ hub-core: Pico 2 W on pin sockets, three pogo pins to its underside pads (TP2 US
           TP6 BOOTSEL), power / reset / boot buttons, the frozen 2x25 stack connector, expansion header.
 hub-conn: three module ports (24-pin USB-C receptacle, TPS25810 Type-C source switch, 74LVC125 SPI
           buffer gated by the port's CS, ESD arrays), one 74AHCT125 for LED data, the host-port cable
-          header (hardware/usb-port J502), and the power path: five pack inputs (TVS, LM74610-Q1 ideal
-          diode, priority P-FET), pack-priority supervisors, UVLO, battery and USB switches, 5 V buck-boost
+          header (hardware/usb-port J502), and the power path: five pack inputs (TVS, Schottky diode onto
+          VBAT: the packs drain together), UVLO, battery and USB switches, 5 V buck-boost
           (TPS552892, 3.5 A).
 battery:  passive 4xAA module: holder, PTC, chain in / chain out with the one-line shift.
 chain-cap: the small board on a battery module's riser that carries the spring-pin strip (pin n to pin n).
@@ -34,6 +34,7 @@ FP_R = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
 FP_C = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
 FP_C1210 = "Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder"
 FP_C0603 = "Capacitor_SMD:C_0603_1608Metric"
+FP_R0603 = "Resistor_SMD:R_0603_1608Metric"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SOD123 = "Diode_SMD:D_SOD-123"
 FP_USBC24 = "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
@@ -123,8 +124,8 @@ class Board:
         self.parts.append((ref, lib, value, fp, self.at(*size), {str(k): v for k, v in pins.items()}, props))
         return ref
 
-    def r(self, value, n1, n2, tol="1%", dnp=False):
-        ref = self.part("R", "Device:R", value, FP_R, (8, 18), {1: n1, 2: n2}, {"Tolerance": tol})
+    def r(self, value, n1, n2, tol="1%", dnp=False, fp=None):
+        ref = self.part("R", "Device:R", value, fp or FP_R, (8, 18), {1: n1, 2: n2}, {"Tolerance": tol})
         if dnp:
             self.dnp.add(ref)
         return ref
@@ -137,12 +138,13 @@ class Board:
                          {"Voltage": "16V", "MPN": "220 uF 16 V aluminium polymer, ESR 30 mOhm or less, 8 mm can"})
 
     def schottky(self, anode, cathode):
-        return self.part("D", "Diode:BAT54W", "BAT54", FP_SOT23, (26, 10), {1: anode, 2: None, 3: cathode},
-                         {"MPN": "Diodes BAT54-7-F"})
+        # a BAT54C with one anode unused: same pads as the single BAT54, a JLC preferred part (cost session A)
+        return self.part("D", "Diode:BAT54C", "BAT54C", FP_SOT23, (28, 12), {1: anode, 2: None, 3: cathode},
+                         {"MPN": "Nexperia BAT54C,215"})
 
     def bat54c(self, a1, a2, cathode):
         return self.part("D", "Diode:BAT54C", "BAT54C", FP_SOT23, (28, 12), {1: a1, 2: a2, 3: cathode},
-                         {"MPN": "Diodes BAT54C-7-F"})
+                         {"MPN": "Nexperia BAT54C,215"})
 
     def dual_nfet(self, g1, d1, s1, g2, d2, s2):
         return self.part("Q", "keyboard:DMN63D8LDW", "DMN63D8LDW", "Package_TO_SOT_SMD:SOT-363_SC-70-6", (30, 12),
@@ -268,40 +270,17 @@ def build_port(b, p):
 
 
 def build_pack_input(b, i):
-    """Pack input i: TVS, ideal diode, and for inputs 1-4 the priority P-FET (body diode = waiting path)."""
+    """Pack input i: TVS and a series Schottky onto VBAT (cost session A, 2026-11-15: plain diode-OR, the packs
+    drain together; was LM74610-Q1 + SQ4184EY and a lowest-first priority stage)."""
     b.group = f"pack{i}"
-    pk, vm = f"PACK{i}", (f"VM{i}" if i < 5 else "VBAT")
+    pk = f"PACK{i}"
     b.part("D", "Device:D_TVS", "SMF4L9.0CA", "keyboard:D_SOD-123FL_Littelfuse", (24, 12), {1: pk, 2: "GND"},
            {"MPN": "Littelfuse SMF4L9.0CA"})
-    b.part("U", "keyboard:LM74610QDGK", "LM74610-Q1", "Package_SO:VSSOP-8_3x3mm_P0.65mm", (34, 16),
-           {4: pk, 8: vm, 6: f"IDG{i}", 2: f"IDG{i}", 1: f"CPL{i}", 7: f"CPH{i}", 3: None, 5: None},
-           {"MPN": "TI LM74610QDGKRQ1"})
-    # SO-8 from the LM74610 datasheet's FET table: 5.6 mOhm max at 4.5 V; at 4.5 A about 0.15 W in the channel plus
-    # 0.1-0.3 W for the 2-8 % of the time the LM74610 leaves it on the body diode (the 2 x 2 mm CSD17313Q2 was
-    # package-limited to 5 A)
-    b.part("Q", "keyboard:SQ4184EY", "SQ4184EY", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", (26, 18),
-           {4: f"IDG{i}", 1: pk, 2: pk, 3: pk, 5: vm, 6: vm, 7: vm, 8: vm}, {"MPN": "Vishay SQ4184EY-T1_GE3"})
-    b.c("1u", f"CPH{i}", f"CPL{i}")
-    if i < 5:
-        # on only while no healthy pack sits below: BLK high -> EN low -> gate at VBAT (off, body diode path)
-        b.pfet(f"PG{i}", "VBAT", vm)
-        b.dual_nfet(f"BLK{i}", f"PEN{i}", "GND", f"PEN{i}", f"PG{i}", "GND")
-        b.bat54c(f"OK{i + 1}", f"BLK{i + 1}" if i < 4 else f"OK{i + 1}", f"BLK{i}")
-        b.r("1M", "VBAT", f"PG{i}")
-        b.r("2.2M", "VBAT", f"PEN{i}")
-        b.r("4.7M", f"BLK{i}", "GND")
-    if i > 1:
-        # "healthy" supervisor of this pack: falls at 4.3 V, re-arms only above about 5.0 V (910k feedback;
-        # tools/sim_priority.py). The bleeder (on while the hub runs) keeps an empty slot's input low against
-        # the ideal diode's reverse leakage, which would otherwise read as a healthy pack.
-        b.supervisor("TPS3840PL43", f"PVDD{i}", f"OK{i}")
-        b.r("100k", pk, f"PVDD{i}")
-        b.r("910k", f"PVDD{i}", f"OK{i}")
-        b.schottky("GND", f"PVDD{i}")  # a reversed pack must not pull the supervisor below -0.3 V
-        b.c("1u", f"PVDD{i}")
-        b.r("22k", pk, f"BLD{i}")
-    if i != 1:  # compact rows
-        b.row(2)
+    # Nexperia trench Schottky, CFP15: 0.29 V at 0.1 A, 0.365 V at 1 A, 0.465 V typ / 0.525 V max at 5 A (25 C);
+    # 7 uA typ / 24 uA max at 10 V, about 0.25 mA at 75 C; 3 K/W to the cathode tab, 70 K/W on 1 cm2 of copper.
+    # About 1.0 W at 2.5 A (one pack alone at its limit), 2.1 W at 4.5 A. Pins 1, 2 anode, 3 cathode (tab).
+    b.part("D", "Diode:PMEG045T050EPD", "PMEG045T050EPD", "Package_TO_SOT_SMD:Nexperia_CFP15_SOT-1289", (26, 12),
+           {1: pk, 2: pk, 3: "VBAT"}, {"MPN": "Nexperia PMEG045T050EPDZ"})
 
 
 def build_conn():
@@ -327,12 +306,10 @@ def build_conn():
     b.row(2)
     for p in PORTS:
         build_port(b, p)
-    for i in (2, 3, 4, 1, 5):  # 1 and 5 are the short ones and share a row
+    for i in PACKS:
         build_pack_input(b, i)
+    b.row(2)
     b.group = "sense"
-    # bleeder switches for pack inputs 2-5, on with the logic rail
-    b.dual_nfet("+3V3", "BLD2", "GND", "+3V3", "BLD3", "GND")
-    b.dual_nfet("+3V3", "BLD4", "GND", "+3V3", "BLD5", "GND")
     # UVLO (rev 8.1): supervisor on the highest pack through Schottkys, 10k, 1u
     b.bat54c("PACK1", "PACK2", "SENSE_K")
     b.bat54c("PACK3", "PACK4", "SENSE_K")
@@ -355,7 +332,7 @@ def build_conn():
     b.pfet("QB_G", "VBAT", "SYS")
     b.r("1M", "VBAT", "QB_G")
     b.dual_nfet("PWR_SW_B", "QB_G", "N12", "NVBUS", "N12", "GND")
-    b.r("4.7M", "PWR_SW_B", "GND")
+    b.r("4.7M", "PWR_SW_B", "GND", fp=FP_R0603)  # 0603: a JLC preferred part in that size
     b.r("1M", "VBAT", "NVBUS")
     # USB into SYS, with priority: detect, delayed turn-on
     b.pfet("QU_G", "SYS", "VBUS_IN")
@@ -393,8 +370,10 @@ def build_conn():
            {"MPN": "Coilcraft XAL7070-472ME (Isat 15 A, 14.3 mOhm)"})
     # EN/UVLO: on above about 3.5 V, off below about 2.95 V (5 uA hysteresis current in the 100k), so the converter
     # never runs under its 3.0 V minimum when a pack sags
+    # (cost session A: 27k + 27k, JLC basic values, in place of 54.9k: on above 3.54 V, off below 3.04 V)
     b.r("100k", "SYS", "CONV_EN")
-    b.r("54.9k", "CONV_EN", "GND")
+    b.r("27k", "CONV_EN", "CONV_EN_M")
+    b.r("27k", "CONV_EN_M", "GND")
     # Overvoltage on +5V (robustness review 1; user, 2026-11-14): with the FB divider broken (100k open, 31.6k
     # bridged) the converter runs up to its own 23.5 V limit. TPS3700 on SYS: INB- over 0.4 V (133k / 10k: 5.72 V,
     # 5.55-5.89 V with tolerances) pulls CONV_EN low through OUTB within about 30 us; the rail then saw-tooths
@@ -402,8 +381,8 @@ def build_conn():
     b.group = "ovp"
     b.part("U", "keyboard:TPS3700DDC", "TPS3700", "Package_TO_SOT_SMD:TSOT-23-6", (30, 16),
            {5: "SYS", 2: "GND", 3: "GND", 4: "OV_SNS", 1: None, 6: "CONV_EN"}, {"MPN": "TI TPS3700DDCR"})
-    b.r("133k", "+5V", "OV_SNS")
-    b.r("10k", "OV_SNS", "GND")
+    b.r("200k", "+5V", "OV_SNS")  # 0.4 V x (1 + 200k / 15k) = 5.73 V (basic values; was 133k / 10k, 5.72 V)
+    b.r("15k", "OV_SNS", "GND")
     b.c("100n", "SYS")
     b.group = "conv"
     b.r("49.9k", "FSW", "GND")  # 400 kHz
@@ -411,10 +390,10 @@ def build_conn():
     b.c("100n", "BOOT2", "L2")
     b.c("22u", "VCC5", fp=FP_C1210)  # more than 4.7 uF asked for, after DC bias
     b.c("1u", "VCC5", fp=FP_C0603)  # right at pins 17 / 18 (user, 2026-11-14: the 1210 cannot sit nearer than 2.4 mm)
-    b.r("100k", "+5V", "FB")  # 1.2 V x (1 + 100k / 31.6k) = 5.00 V
-    b.r("31.6k", "FB", "GND")
+    b.r("150k", "+5V", "FB")  # 1.2 V x (1 + 150k / 47k) = 5.03 V (basic values; was 100k / 31.6k, 5.00 V)
+    b.r("47k", "FB", "GND")
     b.r("12k", "COMP", "COMP_C")  # crossover about 4 kHz with 300 uF on +5V (worst case 3.6 V in, 3.5 A)
-    b.c("15n", "COMP_C")
+    b.c("22n", "COMP_C")  # basic value (was 15n): zero at 600 Hz, a little more phase margin
     b.c("470p", "COMP")
     for _ in range(3):
         b.c("22u", "+5V", fp=FP_C1210)
@@ -428,10 +407,9 @@ def build_conn():
         "TPS25810 per port: CHG high, CHG_HI 100k to +5V = 3 A advertised, 3.4 A limit (fit the DNP 0R to GND for 1.5 A / 1.7 A); UFP low = sink attached (DET).\n"
         "74LVC125A per port: SCK, MOSI and the MISO return are enabled only while that port's CS is low; the CS output only while DET is low,\n"
         "so an empty or unpowered port, or a phone that never answers, sees no SPI. CS idles high through 10k. One 74AHCT125 shifts LED data to 5 V.\n"
-        "Pack inputs 1 (next to the hub) to 5 (lowest module): SMF4L9.0CA, LM74610-Q1 + SQ4184EY ideal diode; inputs 1-4 then pass a CSD25402Q3A\n"
-        "that is on only while no healthy pack sits below (BLKn low); otherwise the pack waits behind the FET's body diode and takes over without a gap.\n"
-        "Healthy = TPS3840PL43 on the pack through 100k / 1u, 910k from VDD to its output: falls at about 4.3 V, re-arms above about 5.0 V (a swapped-in charged pack).\n"
-        "22k bleeder per pack input 2-5, switched by +3V3: an empty slot floats up through the ideal diode's leakage and must not read as healthy (tools/sim_priority.py).\n"
+        "Pack inputs 1 (next to the hub) to 5 (lowest module): SMF4L9.0CA, then a PMEG045T050EPD Schottky onto VBAT (cost session A, 2026-11-15): plain diode-OR,\n"
+        "the fullest pack carries the load and the packs drain together. 0.29 V at 0.1 A, 0.41 V at 2.5 A (about 1 W: copper under the cathode tab), 0.47 V at 5 A.\n"
+        "A pack put in reversed is blocked by its diode (13 V against 45 V). No priority stage, no supervisors, no bleeders (tools/sim_switchover.py input=pmeg045t050).\n"
         "UVLO, battery switch, USB switch, delay, pack divider: rev 8.1 values (TPS3840PL40, 10k / 1u, 1M, 4.7M, 2.2M / 22n, 200k / 100k), except:\n"
         "USB detect TPS3840PL36 (a host sagging to 4.0 V at 3 A stays 'present'), 1k on the USB switch gate (break before make), 220u on SYS (tools/sim_switchover.py).\n"
         "TPS552892 makes +5V from SYS on USB and on battery (3.5 A on USB or several packs; one pack gives about 8-10 W): MODE low = PFM at light load,\n"

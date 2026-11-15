@@ -5,7 +5,7 @@ Run: python3 tools/sim_switchover.py [name=value ...]   (decks go to build/sim/;
      e.g. vit=4.3 rqu=10e3 csys=160e-6 for the values before M1 task 5)
 
 Netlist mirrors tools/sch_hub.py build_conn():
-  VBAT -> QB (P-FET, source VBAT, body diode SYS -> VBAT) -> SYS; gate: RQB_G to VBAT, pulled low while NVBUS is high
+  pack -> Schottky -> VBAT -> QB (P-FET, source VBAT, body diode SYS -> VBAT) -> SYS; gate: RQB_G to VBAT, pulled low while NVBUS is high
   VBUS_IN -> QU (P-FET, source SYS, body diode VBUS_IN -> SYS) -> SYS; gate: RQU_G to SYS, pulled low by USB_DLY
   USB_OK = supervisor on VBUS_IN (falls at VIT-, rises 0.2 V higher; 15 us detect delay)
   NVBUS = RNV to VBAT, low while USB_OK; USB_DLY = RDLY / CDLY from USB_OK, Schottky back for a fast discharge
@@ -13,17 +13,21 @@ Netlist mirrors tools/sch_hub.py build_conn():
   off below 2.95 V and back on above 3.5 V (TPS552892 EN/UVLO divider 100k / 54.9k).
 Models from datasheet numbers: CSD25402Q3A 12 mOhm, Vth 0.9 V, Ciss 1.8 nF, body diode; DMN63D8LDW Vth 1 V;
 TPS3840 tP_HL 15 us typ. Pack: source + 0.5 Ohm; USB: source + cable/port resistance.
-After a time on USB the LM74610 of the pack has lost its charge-pump voltage, so for the first 25-140 ms after a
-hand-over the pack current runs through the ideal-diode FET's body diode: the "body diode" cases add that drop.
+Pack input (name=value input=...; models in tools/sim_priority.py INPUTS): pmeg045t050 = the Schottky on the board
+since cost session A (2026-11-15), always in the pack path. input=lm74610 gives the stage before it: left out when
+awake (8 mOhm); after a time on USB it had lost its charge-pump voltage, so for the first 25-140 ms after a
+hand-over the pack current ran through the ideal-diode FET's body diode: its "body diode" cases add that drop.
 Left out: the KTS1693 current limit and its 200 ms restart, the converter's soft start, cable inductance.
 """
 import os
 import subprocess
 import sys
 
+from sim_priority import INPUTS
+
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "sim")
 # values on the schematic (tools/sch_hub.py); keep in step
-P = dict(csys=380e-6, vit=3.6, rqu=1e3, rnv=1e6, rqb=1e6, rdly=2.2e6, cdly=22e-9, cvbus=1.2e-6)
+P = dict(csys=380e-6, vit=3.6, rqu=1e3, rnv=1e6, rqb=1e6, rdly=2.2e6, cdly=22e-9, cvbus=1.2e-6, input="pmeg045t050")
 
 
 def deck(name, vbat, vusb, rusb, plug, power, tend, p):
@@ -34,8 +38,11 @@ def deck(name, vbat, vusb, rusb, plug, power, tend, p):
          ".model PRES SW(vt=0.5 vh=0.1 ron=0.001 roff=1e9)",
          f".model SUP SW(vt={p['vit'] + 0.1} vh=0.1 ron=1 roff=1e9)", ".model HALF SW(vt=0.5 vh=0.05 ron=1 roff=1e9)",
          ".model UV SW(vt=3.22 vh=0.27 ron=1 roff=1e9)", "VONE one 0 1",
-         f"VB vb0 0 PWL(0 0 0.001 {vbat} 100 {vbat})", *([f"RB vb0 vbx {0.5 if vbat else 1e9}", "DLM vbx vbat DBODY"] if p.get("bodydiode") else
-           [f"RB vb0 vbat {0.5 if vbat else 1e9}"]), "CVBAT vbat 0 100n", "RVBAT vbat 0 10Meg",
+         f"VB vb0 0 PWL(0 0 0.001 {vbat} 100 {vbat})", f".model DIN {INPUTS[p['input']][0]}",
+         # pack input stage: the LM74610 awake is left out (8 mOhm), asleep it is the FET's body diode; a Schottky is always there
+         *([f"RB vb0 vbx {0.5 if vbat else 1e9}", "DLM vbx vbat " + ("DBODY" if p.get("bodydiode") else "DIN")]
+           if p.get("bodydiode") or p["input"] != "lm74610" else [f"RB vb0 vbat {0.5 if vbat else 1e9}"]),
+         "CVBAT vbat 0 100n", "RVBAT vbat 0 10Meg",
          f"VU vu0 0 {vusb}", f"VPL pl 0 PWL({pwl})", "SU vu0 vu1 pl 0 PRES", f"RU vu1 vbus {rusb}",
          f"CVBUS vbus 0 {p['cvbus']}", "RVBUS vbus 0 100k",
          # USB switch QU
@@ -103,7 +110,7 @@ def cases(p):
             h, r = run("unplug", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (1, 0)],
                        power=step(pw), tend=T + 0.05, p=p)
             report(f"unplug USB, pack {vbat} V, {pw} W in", h, r, T)
-            if pw in (6.0, 10.0):
+            if pw in (6.0, 10.0) and p["input"] == "lm74610":
                 h, r = run("unplug_bd", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (1, 0)],
                            power=step(pw), tend=T + 0.05, p={**p, "bodydiode": 1})
                 report(f"  same, pack on the body diode", h, r, T)
@@ -122,6 +129,6 @@ if __name__ == "__main__":
     p = dict(P)
     for a in sys.argv[1:]:
         k, v = a.split("=")
-        p[k] = float(v)
-    print("== " + ", ".join(f"{k}={v:g}" for k, v in p.items()))
+        p[k] = v if k == "input" else float(v)
+    print("== " + ", ".join(f"{k}={v}" if k == "input" else f"{k}={v:g}" for k, v in p.items()))
     cases(p)

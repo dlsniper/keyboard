@@ -537,11 +537,12 @@ and are checked against their datasheets when the schematics are written.
 - Sources: host USB (priority) or **AA battery modules, up to 5** stacked under the
   hub (user, 2026-11-13; rev 8.1 planned 3). Each is passive: 4 x AA NiMH (alkaline
   tolerated), holder, PTC; charged outside the keyboard. No Li-ion, no charging.
-- Power path in the hub, on the connector layer, from rev 8.1's design (ideal diode
+- Power path in the hub, on the connector layer, from rev 8.1's design (one diode
   per pack, USB priority switch, under-voltage cut-off at about 1.0 V per cell, 5 V
   buck-boost, pack voltage read by the controller), drawn at M1 for 5 packs and the
-  Pico 2 W, with **lowest-module-first pack priority** (user, 2026-11-13). Details
-  in §3a.
+  Pico 2 W. **The packs drain together through one Schottky diode each (user,
+  2026-11-15, cost session A)**; the lowest-module-first priority of 2026-11-13 is
+  dropped. Details in §3a.
 - The hub switches each module's rail, so LEDs draw nothing when off and on battery.
 - Firmware caps LED current from what the source offers (USB 500 mA / 1.5 A / 3 A
   from the CC pins; battery: its own cap). Values by measurement (O3).
@@ -653,7 +654,7 @@ tables and the boards against each other).
     drawn by the script; the autorouter adds only the thin nets and never touches the plane layer.
   - Arrangement: host-port header rear left with a clear strip for its plug; USB switch, battery switch and the SYS
     bulk capacitors around one SYS node behind it; the converter under them at the left edge; the five pack inputs as
-    five columns across the middle (west to east packs 3, 2, 1, 4, 5), each entry vias, TVS, ideal-diode FET, priority
+    five columns across the middle (west to east packs 3, 2, 1, 4, 5), each entry vias, TVS, Schottky (since cost session A, 2026-11-15; the text that follows describes the stage before it: ideal-diode FET, priority
     FET, VBAT vias; the three ports along the front, each ESD arrays and series resistors behind the receptacle, the
     buffer behind them, the TPS25810 at the receptacle's east side; the +5V 220 uF at the front left.
   - Converter as the TPS552892 datasheet layout: input and output capacitors at the VIN and VOUT strips with PGND
@@ -814,8 +815,8 @@ tables and the boards against each other).
   17-k): 1 PACK1, 2 GND, 3 PACK2, 4 PACK3, 5 GND, 6 PACK4, 7 PACK5, 8 AUX_5V, 9 AUX_5V, 10 PACK5, 11 PACK4, 12 GND, 13 PACK3, 14 PACK2, 15 GND, 16 PACK1. **`AUX_5V` (robustness review 7; user, 2026-11-14)**: reserved for a Qi module; on `hub-conn` it reaches `VBUS_IN` through an unfitted 1206 fuse and an unfitted SOD-123F Schottky (was one unfitted 0R), so on a built board it floats and a bridge to the PACK4 / PACK5 pins beside it (0.44 mm) does nothing. When fitted: the diode keeps the host from charging a pack over such a bridge; it does NOT keep a pack off `VBUS_IN` (the KTS1693 conducts from OUT to IN), and the line is still thin autorouted copper: values and width belong to the Qi session. Each module puts its own pack on `PACK1` upwards and passes
   `PACK1`-`PACK4` from below on as `PACK2`-`PACK5`, so hub input n is the n-th
   module from the hub and input 5 is the lowest. Modules stay passive (holder, PTC).
-- **Power path** (rev 8.1 parts and values unless said): per pack input SMF4L9.0CA,
-  LM74610-Q1 + **SQ4184EY** (SO-8, from the LM74610 datasheet's own FET list; M1 task 5);
+- **Power path** (rev 8.1 parts and values unless said): per pack input SMF4L9.0CA and a
+  **PMEG045T050EPD Schottky** (cost session A, 2026-11-15, see "Pack inputs" below; was LM74610-Q1 + SQ4184EY);
   the packs meet on `VBAT`; CSD25402Q3A battery switch to
   `SYS` (power switch AND TPS3840PL40 UVLO AND no USB); second CSD25402Q3A from
   `VBUS_IN` with a **TPS3840PL36** detect and the 2.2 M / 22 n delay, **1 k** on its gate;
@@ -826,19 +827,19 @@ tables and the boards against each other).
 - **5 V converter, TPS552892 (M1 task 5, 2026-11-13)**, 21-pin VQFN 3 x 5 mm, no I2C,
   circuit from its datasheet: 400 kHz (FSW 49.9 k), 4.7 uH (XAL7070-472 class: Isat
   15 A against the 13 A peak limit; the loop needs more than 3 uH at 400 kHz), FB
-  100 k / 31.6 k = 5.00 V, MODE low = PFM at light load, DITH/SYNC to GND, EXTVCC and
+  **150 k / 47 k = 5.03 V** (JLC basic values, cost session A; was 100 k / 31.6 k), MODE low = PFM at light load, DITH/SYNC to GND, EXTVCC and
   CDC open (internal VCC regulator, no cable compensation), ISP = ISN = VOUT (no
   output current limit; each port has its own), PG and CC unused, boot capacitors
-  2 x 100 n, VCC 22 uF + 1 uF 0603 at the pin (M2 session 9), COMP 12 k + 15 n with 470 p in parallel (crossover about
+  2 x 100 n, VCC 22 uF + 1 uF 0603 at the pin (M2 session 9), COMP 12 k + **22 n** (basic value, cost session A; was 15 n: zero at 600 Hz in place of 880 Hz, calculated, not simulated) with 470 p in parallel (crossover about
   4 kHz with the 300 uF on +5V; right-half-plane zero 20-25 kHz at 3.6 V in), output
   3 x 22 uF + 100 n + **220 uF polymer** (the TPS25810 asks for 120 uF or more; the
-  converter allows 10-1000 uF). **EN/UVLO 100 k / 54.9 k**: on above about 3.5 V, off
-  below about 2.95 V, so a sagging pack switches the converter off cleanly instead of
+  converter allows 10-1000 uF). **EN/UVLO 100 k / 27 k + 27 k** (basic values, cost session A; was 54.9 k): on above about 3.54 V, off
+  below about 3.04 V, so a sagging pack switches the converter off cleanly instead of
   running it under its 3.0 V minimum. **Overvoltage detector (robustness review 1; user, 2026-11-14)**: with the FB
   divider broken (100 k open or 31.6 k bridged) the converter would run +5V up to its own limit of 22.5-24.5 V, with
   no current limit (ISP = ISN = VOUT), into parts rated 7 V (TPS25810) and 5.5 V (Pico VSYS). A **TPS3700** (window
   comparator, 0.4 V reference, open drain, supplied from `SYS`; datasheet `build/ds/tps3700.pdf`) senses +5V through
-  133 k / 10 k and pulls `CONV_EN` low above 5.72 V (5.55-5.89 V with tolerances) after about 30 us. The rail does
+  **200 k / 15 k** (basic values, cost session A; was 133 k / 10 k, 5.72 V) and pulls `CONV_EN` low above 5.73 V (about 5.56-5.90 V with tolerances) after about 30 us. The rail does
   not latch off: it saw-tooths between about 5.5 V and, at worst, about 6.7 V (27 V/ms from 8 A into 300 uF, plus
   the inductor's energy), and the keyboard restarts over and over, which is the sign of the fault. INA+ to GND,
   OUTA unused. Not covered: the detector's own divider open (protection lost, no harm). Start-up: VCC comes from VIN, then from the 5 V
@@ -856,12 +857,12 @@ tables and the boards against each other).
     price: after an unplug `SYS` sags to 3.6 V before the pack takes over, which the
     converter does not notice (lowest `SYS` 3.3-3.6 V up to 10 W with the extra
     **220 uF on `SYS`**).
-  - Unplug with the pack's ideal diode asleep (after a time on USB the LM74610 has
-    lost its charge, so the pack current runs through the FET's body diode, about
-    0.75 V, for the first 25-140 ms): fine at 6 W from a 5.2 V pack and at 10 W from a
-    6.3 V pack; **a nearly empty pack (4.4 V) cannot take over more than about 3 W and
-    the hub restarts**. Harmless while the host link is USB; to revisit with Bluetooth
-    (O12).
+  - Unplug onto a pack, **with the Schottky inputs (cost session A, 2026-11-15; `python3 tools/sim_switchover.py
+    input=pmeg045t050`)**: no wake-up time any more, the pack is behind 0.3-0.45 V at once and for good. A nearly
+    empty pack (4.4 V, 0.5 Ohm) takes over about 5.5 W (`SYS` settles at 2.96 V at 6 W: the edge; 10 W restarts
+    the hub); a 5.2 V pack takes 10 W (`SYS` 3.14 V), a 6.3 V pack 16 W. Before, with the LM74610 asleep: 3 W on
+    the 4.4 V pack at the unplug, about 8 W once awake. So O12 is smaller at the unplug and the steady limit of
+    a weak pack is lower; several packs share and raise both.
   - Plug-in: the load runs through the USB switch's body diode for about 7 ms
     (lowest `SYS` 3.9 V at 10 W), then the switch closes. With a pack above 5 V the
     `SYS` capacitors push about 1 A back into the host for under 0.1 ms.
@@ -869,44 +870,33 @@ tables and the boards against each other).
     sources still flip, or the hub restarts without a pack. The firmware lowers the
     LED cap when `USB_PRESENT` drops under load (§4). Not modelled: the KTS1693
     limit (8 ms, then off for 200 ms), the converter's soft start.
-- **Pack priority: lowest module first** (user, 2026-11-13), in hardware, no
-  firmware. Inputs 1-4 pass a second CSD25402Q3A after the ideal diode. It is on
-  only while no healthy pack sits below; otherwise that pack waits behind the FET's
-  body diode (about 0.7 V handicap) and takes over with no gap when the pack below
-  is pulled or empties. "Healthy" is one TPS3840PL43 per pack (inputs 2-5) on the
-  pack through 100 k / 1 uF, with **910 k** from its VDD to its output: it drops out
-  at about 4.3 V (4.3-4.5 V over tolerance) and re-arms only above about 5.0 V
-  (4.9-5.2 V), so an emptied NiMH pack (rests at 4.8 V or less) does not bounce back
-  to "healthy" when its load is removed, and a charged pack (5.2 V or more) is
-  recognised; an emptied pack then shares with the packs above. A Schottky from GND
-  to each supervisor's VDD protects it from a pack put in reversed.
-- **Simulated at the M1 review** (`python3 tools/sim_priority.py`, ngspice, three
-  inputs, decks in `build/sim/`):
-  - *Empty slots read as healthy without a bleeder.* The LM74610's reverse leakage
-    (60 uA typ at 13.5 V) lifts an empty input to the battery rail, its supervisor
-    then reports "healthy" and the pack above stays behind its body diode for good.
-    Fix: **22 k bleeder on pack inputs 2-5, switched by `+3V3`** (two DMN63D8LDW), so
-    it costs nothing while the hub is off and about 0.25 mA per pack while it runs.
-  - Active pack pulled (0.5 W and 5 W load): no gap; the pack above carries the load
-    through the body diode for about 15-25 ms (lowest rail 3.9 V at 5 W), then its
-    FET turns on. On the real board the LM74610 can hold the pulled input up for up
-    to about 1.2 s (charge-pump capacitor) before the bleeder wins; the body diode
-    carries the load for that time (about 1 W at 1.3 A, harmless).
-  - Pack emptying under 0.3 W and 2.5 W: one clean hand-over at 4.3 V, no chatter;
-    in the last stretch the packs above already help through their body diodes.
-  - Start-up from a single pack in any slot, 4.6 V or 5.2 V: its FET turns on.
-  - Load steps up to 10 W with aged packs (0.9 Ohm): no bouncing, because the packs
-    above share through the body diodes before the active pack reaches 4.3 V.
-  - A 4.9 V pack put in below a running pack is not preferred (stays idle until the
-    pack above falls under it); a 5.3 V pack takes over after about 0.25 s.
-  - With the M1 task 5 parts (8 mOhm ideal diode, 380 uF, loads to 18 W): same
-    results; at 15-18 W three packs share (about 2.0 / 1.7 / 0.4 A) with one clean
-    hand-over and no bouncing.
-  Limits, accepted: alkaline packs recover to about 4.9-5.1 V at rest and can swap
-  back in for a while after dropping out (gap-free, it just uses them up); a
-  half-used pack put back in is not preferred; idle drain of the priority stages is
-  about 3-6 uA per pack; the LM74610 runs the pack through the FET's body diode for
-  about 2 % of the time (25 ms every 1.2 s, about 0.5 V dip on the battery rail).
+- **Pack inputs: one Schottky per pack, the packs drain together (user, options UI, 2026-11-15, cost session A).**
+  Each of the five inputs is the SMF4L9.0CA and a **Nexperia PMEG045T050EPD** (trench Schottky, CFP15 / SOT1289,
+  stock KiCad symbol and footprint, datasheet `build/ds/pmeg045t050epdz.pdf`) straight onto `VBAT`. The fullest pack
+  carries the load and the others join as the voltages meet; a pack put in reversed is blocked (13 V against 45 V).
+  **Dropped: the lowest-module-first priority of 2026-11-13** (4 CSD25402Q3A, 4 TPS3840PL43 with 100 k / 910 k,
+  6 DMN63D8LDW, 8 BAT54 / BAT54C, the 22 k bleeders) and the LM74610-Q1 + SQ4184EY stages: 59 parts fewer on the board (213 -> 154). The price
+  the user accepted: all packs run empty at about the same time, so there is no full reserve module to rotate.
+  - Diode, 25 C: 0.29 V at 0.1 A (table), 0.365 V at 1 A (table), about 0.41 V at 2.5 A, 0.465 V typ / 0.525 V max
+    at 5 A (table). Heat: about 1.0 W at 2.5 A (the most one pack sustains), 2.1 W at 4.5 A (abuse; fuse hold
+    4.2 A at 40 C). 3 K/W to the cathode tab, 70 K/W on 1 cm2 of single-sided copper (datasheet); on the board
+    each tab sits on about 0.9 cm2 of `VBAT` copper on top and the same on inner 2, joined by eight vias (estimate
+    50-60 K/W: about 55 K above the case air at 2.5 A; not measured). Tj max 175 C.
+  - Reverse leakage: 7 uA typ / 24 uA max at 10 V and 25 C (table), about 0.25 mA at 75 C and 1 mA at 100 C (read
+    from the graph, +/- a factor 2). It no longer matters to any circuit (no supervisor reads an empty input); a
+    fuller pack pushes at most that current into an emptier one.
+  - Price against the ideal diodes (simulated and calculated): battery life about 6 % shorter at idle, 9-10 % at
+    2.5 A; a nearly empty pack alone gives about 5.5 W in place of 8 W (see the switchover results above).
+  - Rejected: V10PM45 (TO-277A; 0.04 mA at 75 C but 0.38 V already at idle, not listed at JLC), SS54 in SMA (JLC
+    basic; 1.2 W in an SMA body, 0.6 mA at 75 C), keeping the LM74610.
+  - `tools/sim_priority.py` is kept as the record of the dropped priority stage (it now also takes
+    `--input=pmeg045t050 --leak=A --bleed=OHMS --empty`: with Schottkys the stage worked, hand-over clean, but
+    needed 4.7 k bleeders); it no longer mirrors the board.
+- **Other basic-part moves on hub-conn (cost session A)**: the five 4.7 M are gone with the priority stage but the
+  one on `PWR_SW_B` is now 0603 (JLC "preferred" in that size); the single BAT54 are BAT54C with one anode unused
+  (Nexperia BAT54C,215, "preferred", same pads). Unchanged: 49.9 k and 2.2 M ("preferred" in 0805), the 1210
+  capacitors (no basic 1210 exists), SMF4L9.0CA (the only basic TVS stands off 6.5 V against a 6.4 V fresh pack).
+  Not checked: that "preferred" parts carry no extended-part fee (from memory). TPS3840PL36 is not listed at JLC.
 
 ## 3b. Sizing (M1 task 3, 2026-11-13)
 
@@ -938,10 +928,10 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   rail for all ports together. **One AA pack: about 8-10 W, not 3 A at 5 V**: a pack
   with its path is about 0.3-0.5 Ohm, so it cannot deliver more than V^2 / 4R (9.7 W
   at 4.4 V and 0.5 Ohm, about 17 W at 5.2 V and 0.4 Ohm, and only with `SYS` near
-  2.6 V); the earlier "3.8 A from one pack" was wrong. Several packs share through
-  the priority FETs' body diodes once the active pack sags by 0.7 V (simulated to
-  18 W on three packs). So the battery LED cap is a firmware value that follows the
-  measured pack voltage: about 8 W of input per pack as the starting point (O3).
+  2.6 V); the earlier "3.8 A from one pack" was wrong. Several packs share
+  from the start through their Schottkys (cost session A, 2026-11-15; with the priority stage they shared only
+  once the active pack had sagged by 0.7 V). So the battery LED cap is a firmware value that follows the
+  measured pack voltage: about 8 W of input per pack as the starting point, **about 5.5 W below 4.6 V** since the Schottky inputs (O3).
 - **Host port (`hardware/usb-port`, changed at M1 task 5; laid out at M2 session 7, §3a).** KTS1693 **ISET 2.87 k**:
   limit 3.17 / 3.48 / 3.80 A (10000 / R, +/-9 %, 0-70 C; was 4.99 k, 2 A); switch
   13 mOhm max, 0.16 W at 3.5 A. **OC_MODE open** = high through the internal 5 M
@@ -957,10 +947,7 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   10 A to trip, which NiMH cells deliver into a short and alkalines may not. Chain
   seam: pack lines doubled, Mill-Max spring pins 4.8 A or more each (derated), 20 to
   40 mOhm; headers 4.6 A or more per pin. Battery switch CSD25402Q3A: 8.9 mOhm max at
-  -4.5 V, 15.9 at -2.5 V; about 0.3 W at 4.5 A, package limit 35 A. Ideal-diode FET
-  SQ4184EY: 5.6 mOhm max at 4.5 V gate drive, VGS +/-20 V, threshold 2.5 V max against
-  the LM74610's 5.2-6.3 V drive; at 4.5 A about 0.15 W in the channel plus 0.1-0.3 W
-  for the 2-8 % of the time the LM74610 leaves it on the body diode (80 K/W).
+  -4.5 V, 15.9 at -2.5 V; about 0.3 W at 4.5 A, package limit 35 A. Pack diode PMEG045T050EPD: about 1.0 W at 2.5 A, 2.1 W at 4.5 A (§3a, cost session A).
 - **Core layer.** +5 V over two stack pins feeds only the Pico (MBR120: 0.28 V at
   0.1 A, VSYS about 4.7 V). The connector layer takes a few mA from the Pico's 3V3
   (limit 300 mA).
@@ -987,11 +974,8 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
 - Assembly of 2, not 5, wherever the board house allows.
 
 **Decided, not applied yet (own sessions, prompts in `plans/prompt-cost-sessions.md`):**
-- **Pack inputs: plain Schottky diodes in place of LM74610-Q1 + SQ4184EY** (user, options UI; about EUR 20). Known
-  price: about 0.4 V of pack voltage and up to about 1 W per conducting diode. Gain: no charge-pump wake-up, so O12
-  (hub restart at unplug on a nearly empty pack) should go away. To settle at the session: a part with low enough
-  reverse leakage for the 22 k empty-slot bleeders (a hot Schottky leaks far more than the LM74610), the
-  lowest-first priority with the 0.7 V body-diode handicap, both simulations again, five stages placed and routed again.
+- **Pack inputs: plain Schottky diodes in place of LM74610-Q1 + SQ4184EY. Applied 2026-11-15 (cost session A,
+  §3a "Pack inputs")**, and the user went further: the lowest-first priority stage is dropped too.
 - **Chain seam: generic 2x8 spring-pin strip in place of the Mill-Max 827** (user: "generic strip, maybe double it,
   if current/temps are a concern"). Pack lines are already doubled; one AA pack delivers 8-10 W (section 3b), about
   2.5 A at 4.0 V, so **1.25 A per pin**: a generic pin rated 2 A or more needs no further doubling on the frozen
@@ -1000,7 +984,7 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
 - **Chain targets: bare ENIG pads** in place of the Mill-Max 1578 discs (hub-conn, battery); compression check again.
 - **Hub buttons: generic 16 mm latching button and plain momentary buttons** in place of the NKK UB16 / UB15; leads
   and JST XH plugs stay, shell cut-outs change.
-- **hub-conn: odd resistor values and small parts moved to JLC basic parts** where the simulations allow.
+- **hub-conn: odd resistor values and small parts moved to JLC basic parts. Applied 2026-11-15 (cost session A, §3a).**
 - **Plates: printed ASA first; the FR4 plate designs stay in the repo** and are ordered only if the printed ones
   flex or warp (replaces "FR4" of 2026-11-14 as the first build; saves the plate fabrication and JLC's
   keyboard-design surcharge of USD 16.41 + 49.25 per m2 and design).
@@ -1067,13 +1051,12 @@ See [`roadmap.md`](roadmap.md). Hardware first (user, 2026-11-13).
   before PCBs are ordered, or order after M4.
 - **O3** LED current caps per source: sized at M1 (§3b), measured at M4.
 - O11 closed 2026-11-13: 5 V rail on a TPS552892, drawn and reviewed (§3a, §3b).
-- **O12** USB unplug onto a weak pack restarts the hub above about 3 W (the pack's
-  ideal diode needs 25-140 ms to wake, §3a). Measure at M4; matters from M6
-  (Bluetooth keeps the link after an unplug). Ways out then: firmware keeps the
-  LEDs low while a pack is weak, or an always-on ideal-diode controller.
+- **O12** USB unplug onto a weak pack restarts the hub: since the Schottky inputs (2026-11-15) above about 5.5 W on
+  one nearly empty pack (was 3 W at the unplug, 8 W after), and the same limit holds in steady use (§3a). Measure
+  at M4; matters from M6. Way out: the firmware keeps the LEDs low while the pack voltage is low.
 - **O6** Bluetooth on the Pico 2 W (roadmap M6); idle current on batteries to measure.
 - O7 closed 2026-11-13: SK6812MINI-E chain (D10, §2). Open under it: a European source for the LED.
-- O8 closed 2026-11-13: 2x8 chain, five pack inputs, lowest-first priority (§3a). Priority hand-over simulated and the re-arm level tuned at the M1 review (§3a).
+- O8 closed 2026-11-13: 2x8 chain, five pack inputs, lowest-first priority (§3a); **priority dropped 2026-11-15 (cost session A): the packs drain together**.
   Open under it: pogo parts for 2x8.
 - **O9** n-key USB report in TinyGo (M4).
 - **O10** cable-free pods (**hardware now required before the order, user, 2026-11-14; roadmap M3b**): they take the port board's place in the bay (2x6 header,

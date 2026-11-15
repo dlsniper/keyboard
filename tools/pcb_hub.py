@@ -330,26 +330,23 @@ def hub_core(force):
 CONV = (66.7, 94.8)                 # TPS552892, turned 180: VIN strip east, VOUT west, capacitor row north, inductor south
 COL_X0, COL_W, COL_Y0, COL_Y1 = 81.0, 13.1, 86.0, 113.4      # five pack-input columns
 COL_PACK = (3, 2, 1, 4, 5)          # pack input in each column, west to east (order set by the chain comb, route_hub.py)
-ST_ENTRY = (10.2, 1.4)              # in a column: PACK vias; the SO-8 below them, the priority FET below that, VBAT vias
+ST_ENTRY = (10.2, 1.4)              # in a column: PACK vias; the Schottky below them, VBAT vias
 ST_VBAT_Y = 15.3
+ST_DIODE = (10.6, 7.3)              # the Schottky's origin in a column (anode pads 2.78 mm north, cathode tab 1.02 mm south)
+ST_HEAT = (4.5, 5.75, 12.6, 17.0)   # VBAT copper area of a column, top and inner 2: about 0.9 cm2 each
 STAGE_GAP_IC = 0.5        # more shuts a supervisor's GND pin in (no room for its via)
 TRUNK_Y = 114.5                     # +5V trunk on In2, west to east in front of the pack columns
 PLUG_ZONE = (64.3, 60.0, 70.6, 77.5)                         # the host-port cable plug slides in here: no parts
 
 
 def stage(bd, col, n):
-    """One pack input, top to bottom: TVS and entry vias, ideal-diode FET (source north) with its controller, priority FET, VBAT."""
+    """One pack input, top to bottom: TVS and entry vias, the Schottky (CFP15, anodes north, cathode tab south), VBAT
+    copper under and west of the tab for its heat (areas: route_hub.py power_areas), VBAT vias. Cost session A."""
     x0, y0 = COL_X0 + COL_W * col, COL_Y0
     bd.put(bd.sel("D", f"PACK{n}", "GND"), x0 + 3.4, y0 + 1.5, 180)
-    bd.put(bd.sel("Q", f"IDG{n}", f"PACK{n}"), x0 + 10.2, y0 + 6.5, 270)
-    bd.put(bd.sel("U", f"CPL{n}"), x0 + 2.6, y0 + 6.8, 270)
-    bd.put(bd.sel("C", f"CPH{n}"), x0 + 5.9, y0 + 6.8, 90)
-    if n < 5:
-        bd.put(bd.sel("Q", f"PG{n}", "VBAT"), x0 + 10.9, y0 + 12.4, 270)
+    bd.put(bd.sel("D", f"PACK{n}", "VBAT"), x0 + ST_DIODE[0], y0 + ST_DIODE[1], 270)
     bd.taken += [(x0 + 4.9, y0, x0 + COL_W, y0 + 2.9),                                    # PACK copper and vias
-                 (x0 + 8.6, y0 + 13.6, x0 + COL_W, y0 + ST_VBAT_Y + 1.9)]                 # VBAT copper and vias (two rows: robustness review 6)
-    bleed = [r for r in bd.group(f"pack{n}") if f"/BLD{n}" in bd.comps[r]["nets"].values()]    # goes to the rear, beside its FET
-    bd.pack_k([r for r in bd.group(f"pack{n}") if r not in bleed], [(x0 + 0.2, y0 + 0.2, x0 + COL_W - 0.1, COL_Y1)], gap_ic=STAGE_GAP_IC)
+                 (x0 + ST_HEAT[0], y0 + ST_HEAT[1], x0 + COL_W, y0 + ST_VBAT_Y + 1.9)]    # VBAT heat area, VBAT vias (two rows: robustness review 6)
 
 
 def port(bd, p, px):
@@ -404,7 +401,7 @@ def hub_conn(force):
     bd.put(bd.sel("R", "+5V", "FB"), ix - 12.5, iy + 0.5, 0, pad="1")       # clear of the +5V bar's round end
     bd.put(bd.sel("R", "FB", "GND"), ix - 10.5, iy + 2.75, 180, pad="1")
     bd.put(bd.sel("R", "FSW"), ix + 5.95, iy - 1.2, 0)
-    bd.put(bd.sel("R", "CONV_EN", "GND"), ix + 5.95, iy + 1.0, 0)
+    bd.put(bd.sel("R", "CONV_EN", "CONV_EN_M"), ix + 5.95, iy + 1.0, 0)        # the second 27k is packed with the group
     bd.put(bd.sel("R", "CONV_EN", "SYS"), ix + 5.95, iy + 3.2, 180)
     bd.taken += [(53.5, iy - 2.6, 57.9, iy - 0.9), (53.5, 85.9, 78.2, 87.6)]              # +5V vias; PGND vias
     # Overvoltage detector on +5V (robustness review 1; user, 2026-11-14): east of the EN divider it pulls low, its
@@ -435,7 +432,7 @@ def hub_conn(force):
             (COL_X0 + 2 * COL_W + 0.3, 103.5, COL_X0 + 3 * COL_W - 0.2, COL_Y1), (COL_X0 + 4 * COL_W + 0.3, 103.5, 146.5, COL_Y1)]
     bd.put(bd.sel("U", "LED_A", "LEDB_A"), 137.82, 68.46, 0)            # 74AHCT125 where the packing had put it, and
     bd.put(bd.vals("misc", "100n", "+5V")[0], 142.8, 65.3, 270, pad="1")  # (PCB review) its 100 n beside pins 12-14
-    for name in ("switch", "misc", "sense", "pack2", "pack3", "pack4", "pack5"):      # of the packs only the bleeders are left
+    for name in ("switch", "misc", "sense"):
         bd.pack_k(bd.group(name), rear, gap=0.85, gap_ic=1.6)            # room between the small parts for the autorouter
     print(f"hub-conn: chain target pads turned {turn} deg, on the underside")
     return bd

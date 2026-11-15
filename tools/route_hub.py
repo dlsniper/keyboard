@@ -20,7 +20,7 @@ in its input):
   across the pad block between the columns, and down to B again; on B all ten ends then sit in one row and the
   pairs nest (PACK1 outermost), joined by five lanes south of the pads: the comb. A lane is closed in by the
   lanes around it, so each leaves through two vias and an In2 trunk to its pack column;
-- pack column: entry vias, PACK copper to the ideal-diode FET's sources, VM to the priority FET, VBAT vias down to
+- pack column: entry vias, PACK copper to the Schottky's anodes, its cathode tab to VBAT areas and the VBAT vias down to
   the VBAT bus on In2 (along the columns, then up to the battery switch);
 - SYS node on F between the two switches, the bulk capacitors and the converter's input capacitors;
 - VBUS_IN: bar at the host-port header, trunk on B under the header to the USB switch;
@@ -174,32 +174,32 @@ def chain(c):
 
 
 def stages(c, entry):
-    """Pack columns: PACK to the ideal-diode FET, VM to the priority FET, VBAT down to the In2 bus."""
+    """Pack columns: PACK to the Schottky's two anode pads, its cathode tab to the VBAT vias and down to the In2 bus
+    (the VBAT heat areas are zones: power_areas)."""
     bus_y = ph.COL_Y0 + ph.ST_VBAT_Y
     last = 0.0
     for col, n in enumerate(ph.COL_PACK):
-        x0, pk_, vm = ph.COL_X0 + ph.COL_W * col, f"PACK{n}", f"VM{n}"
+        x0, pk_ = ph.COL_X0 + ph.COL_W * col, f"PACK{n}"
         ex, ey = entry[n]
-        q = c.find("Q", f"IDG{n}", pk_)
-        sx, sy = c.mean(q, "1", "2", "3")
-        c.track(pk_, [(sx, ey), (sx, sy)], 2.6)
+        d = c.find("D", pk_, "VBAT")
+        (ax1, ay), (ax2, _) = c.pad(d, "1"), c.pad(d, "2")
+        sx = (ax1 + ax2) / 2
+        c.track(pk_, [(sx, ey), (sx, ay - 1.5)], 2.6)
+        for ax in (ax1, ax2):                                   # a track must end in a pad to count as connected
+            c.track(pk_, [(ax, ay - 1.5), (ax, ay)], 1.4)
         tv = c.find("D", pk_, "GND")
         c.track(pk_, [c.pad(tv, "1"), (ex - 0.55, c.pad(tv, "1")[1]), (ex - 0.55, ey)], 1.0)
-        d5, d8 = c.pad(q, "5"), c.pad(q, "8")
+        kx, ky = c.pad(d, "3")
         vx = x0 + 10.9
-        if n < 5:
-            c.track(vm, [d5, d8], 1.2)
-            q2 = c.find("Q", f"PG{n}", "VBAT")
-            px, py = c.mean(q2, "1", "2", "3")
-            c.track(vm, [(px, d5[1]), (px, py - 0.4)], 1.5)
-            c.track("VBAT", [(vx, c.pad(q2, "5")[1] + 0.3), (vx, bus_y + 0.95)], 2.0)
-        else:
-            c.track("VBAT", [d5, d8], 1.2)
-            c.track("VBAT", [((d5[0] + d8[0]) / 2, d5[1]), (vx, d5[1] + 2.5), (vx, bus_y + 0.95)], 2.0)
+        c.track("VBAT", [(kx, ky), (vx, ky + 3.0), (vx, bus_y + 0.95)], 2.0)
         for dx in (-1.05, 0.0, 1.05):
             c.via("VBAT", vx + dx, bus_y)
         for dx in (-0.525, 0.525):                              # robustness review 6: five, not three (4.2-5 A)
             c.via("VBAT", vx + dx, bus_y + 0.95)
+        hx0, hy0, hx1, hy1 = ph.ST_HEAT                         # heat: top area to the inner-2 area, west of the tab
+        for k in range(4):
+            for dx in (0.8, 2.2):
+                c.via("VBAT", x0 + hx0 + dx, ph.COL_Y0 + hy0 + 1.1 + 1.5 * k, 0.6, 0.3)
         last = max(last, vx)
     # VBAT bus on In2 along the columns, up to the battery switch
     q18 = c.find("Q", "QB_G", "SYS")
@@ -1074,6 +1074,12 @@ def power_areas(c, name):
                                             (l1x + 1.0, l1y + 3.3), (x8 - 0.125, l1y + 3.3)]))
         areas.append(("L2", "SW2_conv", F, [(x10 + 0.125, ys - 0.2), (x10 - 0.125, ys - 0.2), (x10 - 0.125, ys + 0.25), (l2x - 1.0, ys + 0.25),
                                             (l2x - 1.0, l1y + 3.3), (x10 + 0.125, l1y + 3.3)]))
+        # cost session A: the Schottkys' heat (1.0 W at 2.5 A) leaves through the cathode tab into VBAT copper
+        hx0, hy0, hx1, hy1 = ph.ST_HEAT
+        for col, n in enumerate(ph.COL_PACK):
+            x0, y0 = ph.COL_X0 + ph.COL_W * col, ph.COL_Y0
+            for lname, layer in (("top", F), ("in2", I2)):
+                areas.append(("VBAT", f"VBAT_heat{n}_{lname}", layer, [(x0 + hx0, y0 + hy0), (x0 + hx1, y0 + hy0), (x0 + hx1, y0 + hy1), (x0 + hx0, y0 + hy1)]))
         # robustness review 5: the PGND via 0.65 mm from the strip's end (was 1.1) and a second one behind it
         # (drawn in converter(), before the router: as late additions they found no room in two tries of three)
         vias += [("GND", ix, ys + 2.9)]
