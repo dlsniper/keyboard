@@ -673,8 +673,9 @@ def coilcraft_2pad(name, descr, body_x, body_y, pad_x, pad_y, pitch):
     body += rect("F.Fab", -hx, -hy, hx, hy, 0.1)
     for y in (-hy - 0.15, hy + 0.15):
         body += f'\t(fp_line (start {n(-hx)} {n(y)}) (end {n(hx)} {n(y)}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))\n'
-    body += rect("F.CrtYd", -hx - 0.3, -hy - 0.3, hx + 0.3, hy + 0.3, 0.05)
-    return footprint(name, descr, "inductor Coilcraft " + name.split("_")[-1], "smd", body, -hy - 1.0, hy + 1.0)
+    cx, cy = max(hx, pitch / 2 + pad_x / 2) + 0.3, max(hy, pad_y / 2) + 0.3       # lands wider than the body (Sunlord MWSA)
+    body += rect("F.CrtYd", -cx, -cy, cx, cy, 0.05)
+    return footprint(name, descr, "inductor " + " ".join(name.split("_")[1:]), "smd", body, -hy - 1.0, hy + 1.0)
 
 
 def picostar_yjc3():
@@ -1030,6 +1031,10 @@ FOOTPRINTS = {
     "L_Coilcraft_XFL4020": coilcraft_2pad(
         "L_Coilcraft_XFL4020", "Coilcraft XFL4020, 4.0 x 4.0 x 2.1 mm: lands 0.98 x 3.4 mm, 2.37 mm centre to centre (Document 745-3)",
         body_x=4.0, body_y=4.0, pad_x=0.98, pad_y=3.4, pitch=2.37),
+    "L_Sunlord_MWSA0402S": coilcraft_2pad(
+        "L_Sunlord_MWSA0402S", "Sunlord MWSA0402S moulded inductor, 4.4 x 4.2 x 1.8 mm, terminals on the 4.4 mm ends: lands 1.5 x 2.5 mm, 2.2 mm between them "
+        "(MWSA-S series sheet, revised 2023-01-11, p. 2: I 1.5, J 2.2, H 2.5)",
+        body_x=4.4, body_y=4.2, pad_x=1.5, pad_y=2.5, pitch=3.7),
     "RotaryEncoder_Bourns_PEC11R-4xxxF-Sxxxx_Vertical": pec11r_switch(),
     "Kinetic_WLCSP-20_1.935x2.16mm_Layout4x5_P0.4mm": csp(
         "Kinetic_WLCSP-20_1.935x2.16mm_Layout4x5_P0.4mm",

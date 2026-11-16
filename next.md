@@ -1,6 +1,6 @@
 # Next
 
-State 2026-11-15 (after M3b session 6), branch `rev9-go`. **Spec rev 9.1**: `plans/keyboard.md`. The user restored the **hub tower and
+State 2026-11-16 (after cost session D), branch `rev9-go`. **Spec rev 9.1**: `plans/keyboard.md`. The user restored the **hub tower and
 AA battery modules** (product differentiator; never drop them): one socketed Pico 2 W in the hub scans dumb key
 modules through SPI port expanders (1 kHz+, n-key rollover), core layer swappable, up to 5 AA modules, cable-free
 pods as a later upgrade through the module connector. Rev 8 material is under `archive/rev8/` (reference for hub,
@@ -18,8 +18,7 @@ fab-notes.txt), assembly of 2. Tested on left, pod, dial. **Decided by the user,
 `plans/prompt-cost-sessions.md`)**: Schottky pack inputs in place of LM74610 + SQ4184EY and basic values on hub-conn
 (A, **done**, block below); generic 2x8 spring-pin strip (1.25 A per pin today, so a pin of 2 A or more needs no more doubling), ENIG target
 pads, generic hub buttons (B, **done**, block below); printed ASA plates first with FR4 as the fallback, B5819W matrix diodes, hot-swap
-socket clone check (C); pod radio module P1MV2, Sunlord inductors, basic values, SMD USB-C (D). **Until those
-sessions run, the spec sections 2, 2a, 2b and 3a still describe the old parts.** Owed by the user: a JLC instant quote
+socket clone check (C, **done**); pod radio module P1MV2, Sunlord inductors, basic values, SMD USB-C (D, **done**, block below). **All four have run.** Owed by the user: a JLC instant quote
 (`right`, a plate, `hub-conn`), prices of generic buttons. Prices came from subagents and were not re-checked.
 
 **Cost session A done (2026-11-15): hub-conn has Schottky pack inputs, the packs drain together, basic values.**
@@ -41,7 +40,7 @@ Not done / to know: the diode's copper is an estimate (50-60 K/W), to measure at
 not simulated; "preferred" JLC parts carrying no fee is from memory; TPS3840PL36 is not listed at JLC; the firmware's
 per-pack LED cap must fall to about 5.5 W below 4.6 V (O3); KiCad was open on hub-conn while the board was
 rewritten: reload it, do not save the old view. Unused symbols `LM74610QDGK` and `SQ4184EY` stay in the library.
-Sessions B and C: done (blocks below). Session D of `plans/prompt-cost-sessions.md` is open; `/build` runs it.
+Sessions B, C and D: done (blocks below).
 
 **Cost session B done (2026-11-15): Preci-Dip seam strip on a longer riser, bare ENIG targets, no buttons.**
 User decisions (options UI), spec §3a "Chain seam parts" and "Buttons":
@@ -90,6 +89,34 @@ User decisions (options UI), spec §2:
   C8598 is a JLC basic part was not re-checked; no socket or diode was measured; KiCad may be open on the key
   boards: reload, do not save an old view; `hardware/plate-left/plate-left.kicad_pro` had a change before this
   session and was left alone.
+
+**Cost session D done (2026-11-16): pods with the P1MV2 module, Sunlord inductors, an SMD USB-C port, basic values.**
+User decisions (options UI; the cover opening shown in FreeCAD), spec §2b "Cost session D":
+- **MDBT50Q-P1MV2**: same pads, pin table and keep-out as the -1MV2 (Raytac's sheet); value / MPN only.
+- **USB-C: GCT USB4105-GF-A** (user chose it over the cheaper HRO TYPE-C-31-M-12). SMD receptacles end at the board
+  edge; the board keeps its length, so **the mouth is 2.51 mm inside the cover and the cover opening is 13 x 7 mm
+  for the plug's boot**; tray wall top notched 0.13 mm under it. `pod` routed again; rule exception for the part's
+  own peg holes (`tools/pcb_hub.py` `DRU_PEGS`).
+- **Inductors Sunlord MWSA0402S-2R2MT / -1R5MT** (both above the converters' current limits), new footprint
+  `L_Sunlord_MWSA0402S`; `pod-power` placed and routed again (pack divider moved beside the cut-off divider).
+- **Values**: pack divider 1 M / 330 k (**firmware constant 4.0303**), cut-off 1 M / 200 k + 1.5 M on JP1, USB
+  series 33 R; **27.4 k stays** (user).
+- Changed: `tools/sch_pod.py`, `tools/pcb_pod.py`, `tools/pcb_hub.py`, `tools/gen_kicad.py` (footprint; courtyard
+  covers lands wider than the body), `tools/fab.py` notes, `mech/case/build_case.py` (`USB_SHELL`, `USB_DEPTH`,
+  `USB_MID`, `USB_BOOT`), `mech/case/pod_case.py`, `mech/hub/hub_geom.py` (`POD_TOP` 3.31), `mech/hub/build_core.py`.
+  ERC 0, DRC 0, parity 0, 0 open on both boards, both clean on the first routing try; antenna keep-out free;
+  shells 0 clashes (three pod variants, hub core, tower); fab outputs in `build/fab/pod`, `build/fab/pod-power`.
+- Not done / to know: nothing printed or measured; the plug-in-opening fit is a fit print; light-load loss of the
+  Sunlord parts is unknown (idle life to measure); "preferred" parts carrying no fee is still from memory; the
+  USB4105's JLC number was not looked up; `tools/gen_kicad.py` run as a whole rewrites every footprint with new
+  uuids and **puts the Mill-Max text back into `PogoTarget_2x08_P2.54mm`** (session B edited that file as text):
+  only the new footprint was kept from its run, fix the generator before running it again; `usb-port` (hub) still
+  has the USB4085; `mech/case/pod_preview.py` still draws the old port; the radio lid of the hub is 0.1 mm taller;
+  KiCad was open during the routing: reload `pod` and `pod-power`, do not save an old view; freecadcmd hides
+  `build_core.py` errors (run it through `-c "exec(...)"` with a traceback to see them).
+  Datasheets: `build/ds/sunlord/`, `build/ds/usbc-smd/`.
+- **Everything below this block that speaks of the MDBT50Q-1MV2, the pod's USB4085, the Coilcraft inductors or the
+  old divider values is history.** All four cost sessions are done.
 
 **Roadmap: `plans/roadmap.md`** (M0 layout, M1 schematics, M2 PCBs, M3 case, M4 firmware bring-up, M5 firmware,
 M6 wireless; hardware first by the user's choice). **M0 tasks 1 and 2 are done (2026-11-13)**: D1 decided (key set

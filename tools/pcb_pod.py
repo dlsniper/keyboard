@@ -10,10 +10,11 @@ pod, 4 copper layers (F parts and signals, In1 GND plane, In2 and B signals), 30
 to the rear, over the battery rail). Bay frame of tools/pcb_keys.py BAY as the port board (a along the rear edge,
 t rearwards from the F-row cap line; KiCad x = 100 + a, y = 100 - t):
 - outline a -15 .. 15, t 1.5 .. POD_REAR; the key board ends at t 25, the tray's rear wall at 27.7, the rail's rear
-  face (27 mm rail) at 54.7; the board ends 2.51 mm inside that face so that the USB-C shell ends flush with it;
+  face (27 mm rail) at 54.7; the board ends 2.51 mm inside that face (set by the through-hole USB4085, whose shell
+  ended flush with it; kept in cost session D: the SMD USB4105's mouth is at the board edge, inside the cover);
 - two M2 holes at BAY["screws"], the 2x6 socket J1 on the UNDERSIDE over the key board's header (checked against
   the three routed key boards, as the port board);
-- U1 (MDBT50Q-1MV2) with its antenna end on the rear edge, 2.7 mm from the east edge (the pads of its east column
+- U1 (MDBT50Q-P1MV2, printed antenna; same pads as the -1MV2) with its antenna end on the rear edge, 2.7 mm from the east edge (the pads of its east column
   leave eastwards); the footprint's own rule area keeps copper out under the antenna on every layer;
 - J3 (USB-C service port) at the rear edge, west; its ESD array and the CC resistors in front of it;
 - J2 (lead to the power board) on the west side over the rail, mouth to the west: the lead drops past the board
@@ -46,7 +47,8 @@ import pcb_keys as pk  # noqa: E402
 import pcb_hub as ph  # noqa: E402
 import pcb_port as pp  # noqa: E402
 
-USB_OVER = ph.g.USB4085_OVER          # shell beyond the board edge
+USB_OVER = ph.g.USB4085_OVER          # rear edge to the rail's rear face: the USB4085's overhang, kept as the board's length
+USB_EDGE = 3.675                      # GCT USB4105 (KiCad footprint): body centre to the board edge line = its mouth
 RAIL_REAR_T = 54.7                    # rear face of the 27 mm rail in the bay frame (tray rear wall at 27.7)
 POD_FRONT, POD_REAR = pp.FRONT, RAIL_REAR_T - USB_OVER - 0.01
 HALF = pk.BAY["width"] / 2
@@ -115,8 +117,8 @@ POD_PARTS = [
     ("C", "12p", ("XL2",), 8.0, 34.6, 0),
     ("C", "100n", ("+3V3",), 11.3, 34.6, 0),
     ("R", "2.2", (), -3.6, 30.5, 0),
-    ("R", "27", ("USB_DP",), -1.7, 32.6, 0),
-    ("R", "27", ("USB_DN",), 1.6, 32.6, 0),
+    ("R", "33", ("USB_DP",), -1.7, 32.6, 0),
+    ("R", "33", ("USB_DN",), 1.6, 32.6, 0),
     ("C", "100n", ("VBAT_SENSE",), 5.0, 32.6, 0),
     ("C", "10u", ("+3V3",), 9.2, 32.5, 0),
     ("C", "10u", ("VBUS_NRF",), 12.9, 32.5, 0),
@@ -152,11 +154,11 @@ def pod(force):
     pads = bd.pads(u1)
     if not (pads["1"][1] < pads["15"][1] and abs((100 - POD_REAR) - (P(MOD_A, MOD_T)[1] - 7.8 - MOD_IN)) < 0.02):
         bd.errors.append("module: the antenna end is not on the rear edge")
-    j3 = bd.by_value("USB4085")
-    bd.place(j3, 100 + USB_A + 2.975, 100 - POD_REAR + 8.61 - USB_OVER, 180)      # origin = pin A1; the mouth is 8.61 mm behind it
+    j3 = bd.by_value("USB4105")
+    bd.place(j3, 100 + USB_A, 100 - POD_REAR + USB_EDGE, 180)                     # origin = body centre; mouth on the rear edge
     a1, a12 = bd.pads(j3)["A1"], bd.pads(j3)["A12"]
-    if abs((a1[0] + a12[0]) / 2 - (100 + USB_A)) > 0.01 or bd.pads(j3)["B1"][1] > a1[1]:
-        bd.errors.append("USB-C: not on its centre line or its mouth is not to the rear")
+    if abs((a1[0] + a12[0]) / 2 - (100 + USB_A)) > 0.01 or abs(a1[1] - (100 - POD_REAR + USB_EDGE + 3.68)) > 0.01:
+        bd.errors.append("USB-C: not on its centre line or its mouth is not on the rear edge")
     j2 = bd.by_value("LEAD")
     bd.place(j2, *P(-8.5, 33.0), 270)
     if not bd.pads(j2)["MP"][0] < bd.pads(j2)["1"][0]:
@@ -216,21 +218,21 @@ POWER_PARTS = [
     # 3.3 V converter: U1 turned by 180 degrees: VIN / GND / EN / MODE pins to the west, SW / VOS to the east
     ("U", "TPS629210", (), *U1_XY, 180),
     ("C", "10u", ("VPACK",), 136.8, 110.5, 90),                     # input capacitor across pins 6 / 5
-    ("L", "2.2u", (), 143.9, 111.3, 0),
+    ("L", "2.2u", (), 144.0, 111.6, 0),                             # cost session D: Sunlord MWSA0402S (lands 5.2 x 2.5 mm)
     ("C", "22u", ("+3V3",), 141.6, 107.95, 180),                   # review: output capacitor at the GND / SW end, GND pad beside pin 5
     ("R", "27.4k", (), 138.6, 113.9, 0),
-    ("R", "1.65M", (), 133.8, 106.2, 0),                            # cut-off divider in a column beside the enable pin
-    ("R", "330k", (), 133.8, 108.0, 0),
+    ("R", "1M", ("EN_3V3",), 133.8, 106.2, 0),                      # cut-off divider in a column beside the enable pin
+    ("R", "200k", (), 133.8, 108.0, 0),
     ("C", "100n", ("EN_3V3",), 133.8, 109.8, 0),
-    ("R", "2.55M", (), 130.4, 106.2, 0),
+    ("R", "1.5M", (), 130.4, 106.2, 0),
     ("JP", None, (), 127.0, 106.25, 0),                            # 0.75 mm to the rear: the input capacitor moved up
     # 5 V converter: VIN capacitor above pins 12 / 13, output capacitors below pins 7 / 8, inductor on the strips' side
     ("U", "TPS630701", (), *U2_XY, 0),
     ("C", "10u", ("VPACK",), 125.5, 108.85, 0),                     # bulk input capacitor, moved up and east for the 0603
     ("C", "10u", ("VPACK",), 122.78, 110.77, 180),                  # review 1: 0603 across pins 12 / 13 (VIN) and 15 (GND), EN (14) leaves between its pads
     ("L", "1.5u", (), 127.3, 113.5, 270),                           # pad 1 (L1 side) to the rear, as the strips lie
-    ("C", "22u", ("+5V_RAW",), 125.43, 117.1, 0),
-    ("C", "22u", ("+5V_RAW",), 125.43, 119.65, 0),
+    ("C", "22u", ("+5V_RAW",), 125.43, 117.7, 0),                   # cost session D: 0.6 mm to the front, the inductor's lands are longer
+    ("C", "22u", ("+5V_RAW",), 125.43, 120.25, 0),
     ("C", "10u", ("+5V_RAW",), 121.6, 116.23, 180),                   # review 1: the 0603 output capacitor under pins 5 / 7 / 8
     ("C", "100n", ("VAUX",), 119.4, 114.1, 180),
     ("R", "100k", ("PS",), 119.4, 112.3, 0),
@@ -238,10 +240,10 @@ POWER_PARTS = [
     ("R", "1k", ("EN_5V",), 116.3, 110.4, 0),
     ("U", "TPS2553", (), 130.2, 118.3, 0),                          # LED rail cap, in front of the inductor
     ("R", "49.9k", (), 130.2, 121.0, 0),
-    ("C", "100n", ("+5V_RAW",), 130.4, 114.9, 90),                  # review 15: at the TPS2553's IN pin (pad 1 towards pin 1)
+    ("C", "100n", ("+5V_RAW",), 130.6, 114.9, 90),                  # review 15: at the TPS2553's IN pin (pad 1 towards pin 1)
     ("C", "10u", ("+5V_LED",), 133.6, 113.3, 90),
-    ("R", "2.2M", (), 147.0, 109.6, 90),
-    ("R", "680k", (), 147.0, 112.8, 90),
+    ("R", "1M", ("VBAT_SENSE",), 130.4, 108.0, 0),                  # pack divider: moved from the east edge (the 3.3 V inductor grew)
+    ("R", "330k", (), 130.4, 109.8, 0),
     ("TP", None, ("VPACK",), 116.9, 116.8, 0),
     ("TP", None, ("GND",), 116.6, 119.4, 0),
     ("TP", None, ("+3V3",), 110.0, 116.9, 0),                           # review: 0.75 mm from the Zener's VPACK pad (was 0.15)

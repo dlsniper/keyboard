@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capture the three wireless boards of spec section 2b (M3b session 2) and check their netlists.
 
-  pod        radio board in a key module's bay (and on the hub's carrier): Raytac MDBT50Q-1MV2 (nRF52840), 2x6 bay
+  pod        radio board in a key module's bay (and on the hub's carrier): Raytac MDBT50Q-P1MV2 (nRF52840, printed antenna), 2x6 bay
              socket, 5 V level shifter for LED data, 32.768 kHz crystal, USB-C service port (USB 2.0 on the module's
              own USB; it does not power the module), Cortex debug header (SWD), reset button, status LED, 6-pin lead.
   pod-power  power board at the cells: pack connector, fuse, reverse-polarity FET, on / off slide switch on the
@@ -11,7 +11,7 @@
              MISO / MOSI pins, spare pin tied low (the pod then knows it sits in the hub).
 
 Datasheets read for every pin and value below are in build/ds (tps629210, tps63070, tps2553, mdbt50q, nrf52840_ps,
-sn74ahct1g125, ao3401a, bourns_mf-msmf, jst/eGH, usb4085). Key boards, hub-core and hub-conn are not changed.
+sn74ahct1g125, ao3401a, bourns_mf-msmf, jst/eGH, usbc-smd/usb4105, sunlord/MWSA-S). Key boards, hub-core and hub-conn are not changed.
 
 Run:   .venv/bin/python tools/sch_pod.py            (writes the three schematics, the pin map, then verifies)
 Check: .venv/bin/python tools/sch_pod.py --verify   (netlists on disk only; tools/kicad-check.sh runs this)
@@ -44,7 +44,7 @@ FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
 LEAD = {1: ("+5V", "+5V_LED"), 2: ("GND", "GND"), 3: ("EN_5V", "EN_5V"), 4: ("VBAT_SENSE", "VBAT_SENSE"),
         5: ("GND", "GND"), 6: ("+3V3", "+3V3")}
 
-# MDBT50Q-1MV2 pin table (Raytac datasheet section 5, checked against KiCad's RF_Module symbol): module pin -> name
+# MDBT50Q-1MV2 / -P1MV2 pin table (one land pattern and one pin table for both: Raytac spec 2.1, 2.2) (Raytac datasheet section 5, checked against KiCad's RF_Module symbol): module pin -> name
 MODULE = {1: "GND", 2: "GND", 3: "P1.10", 4: "P1.11", 5: "P1.12", 6: "P1.13", 7: "P1.14", 8: "P1.15", 9: "P0.03",
           10: "P0.29", 11: "P0.02", 12: "P0.31", 13: "P0.28", 14: "P0.30", 15: "GND", 16: "P0.27", 17: "P0.00",
           18: "P0.01", 19: "P0.26", 20: "P0.04", 21: "P0.05", 22: "P0.06", 23: "P0.07", 24: "P0.08", 25: "P1.08",
@@ -69,7 +69,7 @@ POD = {
     "LED_DATA": ("P0.24", "LED_3V3", "to the 5 V level shifter (74AHCT1G125), 100 k pull-down; hold low while the key board's LED rail is off"),
     "HUB_DETECT": ("P0.25", "HUB_DET", "through 1 k to bay pin 6: tied low on the hub carrier, open on a key board; read once with the internal pull-up, then pull-up off, never drive"),
     "EN_5V": ("P0.15", "EN_5V", "high = LED rail converter on; 100 k pull-down on the power board (off by default)"),
-    "VBAT_SENSE": ("P0.04", "VBAT_SENSE", "AIN2; pack voltage x 680 / 2880 (2.2 M / 680 k), 100 nF at the pin: sample slowly"),
+    "VBAT_SENSE": ("P0.04", "VBAT_SENSE", "AIN2; pack voltage x 330 / 1330 (1 M / 330 k), 100 nF at the pin: sample slowly"),
     "STATUS_LED": ("P0.06", "STATUS", "high = on (1 k, LED to GND)"),
     "XL1": ("P0.00", "XL1", "32.768 kHz crystal"),
     "XL2": ("P0.01", "XL2", "32.768 kHz crystal"),
@@ -84,15 +84,15 @@ TPS629210 = {1: "FB/VSET", 2: "PG", 3: "VOS", 4: "SW", 5: "GND", 6: "VIN", 7: "E
 TPS630701 = {1: "PS/SYNC", 2: "PG", 3: "VAUX", 4: "GND", 5: "FB", 6: "FB2", 7: "VOUT", 8: "VOUT", 9: "L2", 10: "PGND",
              11: "L1", 12: "VIN", 13: "VIN", 14: "EN", 15: "VSEL"}
 TPS2553 = {1: "IN", 2: "GND", 3: "EN", 4: "FAULT", 5: "ILIM", 6: "OUT"}
-DIVIDER = ("2.2M", "680k")          # VSW -> VBAT_SENSE -> GND
-# Pack cut-off on the 3.3 V converter's precise enable (rising 1.0 V, falling 0.9 V): VSW -> RTOP -> EN -> 330 k -> GND.
-# On at 1.0 V per cell, off at 0.9 V per cell. One board for every module (user, 2026-11-14): 1.65 M is always in
-# (6 cells, as delivered); solder jumper JP1 puts 2.55 M in parallel (1.0 M) for 4 cells.
-UVLO_BOTTOM = "330k"
-UVLO_TOP = "1.65M"
-UVLO_PAR = "2.55M"
-FP_L33 = "keyboard:L_Coilcraft_XGL3530"
-FP_L5 = "keyboard:L_Coilcraft_XFL4020"
+DIVIDER = ("1M", "330k")            # VSW -> VBAT_SENSE -> GND (cost session D: JLC basic values)
+# Pack cut-off on the 3.3 V converter's precise enable (rising 1.0 V, falling 0.9 V): VSW -> RTOP -> EN -> 200 k -> GND.
+# On at 1.0 V per cell, off at 0.9 V per cell. One board for every module (user, 2026-11-14): 1 M is always in
+# (6 cells, as delivered); solder jumper JP1 puts 1.5 M in parallel (600 k) for 4 cells.
+# Cost session D (2026-11-16): 1 M / 200 k are JLC basic, 1.5 M preferred (were 1.65 M / 330 k / 2.55 M, all extended).
+UVLO_BOTTOM = "200k"
+UVLO_TOP = "1M"
+UVLO_PAR = "1.5M"
+FP_L33 = FP_L5 = "keyboard:L_Sunlord_MWSA0402S"       # cost session D: Sunlord MWSA0402S in place of Coilcraft XGL3530 / XFL4020
 FP_RNM = "keyboard:TI_VQFN-HR-15_2.5x3mm_RNM0015A"
 EXPANSION = {1: "+3V3", 2: "+5V", 3: "SDA", 4: "SCL", 5: "SP1", 6: "SP2", 7: "SP3", 8: "SP4", 9: "GND", 10: "GND"}
 # carrier: bay pin -> expansion pin (SDA = GP0 = UART0 TX of the Pico, SCL = GP1 = UART0 RX)
@@ -116,19 +116,19 @@ def build_pod():
         pins[str(PIN_OF[gpio])] = net
     pins.update({"28": "+3V3", "30": "+3V3", "31": None, "32": "VBUS_NRF", "34": "USB_DN", "35": "USB_DP",
                  "51": "SWDIO", "53": "SWDCLK"})
-    s.part("U1", "RF_Module:MDBT50Q-1MV2", "MDBT50Q-1MV2", "RF_Module:Raytac_MDBT50Q", (60, 40), pins,
-           {"MPN": "Raytac MDBT50Q-1MV2 (nRF52840, chip antenna)"})
+    s.part("U1", "RF_Module:MDBT50Q-1MV2", "MDBT50Q-P1MV2", "RF_Module:Raytac_MDBT50Q", (60, 40), pins,
+           {"MPN": "Raytac MDBT50Q-P1MV2 (nRF52840, printed antenna)"})
     s.part("J1", "Connector_Generic:Conn_02x06_Odd_Even", "BAY (socket)", FP_SOCK2, (112, 16),
            {str(p): n for p, n in BAY.items()}, {"MPN": "generic 2x6 2.54 mm socket"})
     s.part("J2", "Connector_Generic:Conn_01x06", "LEAD", FP_GH6, (112, 36),
            {str(p): n[0] for p, n in LEAD.items()}, {"MPN": "JST SM06B-GHS-TB"})
     s.part("U2", "74xGxx:74AHCT1G125", "74AHCT1G125", "Package_TO_SOT_SMD:SOT-23-5", (112, 56),
            {"1": "GND", "2": "LED_3V3", "3": "GND", "4": "LED_Y", "5": "+5V"}, {"MPN": "TI SN74AHCT1G125DBVR"})
-    s.part("J3", "Connector:USB_C_Receptacle_USB2.0_16P", "USB4085-GF-A", "Connector_USB:USB_C_Receptacle_GCT_USB4085", (140, 30),
+    s.part("J3", "Connector:USB_C_Receptacle_USB2.0_16P", "USB4105-GF-A", "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal", (140, 30),
            {"A4": "VBUS_USB", "A9": "VBUS_USB", "B4": "VBUS_USB", "B9": "VBUS_USB",
             "A1": "GND", "A12": "GND", "B1": "GND", "B12": "GND", "SH": "GND",
             "A5": "CC1", "B5": "CC2", "A6": "USB_DP_C", "B6": "USB_DP_C", "A7": "USB_DN_C", "B7": "USB_DN_C",
-            "A8": None, "B8": None}, {"MPN": "GCT USB4085-GF-A"})
+            "A8": None, "B8": None}, {"MPN": "GCT USB4105-GF-A"})
     s.part("U3", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6", (170, 22),
            {"1": "USB_DP_C", "6": "USB_DP_C", "3": "USB_DN_C", "4": "USB_DN_C", "5": "VBUS_USB", "2": "GND"},
            {"MPN": "ST USBLC6-2SC6"})
@@ -149,8 +149,8 @@ def build_pod():
     s.r("100k", "LED_3V3", "GND", st.next())
     s.r("100", "LED_Y", "LED_DIN", st.next())
     s.r("1k", "STATUS", "STATUS_A", st.next())
-    s.r("27", "USB_DP_C", "USB_DP", st.next())
-    s.r("27", "USB_DN_C", "USB_DN", st.next())
+    s.r("33", "USB_DP_C", "USB_DP", st.next())          # cost session D: 33 R (JLC basic, already on the board) for 27 R
+    s.r("33", "USB_DN_C", "USB_DN", st.next())
     s.r("2.2", "VBUS_USB", "VBUS_NRF", st.next())
     s.r("5.1k", "CC1", "GND", st.next())
     s.r("5.1k", "CC2", "GND", st.next())
@@ -167,12 +167,12 @@ def build_pod():
     s.notes = [((8, 106),
         "Radio pod (spec 2b): the bay board of a cable-free key module, and the hub's receiver on the hub-radio carrier. Radio only: 3.3 V and 5 V come in over the lead\n"
         "(J2, JST GH, 1:1 to pod-power: 1 +5V, 2 GND, 3 EN_5V, 4 VBAT_SENSE, 5 GND, 6 +3V3) and go on into the key board through J1 (pins as the port board, spec 1).\n"
-        "U1 MDBT50Q-1MV2: VDD = VDDH = 3.3 V (normal-voltage mode, DCCH open; the REG1 DC/DC inductor and the 32 MHz crystal are inside the module).\n"
+        "U1 MDBT50Q-P1MV2 (printed antenna; same pads as the -1MV2): VDD = VDDH = 3.3 V (normal-voltage mode, DCCH open; the REG1 DC/DC inductor and the 32 MHz crystal are inside the module).\n"
         "SPI on pins that are not 'low frequency I/O only'; SCK and MOSI through 33 R at the source. CS and INT: 100 k pull-ups (INT is open drain on the expander).\n"
         "LED data: 74AHCT1G125 on the 5 V pins (VIH 2 V), enable tied low, 100 R at its output (the key board has 220 R before LED1), 100 k pull-down at its input.\n"
         "Bay pin 6 (SPARE) reads low on the hub carrier and floats on a key board: internal pull-up, read once at start; 1 k in series, so a driven pin cannot short into the carrier's GND.\n"
         "USB-C J3 is the module's own USB for flashing and a console: VBUS feeds only the nRF52840's USB regulator pin (2.2 R + 10 uF), never the 3.3 V rail,\n"
-        "so the pod must be powered (lead or hub) to be flashed. 27 R in D+ / D- as Raytac's reference circuit; Rd 5.1 k on CC1 / CC2; USBLC6-2 at the receptacle.\n"
+        "so the pod must be powered (lead or hub) to be flashed. J3 is GCT USB4105 (SMD, its mouth at the board edge). 33 R in D+ / D- (Raytac's reference circuit: 27 R); Rd 5.1 k on CC1 / CC2; USBLC6-2 at the receptacle.\n"
         "J4: 2x5 1.27 mm Cortex debug pinout (1 VTref, 2 SWDIO, 4 SWDCLK, 6 SWO = P1.00, 10 nRESET). Y1 with 12 pF as Raytac's reference circuit (crystal CL 9 pF).\n"
         "The two M2 holes are board features (placement script), as on the port board. Pin map for the firmware: firmware/pod-pinmap.json.")]
     return s, 215, 135
@@ -191,12 +191,12 @@ def build_power():
     s.part("U1", "keyboard:TPS629210DRL", "TPS629210", "Package_TO_SOT_SMD:SOT-583-8", (92, 22),
            {"6": "VPACK", "7": "EN_3V3", "8": "SCONF", "4": "SW_3V3", "3": "+3V3", "1": None, "2": None, "5": "GND"},
            {"MPN": "TI TPS629210DRLR"})
-    s.part("L1", "Device:L", "2.2u", FP_L33, (120, 20), {"1": "SW_3V3", "2": "+3V3"}, {"MPN": "Coilcraft XGL3530-222ME"})
+    s.part("L1", "Device:L", "2.2u", FP_L33, (120, 20), {"1": "SW_3V3", "2": "+3V3"}, {"MPN": "Sunlord MWSA0402S-2R2MT"})
     s.part("U2", "keyboard:TPS630701RNM", "TPS630701", FP_RNM, (92, 54),
            {"12": "VPACK", "13": "VPACK", "14": "EN_5V_F", "1": "PS", "15": "GND", "11": "L5A", "9": "L5B",
             "7": "+5V_RAW", "8": "+5V_RAW", "5": "+5V_RAW", "6": None, "2": None, "3": "VAUX", "4": "GND", "10": "GND"},
            {"MPN": "TI TPS630701RNMR"})
-    s.part("L2", "Device:L", "1.5u", FP_L5, (66, 56), {"1": "L5A", "2": "L5B"}, {"MPN": "Coilcraft XFL4020-152ME"})
+    s.part("L2", "Device:L", "1.5u", FP_L5, (66, 56), {"1": "L5A", "2": "L5B"}, {"MPN": "Sunlord MWSA0402S-1R5MT"})
     s.part("U3", "keyboard:TPS2553DBV", "TPS2553", FP_SOT23_6, (136, 54),
            {"1": "+5V_RAW", "3": "EN_5V_F", "5": "ILIM", "6": "+5V_LED", "4": None, "2": "GND"}, {"MPN": "TI TPS2553DBVR"})
     s.part("J2", "Connector_Generic:Conn_01x06", "LEAD", FP_GH6V, (170, 30),
@@ -238,12 +238,12 @@ def build_power():
         "F1 1.5 A hold at 23 C, 1.08 A at 50 C (user, 2026-11-14; worst case 0.85 A: LEDs at the cap on a 4.0 V pack). Q1 blocks a reversed pack (gate to GND through 100 k; |VGS| = pack voltage, 12 V absolute maximum).\n"
         "D1 clamps its gate (10 V Zener, conducts only above a fresh alkaline pack); C20 damps the ringing when the pack is plugged in.\n"
         "SW1 is the on / off switch: it carries no load current (third contact unused). On: VSW = VPACK feeds the cut-off divider on the 3.3 V converter's enable and the pack divider.\n"
-        "Cut-off (review): R2 / 330 k on the precise enable (1.0 V rising, 0.9 V falling) = on at 1.0 V per cell, off at 0.9 V per cell. R2 = 1.65 M: 6 cells, as delivered.\n"
-        "4 cells (numpad): bridge JP1, which puts 2.55 M in parallel (1.0 M). One board for every module (user). Off: VSW pulled to GND by the dividers, both converters in shutdown (the pod is dead, so EN_5V is low); 3 to 13 uA left (shutdown currents, 85 C worst case).\n"
-        "U1 TPS629210: MODE/S-CONF 27.4 k = VSET mode, auto PFM/PWM with AEE, up to 2.5 MHz, output discharge on; FB/VSET open = 3.3 V; 2.2 uH, 22 uF; 4 uA quiescent.\n"
-        "U2 TPS630701 (fixed 5.0 V): FB on VOUT, VSEL low, PS/SYNC high through 100 k = power save, 1.5 uH, 2 x 22 uF, VAUX 100 nF; a 10 uF 0603 at the VIN pins and one (C8) at the VOUT pins, as the datasheet. Enabled only by EN_5V from the pod\n"
+        "Cut-off (review): R2 / 200 k on the precise enable (1.0 V rising, 0.9 V falling) = on at 1.0 V per cell, off at 0.9 V per cell. R2 = 1 M: 6 cells, as delivered.\n"
+        "4 cells (numpad): bridge JP1, which puts 1.5 M in parallel (600 k). One board for every module (user). Off: VSW pulled to GND by the dividers, both converters in shutdown (the pod is dead, so EN_5V is low); 3 to 13 uA left (shutdown currents, 85 C worst case).\n"
+        "U1 TPS629210: MODE/S-CONF 27.4 k = VSET mode, auto PFM/PWM with AEE, up to 2.5 MHz, output discharge on; FB/VSET open = 3.3 V; 2.2 uH (Sunlord MWSA0402S-2R2MT: 4.0 A at -20 %, 58 mOhm; the IC limits at 2.1 A), 22 uF; 4 uA quiescent.\n"
+        "U2 TPS630701 (fixed 5.0 V): FB on VOUT, VSEL low, PS/SYNC high through 100 k = power save, 1.5 uH (Sunlord MWSA0402S-1R5MT: 4.4 A at -20 %, 46 mOhm; IC limit 4.15 A), 2 x 22 uF, VAUX 100 nF; a 10 uF 0603 at the VIN pins and one (C8) at the VOUT pins, as the datasheet. Enabled only by EN_5V from the pod\n"
         "(1 k in series, 100 k pull-down: off by default). U3 TPS2553 caps the LED rail: RILIM 49.9 k = 475-565 mA, constant current (not latching); FAULT is not wired; 100 nF at its IN pin.\n"
-        "Pack divider 2.2 M / 680 k: 10 V -> 2.36 V at the pod's ADC pin (100 nF there); the two dividers draw 2.5 + 3.6 uA at 7.2 V while the switch is on.\n"
+        "Pack divider 1 M / 330 k: 10 V -> 2.48 V at the pod's ADC pin (100 nF there); the two dividers draw 5.4 + 6.0 uA at 7.2 V while the switch is on.\n"
         "Lead J2 (JST GH, 1 A per contact, 1:1 to the pod): 1 +5V_LED, 2 GND, 3 EN_5V, 4 VBAT_SENSE, 5 GND, 6 +3V3.\n"
         "Board: tools/pcb_pod.py, 48 x 22 mm in the rear leg of the battery rail (27 mm deep; user).")]
     return s, 195, 132
@@ -355,7 +355,7 @@ def verify_pod():
     c.eq("crystal load", (parts_on(c, "Y1", 1, "C"), parts_on(c, "Y1", 2, "C")), ([("12p", "GND")], [("12p", "GND")]))
     for a, b, d in (("A6", "B6", "USB_DP"), ("A7", "B7", "USB_DN")):
         c.eq(f"{d} receptacle pins", (c.net("J3", a), c.net("J3", b)), (d + "_C", d + "_C"))
-        c.eq(f"{d} series R", parts_on(c, "J3", a, "R"), [("27", d)])
+        c.eq(f"{d} series R", parts_on(c, "J3", a, "R"), [("33", d)])
     c.eq("D+ / D- at the module", (c.net("U1", PIN_OF["D+"]), c.net("U1", PIN_OF["D-"])), ("USB_DP", "USB_DN"))
     c.eq("CC Rd", (parts_on(c, "J3", "A5", "R"), parts_on(c, "J3", "B5", "R")), ([("5.1k", "GND")], [("5.1k", "GND")]))
     c.eq("VBUS only to the USB regulator pin", sorted(r for r, _ in c.nodes["VBUS_NRF"]), ["C4", "R10", "U1"])
@@ -397,7 +397,7 @@ def verify_power():
     c.eq("switch carries no load", sorted(r for r, _ in c.nodes["VSW"]), ["R11", "R2", "R4", "SW1"])
     c.eq("3.3 V enable = pack cut-off divider", (parts_on(c, "U1", 7, "R"), parts_on(c, "U1", 7, "C")),
          (sorted([(UVLO_TOP, "VSW"), (UVLO_BOTTOM, "GND")]), [("100n", "GND")]))
-    c.eq("cell-count jumper: 2.55 M from VSW in parallel when bridged", (sorted([c.net("JP1", 1), c.net("JP1", 2)]), parts_on(c, "JP1", 1, "R")),
+    c.eq("cell-count jumper: 1.5 M from VSW in parallel when bridged", (sorted([c.net("JP1", 1), c.net("JP1", 2)]), parts_on(c, "JP1", 1, "R")),
          (["EN_3V3", "UVLO_4"], [(UVLO_PAR, "VSW")]))
     par = ohms(UVLO_TOP) * ohms(UVLO_PAR) / (ohms(UVLO_TOP) + ohms(UVLO_PAR))
     for cells, top in ((6, ohms(UVLO_TOP)), (4, par)):
@@ -451,7 +451,7 @@ def verify_carrier(pod):
 def pinmap():
     hub = json.loads((schlib.ROOT / "firmware" / "hub-pinmap.json").read_text()) if (schlib.ROOT / "firmware" / "hub-pinmap.json").exists() else {}
     return {
-        "board": "pod", "module": "Raytac MDBT50Q-1MV2", "mcu": "nRF52840", "source": "tools/sch_pod.py",
+        "board": "pod", "module": "Raytac MDBT50Q-P1MV2", "mcu": "nRF52840", "source": "tools/sch_pod.py",
         "supply": "VDD = VDDH = 3.3 V from the lead (key module) or the Pico (hub); REG1 DC/DC may be enabled (inductor in the module); "
                   "USB VBUS feeds only the USB regulator",
         "lfclk": "32.768 kHz crystal on P0.00 / P0.01",

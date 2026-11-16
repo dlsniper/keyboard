@@ -124,7 +124,7 @@ CAR_XY = (-39.5, 55.5)          # bay frame (a, t) -> hub (CAR_XY[0] - a, CAR_XY
 BAY_GAP = 11.04                 # board top to the underside of the board plugged on it: 2.54 header body + 8.5 socket
 BAY_SCREWS = ((-11.5, 20.0), (9.0, 20.0))
 POD_A, POD_T = 15.0, (1.5, 52.19)           # pod board: half width, front / rear edge in the bay frame
-POD_TOP = 3.2                   # tallest part on the pod: the USB4085 shell (the radio module is 2.05)
+POD_TOP = 3.31                  # tallest part on the pod: the USB4105 shell (cost session D; the radio module is 2.0)
 RADIO_AIR = 1.0                 # roof above the pod's tallest part
 NUT = (4.1, 1.6)                # M2 nut: across flats (pocket), thickness
 

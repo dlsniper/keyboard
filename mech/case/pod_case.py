@@ -184,7 +184,8 @@ def build(c, parts, refs, fits):
     body = body.cut(fuse(cuts))
     # ---- tooth under the pod's rear edge (M3 session 5; the pod overhangs its screws by 32 mm): on the rear wall's inner
     # face, 45 degrees underneath, standing free inside the cover above DECK. Along a: as near the service port as the
-    # port's through-hole tails, the pack plug and the lead connector on the power board allow.
+    # port (5 mm each side of its centre line: the USB4085's tails; kept with the SMD USB4105 so that the trays do not
+    # change), the pack plug and the lead connector on the power board allow.
     tw, td = g.POD_TOOTH
     taken = [(g.POD_USB_A - 5.0, g.POD_USB_A + 5.0), (bx0 - 0.5, bx0 + 12.1), (bx0 + 35.8, bx0 + 47.8)]
     free = [k / 2 for k in range(-24, 25) if all(k / 2 + tw / 2 + 0.5 <= lo or k / 2 - tw / 2 - 0.5 >= hi for lo, hi in taken)]
@@ -194,6 +195,10 @@ def build(c, parts, refs, fits):
     pts = [Rf(ta - tw / 2, t) + V(0, 0, z) for t, z in pr]
     tooth = Part.Face(Part.makePolygon(pts + pts[:1])).extrude(ua * tw).fuse(rbox(ta - tw / 2, ta + tw / 2, tf - 0.01, tf + 0.3, zt - 2.9 - td, g.DECK))
     body = body.fuse(tooth)
+    # cost session D: the SMD service port's mouth is inside the cover, so the plug's boot passes over the rear wall:
+    # the wall top (rail top) is notched to the lower edge of the cover's opening (0.13 mm; found with a 6.5 mm boot)
+    body = body.cut(rbox(g.POD_USB_A - g.USB_BOOT[0] / 2, g.POD_USB_A + g.USB_BOOT[0] / 2, T_R - W - 0.01, T_R + 1,
+                         g.Z_PORT_TOP + g.USB_MID - g.USB_BOOT[1] / 2, 99))
     for q in g.feet:
         body = body.cut(g.cyl(q, g.FOOT_D, -1, g.FOOT_DEPTH))
     body = body.removeSplitter()
@@ -233,15 +238,16 @@ def build(c, parts, refs, fits):
         cov = cov.cut(g.cyl(s, g.SCREW_D, g.Z_PORT_TOP - 1, g.Z_COVER + 1)).cut(g.cyl(s, g.HEAD_D, g.Z_COVER - g.HEAD_H, g.Z_COVER + 1))
     uw, uh, uo = g.USB_SHELL
     ux = g.POD_USB_A
-    cov = cov.cut(rbox(ux - uw / 2 - 0.3, ux + uw / 2 + 0.3, T_R - 3, T_R + 1, g.Z_PORT_TOP - 0.2, g.Z_PORT_TOP + uh + 0.4)).removeSplitter()
+    bw, bh = g.USB_BOOT                                       # the receptacle's mouth is inside the wall: the opening takes the plug's boot
+    zc = g.Z_PORT_TOP + g.USB_MID
+    cov = cov.cut(rbox(ux - bw / 2, ux + bw / 2, T_R - 3, T_R + 1, zc - bh / 2, zc + bh / 2)).removeSplitter()
 
     # ---- reference solids: pod, power board, cells
     pt = g.POD_T1
     mx = g.POD_MOD_A
     pod = [rbox(-15, 15, 1.5, pt, g.Z_PORT, g.Z_PORT_TOP), g.hdr,
            rbox(mx - 5.3, mx + 5.3, pt - 0.3 - 15.6, pt - 0.3, g.Z_PORT_TOP, g.Z_PORT_TOP + 2.05),
-           rbox(ux - uw / 2, ux + uw / 2, pt + uo - 9.8, pt + uo, g.Z_PORT_TOP, g.Z_PORT_TOP + uh),
-           rbox(ux - uw / 2, ux + uw / 2, pt - 8.0, pt - 0.5, g.Z_PORT - 1.6, g.Z_PORT),                    # its through-hole tails
+           rbox(ux - uw / 2, ux + uw / 2, pt + uo - g.USB_DEPTH, pt + uo, g.Z_PORT_TOP, g.Z_PORT_TOP + uh),
            rbox(-11.7, -5.3, 27.0, 39.0, g.Z_PORT_TOP, g.Z_PORT_TOP + 2.0)]                                 # the lead's connector, mouth to -a
     zb = g.PB_Z + 1.6
     power = [g.prism(g.poly([Pb(u, v) for u, v in g.PB_OUT]), g.PB_Z, zb)]
@@ -273,7 +279,7 @@ def build(c, parts, refs, fits):
     bb = g.prism(R, 0, 1).BoundBox
     plug = (-11.7 - (a_on(33.0, *lo_l) + 1.6)) if not bay_hi else (-11.7 - (hx + 1.6))
     rep = [f"pod variant: module {bb.XLength:.1f} x {bb.YLength:.1f} mm, rail top {TOP:.1f}, walls under the pod {g.DECK:.1f} "
-           f"(pod underside {g.Z_PORT:.2f}, its tails to {g.Z_PORT - 1.6:.2f}); power board {g.PB_Z:.1f}-{zb:.1f}, can top {zb + 5.8:.1f}; "
+           f"(pod underside {g.Z_PORT:.2f}); power board {g.PB_Z:.1f}-{zb:.1f}, can top {zb + 5.8:.1f}; "
            f"{3 + n_rear} cells (3 side + {n_rear} rear)",
            f"column: springs {g.SPRING_COL:.2f} mm each with three {AA} mm cells, {col_min / 2:.2f} mm each with three {g.AA_LMIN} mm cells "
            f"(5201: 10.5 mm free); front wall at s = {yf - W:.2f}",
@@ -286,7 +292,7 @@ def build(c, parts, refs, fits):
            f"lids: side {max(lid_side.BoundBox.XLength, lid_side.BoundBox.YLength):.1f} x {min(lid_side.BoundBox.XLength, lid_side.BoundBox.YLength):.1f} mm, "
            f"rear {max(lid_rear.BoundBox.XLength, lid_rear.BoundBox.YLength):.1f} x {min(lid_rear.BoundBox.XLength, lid_rear.BoundBox.YLength):.1f} mm "
            f"(bounding boxes), {g.LID_T} mm, top {TOP - LZ - g.LID_T:.1f} mm under the rail top; cell top to lid {LZ - RF - g.AA_D:.1f} mm",
-           f"cover: {cov.BoundBox.XLength:.1f} x {cov.BoundBox.YLength:.1f} mm (bounding box), top {g.Z_COVER:.2f}; USB-C opening {uw + 0.6:.1f} x {uh + 0.6:.1f} mm, "
+           f"cover: {cov.BoundBox.XLength:.1f} x {cov.BoundBox.YLength:.1f} mm (bounding box), top {g.Z_COVER:.2f}; USB-C opening {bw:.1f} x {bh:.1f} mm for the plug's boot (mouth {T_R - pt - uo:.2f} mm inside the rear face, {zc - bh / 2 - TOP:+.2f} mm from the rail top to its lower edge), "
            f"switch slot {g.SW_SLOT[0]} x {g.SW_SLOT[1]} mm at z {zs:.1f}; pod overhangs its screws by {g.POD_T1 - 20.0:.1f} mm",
            f"pod rear support: tooth on the rear wall at a = {ta - tw / 2:.1f} .. {ta + tw / 2:.1f}, {g.POD_T1 - (tf - td):.2f} mm under the pod's rear edge, "
            f"top {zt:.2f} (pod underside {g.Z_PORT:.2f}); {abs(ta - g.POD_USB_A):.1f} mm from the service port's centre line"]

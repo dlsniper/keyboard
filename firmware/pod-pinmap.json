@@ -1,6 +1,6 @@
 {
   "board": "pod",
-  "module": "Raytac MDBT50Q-1MV2",
+  "module": "Raytac MDBT50Q-P1MV2",
   "mcu": "nRF52840",
   "source": "tools/sch_pod.py",
   "supply": "VDD = VDDH = 3.3 V from the lead (key module) or the Pico (hub); REG1 DC/DC may be enabled (inductor in the module); USB VBUS feeds only the USB regulator",
@@ -58,7 +58,7 @@
       "gpio": "P0.04",
       "module_pin": 20,
       "net": "VBAT_SENSE",
-      "note": "AIN2; pack voltage x 680 / 2880 (2.2 M / 680 k), 100 nF at the pin: sample slowly",
+      "note": "AIN2; pack voltage x 330 / 1330 (1 M / 330 k), 100 nF at the pin: sample slowly",
       "ain": 2
     },
     "STATUS_LED": {
@@ -116,9 +116,9 @@
     "note": "hardware, on the 3.3 V converter; drop EN_5V at about 1.1 V per cell in firmware"
   },
   "vbat": {
-    "divider_top_ohm": 2200000.0,
-    "divider_bottom_ohm": 680000.0,
-    "pack_volts_per_pin_volt": 4.2353,
+    "divider_top_ohm": 1000000.0,
+    "divider_bottom_ohm": 330000.0,
+    "pack_volts_per_pin_volt": 4.0303,
     "note": "reads 0 while the pack switch is off (then the pod is unpowered too); in the hub the pin is open"
   },
   "led_rail": {

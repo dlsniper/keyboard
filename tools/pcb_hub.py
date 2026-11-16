@@ -78,6 +78,12 @@ DRU_PORTS = """(rule "module port receptacle pins"
   (constraint hole_to_hole (min 0.2mm))
   (constraint edge_clearance (min 0.2mm)))
 """
+# GCT USB4105 (pod, cost session D): its two locating pegs (0.65 mm holes, not plated) stand 0.175 mm from its own
+# outer GND lands, as its drawing asks; nothing else may come that near a hole
+DRU_PEGS = """(rule "receptacle pegs beside its own lands"
+  (condition "{pegs}")
+  (constraint hole_clearance (min 0.15mm)))
+"""
 
 
 def K(x, y):
@@ -244,7 +250,8 @@ class Hub(pk.Board):
         pcbnew.SaveBoard(str(self.path), self.b)
         d = pk.HW / self.name
         ports = " || ".join(f"A.memberOfFootprint('{r}')" for r, c in self.comps.items() if "12401548" in c["fp"] or "USB4085" in c["fp"])
-        (d / f"{self.name}.kicad_dru").write_text(DRU + (DRU_PORTS.format(ports=ports) if ports else ""))
+        pegs = " || ".join(f"(A.memberOfFootprint('{r}') && B.memberOfFootprint('{r}'))" for r, c in self.comps.items() if "USB4105" in c["fp"])
+        (d / f"{self.name}.kicad_dru").write_text(DRU + (DRU_PORTS.format(ports=ports) if ports else "") + (DRU_PEGS.format(pegs=pegs) if pegs else ""))
         p = d / f"{self.name}.kicad_pro"
         pro = json.loads(p.read_text())
         pro.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {}).update(pk.RULES)

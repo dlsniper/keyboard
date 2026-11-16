@@ -549,8 +549,40 @@ and are checked against their datasheets when the schematics are written.
   post beside the power board (only `left` has a free spot, 13 mm behind the screws), no support. Clash pairs
   tray / pod and cover / tray added; 0 clashes on all three.
 - **Hub: core section, lid and carrier support: §3a "Core section shell".**
+- **Cost session D (2026-11-16, user, options UI; the cover shown in FreeCAD): cheaper pod parts. Where the text
+  above names the MDBT50Q-1MV2, the USB4085, the Coilcraft inductors, 27 R, 2.2 M / 680 k or 1.65 M / 330 k / 2.55 M,
+  this bullet replaces it.**
+  - **Radio module MDBT50Q-P1MV2** (printed antenna). Raytac's sheet has one land pattern, one pin table and one
+    keep-out drawing (3.8 mm, every layer) for both variants; the module is 2.0 mm high (was 2.05). No footprint or
+    placement change; `pcb_pod.py --check`: 12.4 x 3.75 mm free on 4 layers. Raytac's open-space range is lower
+    (1 Mbps: "up to 250 m" against "over 300 m"); range is measured at bring-up as before, fallback MDBT50Q-U.
+  - **USB-C service port: GCT USB4105-GF-A** (SMD pads, four shell legs in plated slots, 20,000 cycles; user's choice
+    over the HRO TYPE-C-31-M-12). Found: every SMD receptacle ends at the board edge, the USB4085 stood 2.51 mm over
+    it. **The board keeps its length, so the mouth is 2.51 mm inside the cover's rear face and the cover's opening
+    takes the plug's boot: 13 x 7 mm (was 9.5 x 3.8)**, centred 1.73 mm above the pod; the tray's rear wall top is
+    notched 0.13 mm under it (a 12.35 x 6.5 mm boot clears tray and cover by 0.25 mm). Rule exception in
+    `pod.kicad_dru`: the part's two peg holes are 0.175 mm from its own GND lands. `pod` routed again (same
+    placement otherwise). The tooth and `DECK` keep their places (set by the old part's tails).
+  - **Inductors: Sunlord MWSA0402S** (moulded, shielded, 4.4 x 4.2 x 1.8 mm; sheet in `build/ds/sunlord/`), footprint
+    `L_Sunlord_MWSA0402S` (lands 1.5 x 2.5 mm, 2.2 mm apart). **L1 2R2MT**: 4.0 A at -20 %, 58 mOhm max, against the
+    TPS629210's 2.1 A limit. **L2 1R5MT**: 4.4 A at -20 %, 46 mOhm max, against a peak of about 1.2 A (LED rail at
+    its cap, 3.6 V pack, TI's equation 8) and the TPS630701's 4.15 A limit. No Sunlord part fits the Coilcraft lands;
+    the only one of the XGL3530's size (SWPA3015S, 1.6 A) fails the limit. Cost: the 5 V inductor's resistance is
+    three times the Coilcraft's (about 0.8 % of LED runtime); **core loss at light load is not in the sheet, so the
+    idle estimate ("months") is to measure**. `pod-power` placed and routed again: L1 at (144.0, 111.6), the pack
+    divider moved from the east edge to (130.4, 108.0 / 109.8), the two 22 uF output capacitors 0.6 mm to the
+    front, the 100 nF at the TPS2553 0.2 mm east. Outline, holes, connectors, switch unchanged.
+  - **Values (JLC's library read 2026-11-16)**: pack divider **1 M / 330 k** (pack volts = pin volts x 4.0303,
+    `firmware/pod-pinmap.json`; 10 V gives 2.48 V); cut-off divider **1 M / 200 k, JP1 adds 1.5 M in parallel**
+    (exactly 1.0 V on / 0.9 V off per cell for 6 and 4 cells); USB series resistors **33 R** (27 R is not basic).
+    **27.4 k on MODE/S-CONF stays** (user; the mode table has no basic value for this setting). The dividers draw
+    about 11 uA at 7.2 V (were 6). Not basic and left: 1.5 M ("preferred"), the 9 pF crystal, the green LED, the
+    10 V Zener, USBLC6-2, 74AHCT1G125, both JST GH parts (genuine; take the cheaper of JLC's listings).
+  - Checks: ERC 0, DRC 0, parity 0, 0 open on `pod` and `pod-power`; schematic checks 0 failed; shells `left`,
+    `numpad`, `right` (pod variant) 49 / 39 / 67 pairs, 0 clashes; hub core 0 clashes (the radio lid is 0.1 mm
+    taller: the USB4105's shell top is 3.31 mm), tower 0 clashes.
 - **Open**: lid snap, groove play, plate slots and
-  spring heights on the fit print; slide switch actuator against its slot (C&K drawing); USB4085 shell overhang (2.51 mm, from KiCad's footprint) against the GCT drawing; on `pod-power` the
+  spring heights on the fit print; slide switch actuator against its slot (C&K drawing); a real plug in the 13 x 7 mm opening (fit print of the cover); on `pod-power` the
   finishing pass closed one +5V_RAW link and the +3V3 line at 0.2 mm (review before the order).
 - **+3V3 overvoltage (robustness review 8, M3b session 6, 2026-11-15)**: a shorted TPS629210 high side puts the pack
   on the pod's 3.3 V rail within 3-4 us. A series 4.7 ohm + PTC with a comparator-latched FET behind it was designed
@@ -1044,7 +1076,7 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
   keyboard-design surcharge of USD 16.41 + 49.25 per m2 and design).
 - **Matrix diodes BAT43W -> B5819W: applied 2026-11-15 (cost session C, §2), with two firmware rules.** Decision as taken: (JLC basic, same SOD-123) after a datasheet check of capacitance, forward
   voltage at 0.3 mA and reverse leakage against the 10 k pull-ups.
-- **Pods**: MDBT50Q-1MV2 -> **MDBT50Q-P1MV2** (PCB antenna; keep-out to check), Coilcraft inductors -> Sunlord
+- **Pods: applied 2026-11-16 (cost session D, §2b "Cost session D"): P1MV2, Sunlord MWSA0402S, GCT USB4105, basic values.** Decision as taken: MDBT50Q-1MV2 -> **MDBT50Q-P1MV2** (PCB antenna; keep-out to check), Coilcraft inductors -> Sunlord
   (saturation current to check), basic resistor values (ADC constant in firmware), genuine JST GH under the cheaper
   listing, SMD USB-C receptacle in place of the USB4085.
 - Buying: passive USB 3.2 full-featured cables of 0.5-1 m (not USB4 / Thunderbolt: over 0.8 m those are active and

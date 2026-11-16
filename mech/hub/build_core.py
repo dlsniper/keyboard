@@ -197,8 +197,7 @@ def build(height="lid", support="shelf", radio=True):
         pod = [box(px0, px1, py0, py1, Z_POD, zt_pod),
                box(hx0, hx1, hy0, hy1, Z_CAR + g.T_PCB, Z_POD),                                  # bay header and socket
                box(mx - 5.3, mx + 5.3, py0 + 0.3, py0 + 0.3 + 15.6, zt_pod, zt_pod + 2.05),       # radio module, antenna end to the front
-               box(ux - 4.47, ux + 4.47, py0 - g.USB4085_OVER, py0 - g.USB4085_OVER + 9.8, zt_pod, zt_pod + g.POD_TOP),
-               box(ux - 4.47, ux + 4.47, py0 + 0.5, py0 + 8.0, Z_POD - 1.6, Z_POD),               # its through-hole tails
+               box(ux - 4.47, ux + 4.47, py0, py0 + 7.35, zt_pod, zt_pod + g.POD_TOP),            # USB4105 (SMD): mouth at the pod's edge
                box(H(-5.3, 0)[0], H(-11.7, 0)[0], H(0, 39.0)[1], H(0, 27.0)[1], zt_pod, zt_pod + 2.0)]
         screws = [H(a, t) for a, t in g.BAY_SCREWS]                                               # west, east
         pod += [cyl(4.6, x, y, Z_CAR + g.T_PCB, Z_POD).cut(cyl(2.3, x, y, Z_CAR, Z_POD + 1)) for x, y in screws]   # the modules' bay sleeves
