@@ -12,6 +12,8 @@ Then: tools/kicad-check.sh   (normalises the library and runs ERC/DRC)
 """
 
 import json
+import os
+import re
 import uuid
 from pathlib import Path
 
@@ -992,17 +994,18 @@ def spring_pin_0929():
 
 
 def pogo_target_2x08():
-    """2x8 target pads on 2.54 mm for Mill-Max 1578 discs (1.98 mm), reflowed. Numbered like KiCad's PinSocket_2x08
+    """2x8 bare target pads on 2.54 mm (ENIG, no paste: cost session B, 2026-11-15; the Mill-Max 1578 discs are gone)
+    for the spring-pin strip. Numbered like KiCad's PinSocket_2x08
     (pin 2 at -2.54 in x), so that placed on the BOTTOM of the upper board pad n sits over pin n of a PinHeader_2x08
     pattern on the top of the board below (the spring-pin strip on the cap board)."""
     body = ""
     for i in range(16):
         x, y = (-2.54 if i % 2 else 0.0), 2.54 * (i // 2)
-        body += (f'\t(pad {q(str(i + 1))} smd circle (at {n(x)} {n(y)}) (size 2.1 2.1) (layers "F.Cu" "F.Paste" "F.Mask"))\n')
+        body += (f'\t(pad {q(str(i + 1))} smd circle (at {n(x)} {n(y)}) (size 2.1 2.1) (layers "F.Cu" "F.Mask"))\n')
     body += rect("F.Fab", -3.81, -1.27, 1.27, 19.05, 0.05)
     body += rect("F.CrtYd", -4.1, -1.55, 1.55, 19.35, 0.05)
     body += circle("F.SilkS", 1.9, 0, 0.1, 0.15, fill=True)
-    return footprint("PogoTarget_2x08_P2.54mm", "2x8 target pads, 2.54 mm, Mill-Max 1578-0-57-15-00-00-03-0 discs; PinSocket numbering",
+    return footprint("PogoTarget_2x08_P2.54mm", "2x8 bare target pads (ENIG, no paste), 2.54 mm, for a spring-pin strip; PinSocket numbering",
                      "pogo target pads chain", "smd", body, -2.6, 20.4)
 
 
@@ -1055,11 +1058,38 @@ FOOTPRINTS = {
 }
 
 
+KICAD_CLI = os.environ.get("KICAD_CLI", "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
+
+
+def _no_uuid(text):
+    return re.sub(r'\(uuid "[^"]*"\)', "", text)
+
+
 def write_footprints():
+    """Write only the footprints whose content changed. Each one is brought to the installed KiCad's format in a
+    scratch library first and compared with the library file without its uuids: KiCad gives every element a new uuid
+    on each conversion, so writing them all made every run a 25-file change that hid the real ones (and once took a
+    hand edit of the chain target with it, 2026-11-16)."""
+    import subprocess
+    import tempfile
     d = LIB / f"{LIBNAME}.pretty"
     d.mkdir(parents=True, exist_ok=True)
-    for name, text in FOOTPRINTS.items():
-        (d / f"{name}.kicad_mod").write_text(text)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp) / f"{LIBNAME}.pretty"
+        t.mkdir()
+        for name, text in FOOTPRINTS.items():
+            (t / f"{name}.kicad_mod").write_text(text)
+        subprocess.run([KICAD_CLI, "fp", "upgrade", "--force", str(t)], check=True, capture_output=True)
+        changed = []
+        for name in FOOTPRINTS:
+            new, old = (t / f"{name}.kicad_mod").read_text(), d / f"{name}.kicad_mod"
+            if not old.exists() or _no_uuid(old.read_text()) != _no_uuid(new):
+                old.write_text(new)
+                changed.append(name)
+    print("footprints:", ", ".join(changed) if changed else "none changed")
+    stray = sorted(p.stem for p in d.glob("*.kicad_mod") if p.stem not in FOOTPRINTS)
+    if stray:
+        print("footprints in the library that this script does not write:", ", ".join(stray))
 
 
 # --------------------------------------------------------------------------

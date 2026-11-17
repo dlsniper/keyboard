@@ -798,7 +798,8 @@ tables and the boards against each other).
   1.07 mm, tails 0.8 mm x 3.0, rows 2.54 apart: the cap board's 2x8 header pattern with 1.0 mm holes fits, no copper
   changed; about USD 12 at Mouser, listing only, against EUR 25-43 for the 827). **Riser Samtec DW-08-15-T-D-358**
   (stacker 0.358" = 9.09 mm, tail 2.79, post 4.1 of which 2.5 above the cap board; part number built from the DW
-  catalogue page, to confirm with Samtec). **Targets: bare ENIG pads** 2.1 mm, no paste (`PogoTarget_2x08_P2.54mm`),
+  catalogue page; checked 2026-11-17: valid by its ordering rules, stacker height a free field, -D rows 2.54 mm apart,
+  made to order; enter it at samtec.com at the order). **Targets: bare ENIG pads** 2.1 mm, no paste (`PogoTarget_2x08_P2.54mm`),
   so `hub-conn` and `battery` are ordered in ENIG and hub-conn is assembled on one side only. Checks
   (`mech/hub/build_hub.py`, `build_tower.py`): pins pressed 0.69 mm of 1.4 (0.71 left; the window is +-0.7 mm, was
   +-1.14); the stack connector's tails now end 1.24 mm below the cap board's top face and pass 4.96 mm behind it;

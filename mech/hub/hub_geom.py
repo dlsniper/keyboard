@@ -36,7 +36,7 @@ ESQ_W = 4.95
 
 # --- battery chain seam (2x8) ----------------------------------------------------------------------------------------
 # Cost session B (user, 2026-11-15), in 2x8: Samtec DW-08-15-T-D-358 riser on the battery board (pins up; stacker
-# 0.358", tail 2.79, post 4.1: [check] the part number with Samtec), a small cap board on it that carries a Preci-Dip
+# 0.358", tail 2.79, post 4.1: number valid by the DW catalogue page, made to order), a small cap board on it that carries a Preci-Dip
 # 813-S1-016-10-017101 spring-pin strip (build/ds/pogo/pd813_s1.pdf: 7.5 mm high, body 4.0, stroke 1.4, 0.85 N at half
 # stroke, 3.5 A, piston 1.07 dia, tail 0.8 dia x 3.0, rows 2.54 apart); bare ENIG pads under the board above.
 # Before: DW-08-17-T-D-254 (6.452), Mill-Max 827-22-016-10-004101 (9.957 free, stroke 2.286, 0.59 N), 1578 target

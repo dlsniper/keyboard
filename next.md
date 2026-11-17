@@ -108,13 +108,27 @@ User decisions (options UI; the cover opening shown in FreeCAD), spec §2b "Cost
   shells 0 clashes (three pod variants, hub core, tower); fab outputs in `build/fab/pod`, `build/fab/pod-power`.
 - Not done / to know: nothing printed or measured; the plug-in-opening fit is a fit print; light-load loss of the
   Sunlord parts is unknown (idle life to measure); "preferred" parts carrying no fee is still from memory; the
-  USB4105's JLC number was not looked up; `tools/gen_kicad.py` run as a whole rewrites every footprint with new
-  uuids and **puts the Mill-Max text back into `PogoTarget_2x08_P2.54mm`** (session B edited that file as text):
-  only the new footprint was kept from its run, fix the generator before running it again; `usb-port` (hub) still
-  has the USB4085; `mech/case/pod_preview.py` still draws the old port; the radio lid of the hub is 0.1 mm taller;
+  USB4105's JLC number was not looked up; `mech/case/pod_preview.py` still draws the old port; the radio lid of the hub is 0.1 mm taller;
   KiCad was open during the routing: reload `pod` and `pod-power`, do not save an old view; freecadcmd hides
   `build_core.py` errors (run it through `-c "exec(...)"` with a traceback to see them).
   Datasheets: `build/ds/sunlord/`, `build/ds/usbc-smd/`.
+- **Loose ends closed (2026-11-17)**: (1) `tools/gen_kicad.py` can be run whole again: the chain target is
+  generated as it is in the library (bare pads, no paste), and `write_footprints` converts in a scratch library and
+  writes only footprints whose content differs without uuids; a whole run prints "footprints: none changed" and
+  leaves git clean. (2) **Riser Samtec DW-08-15-T-D-358: valid by the catalogue's ordering rules** (F-226,
+  `build/ds/pogo/samtec_dw_catalog.pdf`: stacker height is a free field in inches, 0.200" minimum; lead -15 is
+  16.00 mm overall, so tail 2.79 + stacker 9.09 + post 4.12; -T matte tin; -D double row on 2.54 mm, the 5.08 mm
+  row space is -Q). Made to order ("non-standard, non-returnable"), no distributor listing found for -358 (-391 and
+  -290 are listed); Samtec's product pages refused the lookup, so the last step is entering the number at
+  samtec.com when ordering. (3) `pod-power` after session D's routing: the only 0.2 mm copper on supply nets is two
+  sense lines without load current: the TPS630701's FB (pin 5, 1.2 mm, scripted, to the 0603 output capacitor) and
+  the TPS629210's VOS (pin 3, 8.5 mm, autorouted round the inductor to its output pad; it cannot reach the 22 uF
+  directly without crossing SW). VOS so reads 5.5 mm of 0.5 mm track before the capacitor: a few mV of extra
+  ripple in phase with the inductor current, no load error at the pod's current. Left as routed; moving the 22 uF
+  to the inductor's output pad is the tidy fix if `pod-power` is ever placed again. Load paths are 0.5 mm or wider
+  (0.25 mm only at the converters' own pins, scripted). (4) **Hub `usb-port` keeps the through-hole USB4085**
+  (user, options UI: the daily cable's port, one board, nothing moves). (5) `plate-left.kicad_pro`: KiCad's
+  rewrite discarded (user; same rule values). Close plate-left in KiCad or it writes the file again.
 - **Everything below this block that speaks of the MDBT50Q-1MV2, the pod's USB4085, the Coilcraft inductors or the
   old divider values is history.** All four cost sessions are done.
 
@@ -691,7 +705,8 @@ entry), `numpad-fit-power.stl` (bosses, posts, switch slot, both notches, rear s
 (upside down). To check: plate slots 0.6 mm, a 5201's solid height and force (not in Keystone's drawings), groove
 play 0.1 mm, whether the rear cell tips out under the hood's arch, the switch actuator in its slot.
 **Open**: the pod's rear end overhangs its screws by 32 mm, unsupported (no free spot on the rear wall); wires are
-described, not modelled; `pod-power`: the finishing pass closed a +5V_RAW link and the +3V3 line at 0.2 mm, 10
+described, not modelled; `pod-power`: the finishing pass closed a +5V_RAW link and the +3V3 line at 0.2 mm
+(looked at again after session D's routing, 2026-11-17: sense lines only, see "Loose ends closed" above), 10
 references hidden; review items 1, 10, 15 of session 3 still open.
 **Not done this session (budget)**: `left` / `right` with the rail (the script asserts an unrotated rear edge),
 left's width for the sixth cell, the hub's core section with the carrier (9 mm taller, carrier support), tent
