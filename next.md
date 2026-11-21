@@ -1,6 +1,6 @@
 # Next
 
-State 2026-11-21 (after the pre-order review), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-21 (after the pre-order review and the two hub-conn decisions), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
@@ -10,22 +10,34 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
 Four read-only subagent reviews (hub electronics, key boards + pods, case + tower, tooling), then fixes. User
 decisions (options UI): fixed pack divider, hysteresis resistor, lift-off side cell lid + thumb notches, seam grip
 chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split long tent bases.
-- **hub-conn** (159 parts, was 154): switched pack divider (CSD25483F4, DMN63D8LDW, 470 k, 100 k) replaced by a
-  fixed 20 k / 10 k on `SENSE_K` (ratio 1/3, 100 n kept; 0.16 mA from the packs always); `GP22` / stack pin 39 is a
-  spare net. **RH 270 k from `PWR_SW_A` to `UVLO_VDD`**: off about 4.25 V at the pack (4.15-4.35), restart about
-  4.6 V (4.45-4.75); the user was offered "off 4.0 V": one resistor cannot do that (a 3.8 V supervisor would). Test
+- **hub-conn** (159 parts, was 154; 160 since the next bullet): switched pack divider (CSD25483F4, DMN63D8LDW, 470 k, 100 k) replaced by a
+  fixed 20 k / 10 k on `SENSE_K` (ratio 1/3, 100 n kept; now 3.3 k / 1.65 k, next bullet); `GP22` / stack pin 39 is a
+  spare net. **RH 270 k from `PWR_SW_A` to `UVLO_VDD`**: off about 4.25 V at the pack, restart about
+  4.6 V (now about 4.3 / 4.7 V, next bullet); the user was offered "off 4.0 V": one resistor cannot do that (a 3.8 V supervisor would). Test
   pads TP1-TP8 (SYS, VBAT, VBUS_IN, +5V, +3V3, CONV_EN, PWR_SW_A, GND). J1 (ESQ) and U15 (TPS3840PL36) are `HAND`.
   **The routed board was edited in place** (4 parts out, RH and pads in, `route_hub.py --finish` / `--tidy`), not
   placed again: **Freerouting could not run, macOS refused access to its jar under `~/Documents`** ("Operation not
   permitted": grant the terminal access to Documents, or move the jar). A fresh `pcb_hub.py --force` would pack
   the test pads elsewhere.
-- **Found, open (decide before ordering)**: (1) the 30 k holds an empty input low only when cool: five empty
-  inputs on USB read 0.7 V typ / 2.0 V max at 25 C, 1.8 / 3.7 V at 40 C, about 4.2 V above 60 C
-  (`tools/sim_switchover.py leak`); a smaller divider or firmware plausibility (a pack that never sags under load
-  is not there) would close it. (2) The cut-off reads the loaded pack: with 0.5 Ohm a 4.4 V pack drops out from
-  6 W, 5.2 V at 10 W, 6.3 V at 16 W, and a 4.9 V pack at 6 W cycles at about 50 Hz. **The "5.5 W below 4.6 V" LED
-  cap is too high**; the firmware cap must follow the pack voltage more steeply (RULES.md has the note); to
-  measure at M4 with real cells (0.5 Ohm is the model's assumption).
+- **The two open hub-conn points are decided and applied (user, 2026-11-21, options UI; later session the same
+  day)**. (1) Empty-input reading when hot: **pack divider 3.3 k / 1.65 k** (R48 / R49, was 20 k / 10 k; ratio
+  1/3 kept, firmware constant unchanged). Empty inputs on USB now read 0.13 V typ / 0.44 V max at 25 C, 0.36 /
+  1.2 V at 40 C, 1.3 / 3.3 V at 60 C, near 4.2 V at 85 C (`tools/sim_switchover.py leak`); costs 1 mA from the
+  packs always (was 0.16 mA). Firmware: on USB a pack counts only above 4.4 V on `SENSE_K`. Not chosen: firmware
+  rule only, test load on GP22. (2) Cut-off under load: **1 u on the supervisor's CT pin** (new C17, net
+  `UVLO_CT`; restart delay 0.62 s, 0.3-1.0 s) + firmware rules (start on battery with LEDs off, step up, closed
+  loop on the loaded reading, `firmware/RULES.md`). The 50 Hz cycling is gone in the model (3 switch edges, was
+  165 at 6 W); a cut-off is a full power-down, restart 0.6 s later. Not chosen: firmware only, TPS3840PL36.
+  **Side effects of (1)**: the BAT54C carries 1 mA (0.30 V, was 0.24 V), so the hub is **off at about 4.3 V** at
+  the pack (was 4.25) and **restarts at about 4.7 V** (was 4.6); the reading is pack - 0.30 V; at the unplug a
+  4.4 V pack no longer takes over even 0.6 W. The "5.5 W below 4.6 V" cap is withdrawn (spec 3a, 3b, RULES.md).
+  **Board**: 160 parts; capacitor references from C17 up moved by one (the new part is C17, a copy of C16's 0805,
+  at 95.3 / 84.9 south-east of U14); the `UVLO_VDD` track under U14 now goes round U14's south side to a new via
+  at 92.83 / 84.3 and joins its bottom track; edited in place again (no Freerouting): DRC 0, parity 0, 0 open,
+  one `track_dangling` warning (`QB_G`, older). `tools/sim_switchover.py`: `tct` (0 = no capacitor), hand-over
+  cases start after the delay, `leak` takes the divider from `P`. `tools/all.sh --fab`: all checks passed,
+  `build/fab/` written (hub-conn 146 placed). Still to measure at M4: the pack resistance (0.5 Ohm assumed), the
+  leakage when warm, the real delay.
 - **Key boards**: TPS22918 input capacitor 10 u (was 1 u), text edit. **All boards**: silkscreen labels by
   `tools/silk_labels.py` (called from `silk_keys.py`): board name + rev, port letters, test-pad nets, SW1 link,
   pin-1 marks, pod-power JP1 "bridge = 4 AA" and polarity (on the BOTTOM: no room on top). pod: dangling RESET
@@ -56,8 +68,9 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   `mech/case/pod_preview.py` still draws the old port; dead code `fanout()` / `RIPUP` in `route_hub.py`.
 - KiCad may hold old views of every board: reload, do not save. `plate-left.kicad_pro` is KiCad's rewrite again
   (not committed).
-- **Next**: decide the two open hub-conn points; then fit prints (`plans/prompt-m3-session-7.md`; add
-  `fit-rail-lift`, `fit-rail-rear-full`, `fit-plate-strip`, the seam test pair with the groove).
+- **Next**: fit prints (`plans/prompt-m3-session-7.md`; add `fit-rail-lift`, `fit-rail-rear-full`,
+  `fit-plate-strip`, the seam test pair with the groove). The user has not looked at the edited hub-conn in KiCad
+  (Konnect was down; reload, do not save an old view).
 
 ## Design state
 - Product: hub tower (one socketed Pico 2 W scans dumb key modules through MCP23S17 SPI expanders, 1 kHz+, NKRO; core
@@ -259,8 +272,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Idle drain without power switch (2-3 days a pack, estimate; O6); hub idle life, 5 V rail 3.5 A (about 15 % less idle life
   accepted); O12 restart at unplug: nearly empty pack alone ~5.5 W equals the steady limit; diode copper 50-60 K/W estimate:
   measure at M4; pod idle life with Sunlord inductors (light-load loss unknown).
-- Firmware must offer a key combination into the loader (no buttons); per-pack LED cap must fall to about 5.5 W below 4.6 V
-  (O3); battery LED cap follows pack voltage (one AA pack gives 8-10 W); pack divider constant 4.0303.
+- Firmware must offer a key combination into the loader (no buttons); per-pack LED cap is a closed loop on the
+  loaded pack reading (RULES.md; the 5.5 W figure is withdrawn); one fresh AA pack gives 8-10 W; pack divider constant 4.0303.
 - Firmware rules for diodes (idle rows high, >= 20 us row-to-column) and others: `firmware/RULES.md`, spec §4.
 - UICR PSELRESET P0.18; hub firmware must not start I2C0 on GP0/GP1 with carrier fitted (`hub-pinmap.json` still says
   I2C0); LED data low while a rail is off; LED budget under 450 mA on battery; EN_5V off at about 1.1 V per cell.

@@ -158,9 +158,9 @@ class Board:
         return self.part("Q", "Transistor_FET:CSD25402Q3A", "CSD25402Q3A", "Package_SON:VSON-8_3.3x3.3mm_P0.65mm_NexFET",
                          (26, 18), {1: d, 2: d, 3: d, 4: g, 5: s}, {"MPN": "TI CSD25402Q3A"})
 
-    def supervisor(self, value, vdd, out):
+    def supervisor(self, value, vdd, out, ct=None):
         return self.part("U", "keyboard:TPS3840PLxxDBV", value, "keyboard:TI_SOT-23-5_DBV0005A", (30, 16),
-                         {2: vdd, 3: "GND", 1: out, 4: None, 5: None}, {"MPN": f"TI {value}DBVR"})
+                         {2: vdd, 3: "GND", 1: out, 4: None, 5: ct}, {"MPN": f"TI {value}DBVR"})
 
     def flag(self, net):
         n = len(self.flags) + 1
@@ -320,17 +320,23 @@ def build_conn():
     b.schottky("PACK5", "SENSE_K")
     b.r("10k", "SENSE_K", "UVLO_VDD")
     b.c("1u", "UVLO_VDD")
-    b.supervisor("TPS3840PL40", "UVLO_VDD", "PWR_SW_A")
+    # restart delay (2026-11-21, user): 1u on CT holds the output low for about 0.6 s (0.3-1.0 s; tD = 618937 x C + 50 us)
+    # after UVLO_VDD is back above the rising threshold, so a cut-off under load is a full power-down (SYS, +5V and the
+    # Pico are gone within milliseconds) and the firmware starts again with the LEDs off, in place of the battery switch
+    # cycling at about 50 Hz on the pack's recovery. A fresh pack starts the hub 0.6 s later.
+    b.supervisor("TPS3840PL40", "UVLO_VDD", "PWR_SW_A", ct="UVLO_CT")
+    b.c("1u", "UVLO_CT")
     # hysteresis (review, 2026-11-21): while the output is low (off) RH and the 10k divide UVLO_VDD down, so the pack must
-    # rise to about 4.6 V before the supervisor's 4.2 V rising threshold is met; while it is high (on) RH carries no
-    # current and the hub runs down to about 4.25 V at the pack (4.0 V + the BAT54C at 0.15 mA). tools/sim_switchover.py uvlo
+    # rise to about 4.7 V before the supervisor's 4.2 V rising threshold is met; while it is high (on) RH carries no
+    # current and the hub runs down to about 4.3 V at the pack (4.0 V + the BAT54C at 1 mA). tools/sim_switchover.py uvlo
     b.r(UVLO_RH, "PWR_SW_A", "UVLO_VDD")
-    # pack voltage to the ADC: a fixed 20k / 10k (review, 2026-11-21; was 200k / 100k switched by a CSD25483F4 from
-    # BAT_DIV_EN): on USB with no pack the empty inputs float up on the Schottkys' reverse leakage (VBAT sits one body
-    # diode under SYS), and 30k holds SENSE_K down at room temperature (0.7 V at 25 C typ., 1.8 V at 40 C; worst case
-    # near VBAT: tools/sim_switchover.py leak). Costs 0.16 mA from the packs, also while the hub is off.
-    b.r("20k", "SENSE_K", "VBAT_SENSE")
-    b.r("10k", "VBAT_SENSE", "GND")
+    # pack voltage to the ADC: a fixed 3.3k / 1.65k (2026-11-21, user; was 20k / 10k, before that 200k / 100k switched
+    # by a CSD25483F4 from BAT_DIV_EN): on USB with no pack the empty inputs float up on the Schottkys' reverse leakage
+    # (VBAT sits one body diode under SYS), and 4.95k holds SENSE_K down (0.12 V at 25 C, 0.34 V at 40 C, 1.3 V at 60 C
+    # typ.; worst case 1.1 V at 40 C, near VBAT above 70 C: tools/sim_switchover.py leak). Costs 1 mA from the packs,
+    # also while the hub is off.
+    b.r("3.3k", "SENSE_K", "VBAT_SENSE")
+    b.r("1.65k", "VBAT_SENSE", "GND")
     b.c("100n", "VBAT_SENSE")
     b.row(2)
     b.group = "switch"
@@ -421,8 +427,9 @@ def build_conn():
         "the fullest pack carries the load and the packs drain together. 0.29 V at 0.1 A, 0.41 V at 2.5 A (about 1 W: copper under the cathode tab), 0.47 V at 5 A.\n"
         "A pack put in reversed is blocked by its diode (13 V against 45 V). No priority stage, no supervisors, no bleeders (tools/sim_switchover.py input=pmeg045t050).\n"
         "UVLO, battery switch, USB switch, delay: rev 8.1 values (TPS3840PL40, 10k / 1u, 1M, 4.7M, 2.2M / 22n), except:\n"
-        f"UVLO hysteresis {UVLO_RH} from PWR_SW_A to UVLO_VDD: off below about 4.25 V at the pack, on again only above about 4.6 V.\n"
-        "Pack divider fixed 20k / 10k (1/3) from SENSE_K: holds empty inputs down on USB (Schottky leakage); GP22 / stack pin 39 spare.\n"
+        f"UVLO hysteresis {UVLO_RH} from PWR_SW_A to UVLO_VDD: off below about 4.3 V at the pack, on again only above about 4.7 V,\n"
+        "and only 0.6 s later (1u on CT: a cut-off under load is a full power-down, the firmware starts again with the LEDs off).\n"
+        "Pack divider fixed 3.3k / 1.65k (1/3) from SENSE_K, 1 mA: holds empty inputs down on USB (Schottky leakage) up to about 60 C; GP22 / stack pin 39 spare.\n"
         "USB detect TPS3840PL36 (a host sagging to 4.0 V at 3 A stays 'present'), 1k on the USB switch gate (break before make), 220u on SYS (tools/sim_switchover.py).\n"
         "TPS552892 makes +5V from SYS on USB and on battery (3.5 A on USB or several packs; one pack gives about 8-10 W): MODE low = PFM at light load,\n"
         "400 kHz (49.9k), FB 100k / 31.6k, EN/UVLO 100k / 54.9k (on above 3.5 V, off below 2.95 V),\n"
@@ -557,7 +564,7 @@ SIGNALS = {
     "GP22": ("spare", "-", "spare: reaches stack pin 39 only, no-connect on the connector layer (was BAT_DIV_EN until the pack divider became fixed)"),
     "CC1_SENSE": ("adc", "analog", "host CC1 through 100k / 10n; Rp level gives the current cap"),
     "CC2_SENSE": ("adc", "analog", "host CC2 through 100k / 10n"),
-    "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3, fixed 20k / 10k + 100n; on USB with no pack it is not 0: empty inputs float up on Schottky leakage (about 0.23 V at 25 C, 0.6 V at 40 C typ., near a real pack's reading when hot: tools/sim_switchover.py leak)"),
+    "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3, fixed 3.3k / 1.65k + 100n: pack terminal = 3 x reading + about 0.30 V (BAT54C at 1 mA); on USB with no pack it is not 0: empty inputs float up on Schottky leakage (pin volts about 0.04 V at 25 C, 0.12 V at 40 C, 0.44 V at 60 C typ.; worst case 0.39 V at 40 C, 1.1 V at 60 C, near a real pack's reading above 70 C: tools/sim_switchover.py leak)"),
     "SDA": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"), "SCL": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"),
 }
 

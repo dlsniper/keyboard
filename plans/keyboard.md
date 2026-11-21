@@ -888,8 +888,9 @@ tables and the boards against each other).
   too hot (wired-OR). `INT_x` is the module's open-drain interrupt (pull-up on the module; firmware
   enables the Pico's pull-up on it only while `DET_x` is low). `USB_PRESENT` high = host VBUS above about 3.8 V. `CC1/CC2_SENSE` read the
   host's Rp for the current cap (§3). `VBAT_SENSE` is 1/3 of the highest pack (less a BAT54C drop, about
-  0.24 V) through a **fixed 20 k / 10 k** divider on `SENSE_K` (review, 2026-11-21; was 200 k / 100 k switched by a
-  CSD25483F4 from `BAT_DIV_EN`). It costs 0.16 mA from the packs, also while the hub is off. On USB with no pack the
+  0.30 V) through a **fixed 3.3 k / 1.65 k** divider on `SENSE_K` (user, 2026-11-21, options UI; was 20 k / 10 k for
+  a few hours, before that 200 k / 100 k switched by a CSD25483F4 from `BAT_DIV_EN`). It costs 1 mA from the packs,
+  also while the hub is off (a 2.5 Ah pack: about 100 days). On USB with no pack the
   reading is not zero: the empty inputs float up on the Schottkys' reverse leakage (below, "Pack inputs"). `USB_PRESENT` is a 10 k / 15 k divider (stiff
   enough for RP2350-E9; 2.3 V at the pin with VBUS at 3.8 V, 3.3 V at 5.5 V). **Exported for the firmware: `firmware/hub-pinmap.json`**,
   written and checked by `tools/sch_hub.py`.
@@ -945,6 +946,20 @@ tables and the boards against each other).
   "4.4 V pack takes over about 5.5 W" below assumed a UVLO that never trips (the cut-off threshold was the same before
   this change). The firmware's battery LED cap must keep the pack terminal above about 4.35 V (firmware/RULES.md).
   hub-conn now has 159 parts (was 154: switched divider -6, fixed divider +2, RH +1, test pads +8).
+- **Restart delay and the 3.3 k / 1.65 k divider (user, 2026-11-21, options UI): supersedes the figures above.**
+  **1 u on the supervisor's CT pin** (C17, `UVLO_CT`; tD = 618937 x C + 50 us = 0.62 s, 0.3-1.0 s over tolerance):
+  the output goes high only that long after `UVLO_VDD` is back above the rising threshold. A cut-off under load is
+  now a full power-down (`SYS`, +5V and the Pico are gone within milliseconds) and the firmware starts again with
+  the LEDs off; the 50 Hz cycling above is gone (`python3 tools/sim_switchover.py uvlo`: 3 switch edges at 0.6, 3
+  and 6 W where 6 W had 165). A fresh pack starts the hub about 0.7 s after it is put in, and a pack put in on USB
+  is armed 0.6 s later. The divider now draws 1 mA through the BAT54C (0.30 V, was 0.24 V), which moves both
+  levels up: **off about 4.3 V at the pack terminal** (4.2-4.4 V), **restart about 4.7 V** (4.65 V stays off, 4.70 V
+  starts; 4.5-4.8 V). Cost of that shift: at the unplug a 4.4 V pack no longer takes over even 0.6 W (the inrush
+  into `SYS` takes it under 4.3 V; it did carry 0.6 W before); 5.2 V carries 6 W and drops out at 10 W, 6.3 V
+  carries 10 W and drops out at 16 W, as before. Not chosen: firmware only; a TPS3840PL36 (off about 3.85 V).
+  The firmware side (start low, step up, closed loop on the loaded reading): `firmware/RULES.md`. The pack
+  resistance (0.5 Ohm assumed) is still to measure at M4. hub-conn has 160 parts. Board: C17 sits south-east of
+  U14; the `UVLO_VDD` track that ran under U14 goes round its south side to a new via (edited in place).
 - **Test pads on hub-conn (review, 2026-11-21)**: TP1-TP8, bare 1.5 mm pads on top for `SYS`, `VBAT`, `VBUS_IN`,
   `+5V`, `+3V3`, `CONV_EN`, `PWR_SW_A`, `GND`, outside the host-port board's shadow, reachable with the core layer lifted.
 - **5 V converter, TPS552892 (M1 task 5, 2026-11-13)**, 21-pin VQFN 3 x 5 mm, no I2C,
@@ -1008,11 +1023,12 @@ tables and the boards against each other).
   - Reverse leakage: 7 uA typ / 24 uA max at 10 V and 25 C (table), about 0.25 mA at 75 C and 1 mA at 100 C (read
     from the graph, +/- a factor 2). **It does matter on USB with no pack** (review, 2026-11-21): `VBAT` then sits one
     body diode under `SYS` (about 4.4 V) and every empty input leaks up to its `PACKn`, which the BAT54C pass on to
-    `SENSE_K`. Before, only the supervisor (microamps) loaded it, so `SENSE_K` sat near 4 V. The fixed 30 k divider now
-    holds it down (`python3 tools/sim_switchover.py leak`, five empty inputs, leakage x2 per 10 C): 0.7 V typ. / 2.0 V
-    max at 25 C, 1.8 / 3.7 V at 40 C, 3.9 / 4.2 V at 60 C. So the divider pins an empty input low only at room
-    temperature; hot, the reading on USB approaches a weak pack's (firmware: a pack reading on USB is a hint, not a
-    fact). The UVLO is not fooled: its restart needs about 4.4 V on `SENSE_K`, above the 4.3 V the leakage reaches at
+    `SENSE_K`. Before, only the supervisor (microamps) loaded it, so `SENSE_K` sat near 4 V. The fixed 4.95 k divider (3.3 k / 1.65 k, user, 2026-11-21; 30 k
+    before) holds it down (`python3 tools/sim_switchover.py leak`, five empty inputs, leakage x2 per 10 C): 0.13 V
+    typ. / 0.44 V max at 25 C, 0.36 / 1.2 V at 40 C, 1.3 / 3.3 V at 60 C, 2.3 / 4.0 V at 70 C, 3.9 / 4.2 V at 85 C
+    (30 k: 0.7 / 2.0 V at 25 C, 3.9 / 4.2 V at 60 C). So an empty input reads low up to about 60 C typ. (40 C in
+    the worst case); hotter, the reading on USB still approaches a weak pack's (firmware: on USB a pack counts only
+    above 4.4 V on `SENSE_K`, `firmware/RULES.md`). The UVLO is not fooled: its restart needs about 4.4 V on `SENSE_K`, above the 4.3 V the leakage reaches at
     85 C, and on USB the battery switch is held off anyway. Otherwise a
     fuller pack pushes at most that current into an emptier one.
   - Price against the ideal diodes (simulated and calculated): battery life about 6 % shorter at idle, 9-10 % at
@@ -1061,7 +1077,7 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   2.6 V); the earlier "3.8 A from one pack" was wrong. Several packs share
   from the start through their Schottkys (cost session A, 2026-11-15; with the priority stage they shared only
   once the active pack had sagged by 0.7 V). So the battery LED cap is a firmware value that follows the
-  measured pack voltage: about 8 W of input per pack as the starting point, **about 5.5 W below 4.6 V** since the Schottky inputs (O3).
+  measured pack voltage: about 8 W of input per pack as the starting point, about 5.5 W below 4.6 V since the Schottky inputs (O3); **withdrawn 2026-11-21**: the cap is a closed loop on the loaded pack reading (§3a, restart delay; `firmware/RULES.md`).
 - **Host port (`hardware/usb-port`, changed at M1 task 5; laid out at M2 session 7, §3a).** KTS1693 **ISET 2.87 k**:
   limit 3.17 / 3.48 / 3.80 A (10000 / R, +/-9 %, 0-70 C; was 4.99 k, 2 A); switch
   13 mOhm max, 0.16 W at 3.5 A. **OC_MODE open** = high through the internal 5 M

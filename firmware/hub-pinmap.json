@@ -226,7 +226,7 @@
       "net": "VBAT_SENSE",
       "kind": "adc",
       "active": "analog",
-      "note": "highest pack (less a Schottky drop) x 1/3, fixed 20k / 10k + 100n; on USB with no pack it is not 0: empty inputs float up on Schottky leakage (about 0.23 V at 25 C, 0.6 V at 40 C typ., near a real pack's reading when hot: tools/sim_switchover.py leak)"
+      "note": "highest pack (less a Schottky drop) x 1/3, fixed 3.3k / 1.65k + 100n: pack terminal = 3 x reading + about 0.30 V (BAT54C at 1 mA); on USB with no pack it is not 0: empty inputs float up on Schottky leakage (pin volts about 0.04 V at 25 C, 0.12 V at 40 C, 0.44 V at 60 C typ.; worst case 0.39 V at 40 C, 1.1 V at 60 C, near a real pack's reading above 70 C: tools/sim_switchover.py leak)"
     }
   },
   "adc": {

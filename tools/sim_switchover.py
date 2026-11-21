@@ -19,8 +19,8 @@ since cost session A (2026-11-15), always in the pack path. input=lm74610 gives 
 awake (8 mOhm); after a time on USB it had lost its charge-pump voltage, so for the first 25-140 ms after a
 hand-over the pack current ran through the ideal-diode FET's body diode: its "body diode" cases add that drop.
 UVLO (review, 2026-11-21): the pack terminal (behind the PTC, before its Schottky) -> BAT54C -> SENSE_K, which carries the
-fixed 20k / 10k pack divider and 10k / 1u to UVLO_VDD; TPS3840PL40 on UVLO_VDD (falls at 4.0 V, rises 0.2 V higher,
-50 us delay, push-pull output PWR_SW_A = UVLO_VDD or 0) and RH from PWR_SW_A back to UVLO_VDD (hysteresis);
+fixed 3.3k / 1.65k pack divider and 10k / 1u to UVLO_VDD; TPS3840PL40 on UVLO_VDD (falls at 4.0 V, rises 0.2 V higher,
+50 us delay going low, tct = 0.62 s going high (1u on CT; tct=0 = no capacitor), push-pull output PWR_SW_A = UVLO_VDD or 0) and RH from PWR_SW_A back to UVLO_VDD (hysteresis);
 PWR_SW_A gates the battery switch together with NVBUS. BAT54C: 0.24 V at 0.1 mA, 0.30 V at 1 mA (Diodes BAT54 graph, 25 C).
 Left out: the KTS1693 current limit and its 200 ms restart, the converter's soft start, cable inductance.
 """
@@ -33,7 +33,7 @@ from sim_priority import INPUTS
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "sim")
 # values on the schematic (tools/sch_hub.py); keep in step
 P = dict(csys=380e-6, vit=3.6, rqu=1e3, rnv=1e6, rqb=1e6, rdly=2.2e6, cdly=22e-9, cvbus=1.2e-6, input="pmeg045t050",
-         uvlo=1, rh=270e3, vituv=4.0, hysuv=0.2, rdt=20e3, rdb=10e3, rpack=0.5)
+         uvlo=1, rh=270e3, vituv=4.0, hysuv=0.2, rdt=3.3e3, rdb=1.65e3, rpack=0.5, tct=0.62)
 
 
 def deck(name, vbat, vusb, rusb, plug, power, tend, p):
@@ -63,7 +63,8 @@ def deck(name, vbat, vusb, rusb, plug, power, tend, p):
          ".model DB54 D(Is=8.8e-9 N=1 Rs=2)", f"DSK {term} sk DB54", f"RDT sk vs {p['rdt']}", f"RDB vs 0 {p['rdb']}",
          "CVS vs 0 100n", "R10 sk uvd 10k", "CUV uvd 0 1u", "RIDD uvd 0 10Meg",
          f".model SUPUV SW(vt={p['vituv'] + p['hysuv'] / 2} vh={p['hysuv'] / 2} ron=1 roff=1e9)",
-         "SUVL one ust uvd 0 SUPUV", "RUST ust 0 1k", "RUD ust ustd 1k", "CUD ustd 0 50n", "SUV3 one ust2 ustd 0 HALF",
+         "SUVL one ust uvd 0 SUPUV", "RUST ust 0 1k", f"RUD ust ustd {max(p['tct'] / 0.693 / 50e-9, 1e3):g}", "CUD ustd 0 50n",
+         ".model LOW SW(vt=-0.5 vh=0.05 ron=1k roff=1e12)", "SUDF ustd 0 0 ust LOW", "SUV3 one ust2 ustd 0 HALF",
          "RUST2 ust2 0 1k", "BSWA swai 0 V = V(ust2)*V(uvd)", "RSWA swai swa 100", f"RH swa uvd {p['rh']}", "RSWB swa 0 4.7Meg",
          "CVBAT vbat 0 100n", "RVBAT vbat 0 10Meg",
          f"VU vu0 0 {vusb}", f"VPL pl 0 PWL({pwl})", "SU vu0 vu1 pl 0 PRES", f"RU vu1 vbus {rusb}",
@@ -126,27 +127,28 @@ def report(label, hdr, rows, t0):
 
 
 def cases(p):
-    T = 0.1
-    step = lambda pw: [(0, 0.6), (0.05, 0.6), (0.0501, pw), (1, pw)]  # the hub starts with the LEDs off
+    D = 1.3 * p["tct"] if p["uvlo"] else 0     # the pack UVLO lets the battery switch go only tct after the pack is there
+    T = D + 0.1
+    step = lambda pw: [(0, 0.6), (D + 0.05, 0.6), (D + 0.0501, pw), (9, pw)]  # the hub starts with the LEDs off
     # one pack (0.5 Ohm with its path) cannot give more than about 13 W; 16 W is "LEDs at full power when the cable is pulled"
     for vbat in (4.4, 5.2, 6.3):
         for pw in (0.6, 6.0, 10.0, 16.0):
-            h, r = run("unplug", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (1, 0)],
+            h, r = run("unplug", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (9, 0)],
                        power=step(pw), tend=T + 0.05, p=p)
             report(f"unplug USB, pack {vbat} V, {pw} W in", h, r, T)
             if pw in (6.0, 10.0) and p["input"] == "lm74610":
-                h, r = run("unplug_bd", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (1, 0)],
+                h, r = run("unplug_bd", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 1), (T, 1), (T + 1e-5, 0), (9, 0)],
                            power=step(pw), tend=T + 0.05, p={**p, "bodydiode": 1})
                 report(f"  same, pack on the body diode", h, r, T)
     for vbat in (4.4, 5.2, 6.3):
         for pw in (0.6, 10.0):
-            h, r = run("plug", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 0), (T, 0), (T + 1e-5, 1), (1, 1)],
+            h, r = run("plug", vbat=vbat, vusb=5.0, rusb=0.15, plug=[(0, 0), (T, 0), (T + 1e-5, 1), (9, 1)],
                        power=step(pw), tend=T + 0.1, p=p)
             report(f"plug USB in, pack {vbat} V, {pw} W in", h, r, T)
     # weak host and cable: 4.75 V source, 0.35 Ohm to the hub; does the detect chatter under load?
     for vbat, pw in ((5.2, 6.0), (5.2, 12.0), (0, 6.0), (0, 12.0)):
-        h, r = run("sag", vbat=vbat, vusb=4.75, rusb=0.35, plug=[(0, 1), (1, 1)], power=step(pw), tend=0.3, p=p)
-        report(f"weak host 4.75 V / 0.35 Ohm, {'pack ' + str(vbat) + ' V' if vbat else 'no pack'}, {pw} W in", h, r, 0.05)
+        h, r = run("sag", vbat=vbat, vusb=4.75, rusb=0.35, plug=[(0, 1), (9, 1)], power=step(pw), tend=D + 0.3, p=p)
+        report(f"weak host 4.75 V / 0.35 Ohm, {'pack ' + str(vbat) + ' V' if vbat else 'no pack'}, {pw} W in", h, r, D + 0.05)
 
 
 def edges(hdr, rows, name, level=1.0):
@@ -158,9 +160,9 @@ def uvlo_cases(p):
     """Pack UVLO with its hysteresis: start on a fresh pack, cut-off under load, no restart on the recovered pack."""
     k = None
     print("  -- pack put in, no USB, hub idle (0.6 W): does the hub start? (restart threshold)")
-    for v in (4.4, 4.5, 4.55, 4.6, 4.65, 4.7, 5.2, 6.3):
-        h, r = run("uvlo_start", vbat=[(0, 0), (0.001, v), (1, v)], vusb=5.0, rusb=0.15, plug=[(0, 0), (1, 0)],
-                   power=[(0, 0.6), (1, 0.6)], tend=0.15, p=p)
+    for v in (4.5, 4.6, 4.65, 4.7, 4.75, 4.8, 5.2, 6.3):
+        h, r = run("uvlo_start", vbat=[(0, 0), (0.001, v), (2, v)], vusb=5.0, rusb=0.15, plug=[(0, 0), (2, 0)],
+                   power=[(0, 0.6), (2, 0.6)], tend=0.15 + 1.3 * p["tct"], p=p)
         k = {n: h.index(n) for n in h}
         e = edges(h, r, "swa")
         end = r[-1]
@@ -186,15 +188,16 @@ def uvlo_cases(p):
         print(f"  -- pack runs down at {pw} W, rests, then a fresh pack: " + "; ".join(desc) + f" [{len(e)} edges]")
 
 
-def leak(rdiv=30e3, vbat=4.4, n=5):
+def leak(rdiv=None, vbat=4.4, n=5):
     """Empty pack inputs on USB: VBAT sits one body diode under SYS, each empty input's PMEG045T050EPD leaks from VBAT into
     its PACKn; the BAT54C pass it on to SENSE_K, held down by the pack divider (and 10k + RH + the UVLO output, while off).
     Leakage: typ 7 uA / max 24 uA at 10 V, 25 C (table); Fig. 4 (typ.): about 3 uA at 1 V and 5.5 uA at 5 V at 25 C,
     0.5 mA at 85 C, 1 mA at 100 C: about x2 per 10 C. Model I = I10(T) (Vr / 10 V)^0.3 (1 - exp(-Vr / 26 mV))."""
     import math
+    rdiv = rdiv or P["rdt"] + P["rdb"]
     rload = 1 / (1 / rdiv + 1 / (10e3 + P["rh"]))
     print(f"  -- empty pack inputs on USB: {n} x PMEG045T050EPD leaking from VBAT {vbat} V into SENSE_K, "
-          f"{rdiv / 1e3:.0f}k divider || {(10e3 + P['rh']) / 1e3:.0f}k (UVLO off): SENSE_K (VBAT_SENSE x3)")
+          f"{rdiv / 1e3:.2f}k divider || {(10e3 + P['rh']) / 1e3:.0f}k (UVLO off): SENSE_K (VBAT_SENSE x3)")
     for tj in (25, 40, 50, 60, 70, 85):
         cells = []
         for grade, i25 in (("typ", 7e-6), ("max", 24e-6)):
