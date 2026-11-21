@@ -52002,7 +52002,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 183.71)
 			(layer "B.SilkS")
 			(hide yes)
@@ -57189,7 +57189,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "10u"
 			(at 0.000001 -1.68 183.71)
 			(layer "B.Fab")
 			(uuid "785216b5-65d9-4cd9-9580-340b656531cb")
@@ -57251,7 +57251,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 183.71)
 			(layer "B.SilkS")
 			(hide yes)
@@ -59949,7 +59949,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 183.71)
 			(layer "B.SilkS")
 			(hide yes)
@@ -93986,6 +93986,28 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 12.51778 3.883418)
+		(end 12.74278 3.883418)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-fb18-55fd-85fc-7e6fe84f3b59")
+	)
+	(gr_circle
+		(center 116.805049 -10.419406)
+		(end 117.030049 -10.419406)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-bfa9-5f67-aa35-467a35004a10")
+	)
 	(gr_arc
 		(start -5.286168 138.913772)
 		(mid -7.57194 138.035023)
@@ -94069,6 +94091,40 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "c615fd8b-e52f-44c7-8f9a-d5d41d8c3fd9")
+	)
+	(gr_text "BAY"
+		(at 18.181492 -4.366725 3.71)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-cfc4-5439-b3dd-577544856724")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "SPARE"
+		(at 135.041639 -14.482413 3.71)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-54ef-5e2c-be1b-41613b84b57f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "right rev 9.1"
+		(at 12.405501 135.195674 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-1f4b-50a0-a486-0014e0a8c335")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
 	)
 	(segment
 		(start 87.097152 45.567309)

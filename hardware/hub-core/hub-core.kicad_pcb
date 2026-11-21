@@ -161,7 +161,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -451,7 +451,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1285,7 +1285,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/BAT_DIV_EN")
+			(net "/GP22")
 			(uuid "72cd1b44-2f78-433d-b1e4-f5b92ff4c4f9")
 		)
 		(pad "40" thru_hole circle
@@ -4017,7 +4017,7 @@
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/BAT_DIV_EN")
+			(net "/GP22")
 			(uuid "947438c0-bbcd-4e9b-8a69-cb600424715c")
 		)
 		(pad "30" thru_hole circle
@@ -5550,6 +5550,28 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "7fff3dcc-6e77-4291-965a-dfd8407f4662")
+	)
+	(gr_text "SW1: link 1-2 = ON"
+		(at 70 120.42675 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-5b7c-5bab-84ef-b73f2478f545")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "hub-core rev 9.1"
+		(at 86.637498 127.277626 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-3640-5dcc-8740-ab27f1363c66")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
 	)
 	(segment
 		(start 64.32 107.925)
@@ -8828,7 +8850,7 @@
 		(end 125.05 59)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "0d0e6bf3-ed33-410f-97e2-968385c6a9c4")
 	)
 	(segment
@@ -8836,7 +8858,7 @@
 		(end 125.05 61.4452)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "0ed0e1a3-f28b-4497-adca-5e190174e29c")
 	)
 	(segment
@@ -8844,7 +8866,7 @@
 		(end 129.2098 61.8337)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "18d34184-eb26-489a-9ff2-079fb87ce328")
 	)
 	(segment
@@ -8852,7 +8874,7 @@
 		(end 126.2348 61.6987)
 		(width 0.1874)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "345cc220-6e1d-4f49-8cad-7c7086dee00b")
 	)
 	(segment
@@ -8860,7 +8882,7 @@
 		(end 125.9813 61.4452)
 		(width 0.1874)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "43746e1f-37d1-443f-b01c-fd7f57f02a29")
 	)
 	(segment
@@ -8868,7 +8890,7 @@
 		(end 128.7851 61.5385)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "508d2f83-018c-4d72-a42e-b3f2b7aa8c21")
 	)
 	(segment
@@ -8876,7 +8898,7 @@
 		(end 95.9626 93.1174)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "7d84fc03-932a-43f0-aac6-aa32d775abc7")
 	)
 	(segment
@@ -8884,7 +8906,7 @@
 		(end 128.6249 61.6987)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "ac3ac059-208e-411e-85b8-25b756cec0d0")
 	)
 	(segment
@@ -8892,7 +8914,7 @@
 		(end 129.1036 61.5385)
 		(width 0.1874)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "c5c60483-c4dc-4482-877f-cea68f934652")
 	)
 	(segment
@@ -8900,7 +8922,7 @@
 		(end 129.2098 61.6447)
 		(width 0.1874)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "d5a7d640-1a77-405b-b1ca-a5f61ce8a256")
 	)
 	(segment
@@ -8908,7 +8930,7 @@
 		(end 112.98 93.1174)
 		(width 0.25)
 		(layer "F.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "e49baa32-7f1b-4c32-bdcf-08fe5ebf23c2")
 	)
 	(via
@@ -8916,7 +8938,7 @@
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "71842193-ccba-40ee-b5ce-c8cfd55dc341")
 	)
 	(via
@@ -8924,7 +8946,7 @@
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "a20536a0-e1d4-46c5-8162-15b1c918e357")
 	)
 	(segment
@@ -8932,7 +8954,7 @@
 		(end 129.2098 61.8337)
 		(width 0.25)
 		(layer "B.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "34fb3656-1c02-49a9-ba2e-0a5ac3bf07f9")
 	)
 	(segment
@@ -8940,7 +8962,7 @@
 		(end 112.98 84.0382)
 		(width 0.25)
 		(layer "B.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "8612ee3e-7277-4eeb-b75e-02041834ba5c")
 	)
 	(segment
@@ -8948,7 +8970,7 @@
 		(end 129.2098 67.8084)
 		(width 0.25)
 		(layer "B.Cu")
-		(net "/BAT_DIV_EN")
+		(net "/GP22")
 		(uuid "e9d37e4a-a27d-460e-8f68-13521bdf393f")
 	)
 	(segment

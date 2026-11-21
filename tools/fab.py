@@ -12,6 +12,8 @@ connections or a schematic-parity error is not exported.
 """
 import csv
 import json
+import math
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +44,9 @@ BOARDS = {
                  ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
                   "Inner copper 1 oz (user, 2026-11-14): pack trunks 1.2 mm and the +5V trunk 3 mm on inner 2; inner 1 is an unbroken GND plane.",
                   "Receptacles Amphenol 12401548E4-2A: 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring): ask the board house.",
-                  "CSD25483F4 (PicoStar): 0.15 mm lands. TPS552892 (VQFN-HR): 0.25 mm strips at 0.5 mm pitch.",
+                  "TPS552892 (VQFN-HR): 0.25 mm strips at 0.5 mm pitch.",
+                  "J1 (Samtec ESQ stack socket, through-hole): by hand from the top, after assembly.",
+                  "U15 TPS3840PL36DBVR (SOT-23-5, not in JLC's list): bought in Europe, hand-soldered.",
                   "Via pairs with holes 0.49 mm apart may be left: check against the board house's hole-to-hole limit."]),
     "battery": (2, None, "1 per AA module (up to 5)", "Through-hole holder and riser by hand; fuse SMD on the TOP side.",
                 ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
@@ -75,13 +79,83 @@ BOARDS = {
 # placement file and BOM on an assembled board (bought in Europe and fitted by hand; the footprints stay).
 BARE = {"hub-core", "battery", "chain-cap", "dial", "hub-radio"}
 HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22918"), "numpad": ("MCP23S17-E/SO", "TPS22918"),
-        "pod": ("SWD",)}
+        "pod": ("SWD",), "hub-conn": ("STACK (ESQ, socket up)", "TPS3840PL36")}
+# Through-hole parts soldered by hand on an assembled board, named by schematic footprint prefix (not by reference):
+# left out of the placement file and BOM, listed in the notes as "by hand".
+HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:",),
+           "numpad": ("Connector_PinHeader_2.54mm:",),
+           "port-module": ("Connector_PinSocket_2.54mm:PinSocket_2x06",), "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",)}
+# Copper only, no part at all (bare target pads, test pads): never in the placement file or BOM, on any board.
+NO_PART_FP = ("keyboard:PogoTarget_", "TestPoint:TestPoint_Pad")
+NO_PART_MPN = ("no part", "bare enig")
 ORDER_NOTE = "Assembled boards: order assembly of 2, not 5, where the board house allows (every assembled board carries a full set of parts)."
 PLATE_NOTE = ["FALLBACK, not in the first order (user, 2026-11-15): the first plates are printed in ASA "
               "(mech/case/build_case.py, part plate-print); this FR4 plate is ordered only if the printed one fails.",
               "Switch plate: FR4, 1.6 mm (user, 2026-11-14), NO COPPER on either side; order as a plain 2-layer board. "
               "Thickness tolerance matters: MX switches clip into 1.5 +/- 0.1 mm.",
               "Cut-outs: 14.0 mm square with 0.5 mm corner radius (routed, not drilled); all holes non-plated."]
+
+
+def sexp(text):
+    """Minimal s-expression reader: nested lists of strings (quotes removed)."""
+    stack, cur = [], []
+    for m in re.finditer(r'\(|\)|"((?:\\.|[^"\\])*)"|[^\s()]+', text):
+        t = m.group(0)
+        if t == "(":
+            stack.append(cur)
+            cur = []
+        elif t == ")":
+            done, cur = cur, stack.pop()
+            cur.append(done)
+        else:
+            cur.append(m.group(1) if m.group(1) is not None else t)
+    return cur
+
+
+def back_sockets(pcb):
+    """Footprints whose SMD pads are all on the other copper side than the footprint's own layer (the kiswitch hot-swap
+    sockets: footprint on F.Cu, pads on B.Cu). Returns {ref: (side, dx, dy)}: the side the part is really on, and the
+    offset in the placement file's frame (X right, Y up) from the footprint origin to the centre of those SMD pads,
+    which is the socket body centre (it matches the footprint's own B.Fab / B.CrtYd body outline to 0.03 mm)."""
+    out = {}
+    for fp in next(x for x in sexp(pcb.read_text()) if x[0] == "kicad_pcb"):
+        if not (isinstance(fp, list) and fp[0] == "footprint"):
+            continue
+        sub = {k[0]: k for k in fp if isinstance(k, list)}
+        ref = next(k[2] for k in fp if isinstance(k, list) and k[0] == "property" and k[1] == "Reference")
+        own = "bottom" if sub["layer"][1] == "B.Cu" else "top"
+        at = [float(v) for v in sub["at"][1:]]
+        rot = at[2] if len(at) > 2 else 0.0
+        pads = []
+        for k in fp:
+            if isinstance(k, list) and k[0] == "pad" and k[2] == "smd":
+                lay = next(x for x in k if isinstance(x, list) and x[0] == "layers")[1:]
+                pads.append((k, lay))
+        sides = {("bottom" if "B.Cu" in lay else "top") for _, lay in pads if "F.Cu" in lay or "B.Cu" in lay}
+        if len(sides) != 1 or sides == {own}:
+            continue
+        xs, ys = [], []
+        for k, _ in pads:
+            padat = [float(v) for v in next(x for x in k if isinstance(x, list) and x[0] == "at")[1:]]
+            w, h = [float(v) for v in next(x for x in k if isinstance(x, list) and x[0] == "size")[1:3]]
+            if round(((padat[2] if len(padat) > 2 else rot) - rot) / 90) % 2:
+                w, h = h, w
+            xs += [padat[0] - w / 2, padat[0] + w / 2]
+            ys += [padat[1] - h / 2, padat[1] + h / 2]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        a = math.radians(rot)   # KiCad file angles turn counter-clockwise on screen, Y down
+        bx, by = cx * math.cos(a) + cy * math.sin(a), -cx * math.sin(a) + cy * math.cos(a)
+        out[ref] = (sides.pop(), bx, -by)
+    return out
+
+
+def part_class(name, value, footprint, mpn):
+    """None = a placed part; 'nopart' = copper only; 'hand' = fitted by hand."""
+    if footprint.startswith(NO_PART_FP) or mpn.lower().startswith(NO_PART_MPN):
+        return "nopart"
+    if value in HAND.get(name, ()) or footprint.startswith(HAND_FP.get(name, ("\0",))):
+        return "hand"
+    return None
 
 
 def run(*args):
@@ -135,25 +209,40 @@ def export(name):
         run("pcb", "export", "pos", "--output", pos, "--format", "csv", "--units", "mm", "--side", "both", "--exclude-dnp", pcb)
         rows = list(csv.DictReader(pos.open()))
         pos.unlink()
+        sch = pcb.with_suffix(".kicad_sch")
+        # one schematic row per part: the class (placed / hand / no part) is decided from schematic data
+        raw = out / "raw.csv"
+        run("sch", "export", "bom", "--output", raw, "--fields", "Reference,Value,Footprint,MPN",
+            "--labels", "Designator,Value,Footprint,MPN", "--exclude-dnp", sch)
+        info = {l[0]: l[1:] for l in list(csv.reader(raw.open()))[1:]}
+        raw.unlink()
+        flipped = back_sockets(pcb)
         with (out / f"{name}-cpl.csv").open("w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
             for r in rows:
-                if r["Val"] in HAND.get(name, ()):
+                val, fpn, mpn = info.get(r["Ref"], (r["Val"], "", ""))
+                if part_class(name, val, fpn, mpn):
                     continue
-                w.writerow([r["Ref"], r["Val"], r["Package"], r["PosX"], r["PosY"], r["Rot"], r["Side"]])
-                sides[r["Side"]] = sides.get(r["Side"], 0) + 1
-        sch = pcb.with_suffix(".kicad_sch")
-        run("sch", "export", "bom", "--output", out / f"{name}-bom.csv", "--fields", "Reference,Value,Footprint,MPN,${QUANTITY}",
-            "--labels", "Designator,Comment,Footprint,MPN,Qty", "--group-by", "Value,Footprint,MPN", "--exclude-dnp", sch)
+                x, y, side = float(r["PosX"]), float(r["PosY"]), r["Side"]
+                if r["Ref"] in flipped:
+                    side, dx, dy = flipped[r["Ref"]]
+                    x, y = x + dx, y + dy
+                w.writerow([r["Ref"], r["Val"], r["Package"], f"{x:.6f}", f"{y:.6f}", r["Rot"], side])
+                sides[side] = sides.get(side, 0) + 1
+        run("sch", "export", "bom", "--output", out / f"{name}-bom.csv", "--fields", "Reference,Value,Footprint,MPN,Voltage,Dielectric,${QUANTITY}",
+            "--labels", "Designator,Comment,Footprint,MPN,Voltage,Dielectric,Qty", "--group-by", "Value,Footprint,MPN,Voltage,Dielectric",
+            "--exclude-dnp", sch)
         bom = out / f"{name}-bom.csv"
         lines = list(csv.reader(bom.open()))
-        hand = [l for l in lines[1:] if l[1] in HAND.get(name, ())]
-        if len(hand) != len(HAND.get(name, ())):
-            sys.exit(f"{name}: HAND values not all in the BOM: {HAND[name]}")
+        cls = {i: part_class(name, l[1], l[2], l[3]) for i, l in enumerate(lines) if i}
+        hand = [lines[i] for i, c in cls.items() if c == "hand"]
+        if not {l[1] for l in hand} >= set(HAND.get(name, ())) or \
+                any(not any(l[2].startswith(p) for l in hand) for p in HAND_FP.get(name, ())):
+            sys.exit(f"{name}: HAND values / footprints not all in the BOM: {HAND.get(name)} {HAND_FP.get(name)}")
         with bom.open("w", newline="") as f:
-            csv.writer(f, quoting=csv.QUOTE_ALL).writerows(l for l in lines if l not in hand)
-        notes = notes + [f"Fitted by hand, not in the placement file or the BOM: {l[0]} ({l[1]}, {l[3] or l[2]})" for l in hand]
+            csv.writer(f, quoting=csv.QUOTE_ALL).writerows(l for i, l in enumerate(lines) if not cls.get(i))
+        notes = notes + [f"By hand, not in the placement file or the BOM: {l[0]} ({l[1]}, {l[3] or l[2]})" for l in hand]
         notes = notes + (["ORDER BARE (no assembly): all parts are soldered by hand; the placement file and BOM are the hand list."]
                          if name in BARE else [ORDER_NOTE])
     kinds = sum(1 for _ in (out / f"{name}-bom.csv").open()) - 1 if layers else 0

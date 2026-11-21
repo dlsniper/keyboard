@@ -5727,7 +5727,7 @@
 		)
 		(uuid "a14cf55a-0025-5825-84b1-0be720baf2e5")
 	)
-	(label "BAT_DIV_EN"
+	(label "GP22"
 		(at 106.68 76.2 0)
 		(effects
 			(font
@@ -5867,7 +5867,7 @@
 		)
 		(uuid "c8eb71b7-6721-53d7-a5dc-a1989bc350f7")
 	)
-	(label "BAT_DIV_EN"
+	(label "GP22"
 		(at 187.96 93.98 0)
 		(effects
 			(font
@@ -6188,7 +6188,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 124.46 200.6599 0)
 			(hide yes)
 			(show_name no)
@@ -9641,7 +9641,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 104.14 200.6599 0)
 			(hide yes)
 			(show_name no)

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Normalise the custom library to the installed KiCad format, then run ERC and DRC
-# on every project under hardware/, then the board-to-board header audit. Reports land in build/kicad-check/.
+# Check only (changes no tracked file): file formats, ERC and DRC on every project under hardware/, the generators'
+# netlist self-checks, then the board-to-board header audit. Reports land in build/kicad-check/.
+#   tools/kicad-check.sh             check
+#   tools/kicad-check.sh --upgrade   first bring the custom library to the installed KiCad's format (rewrites
+#                                    hardware/lib/keyboard.kicad_sym and keyboard.pretty), then check
 # archive/ (rev 8) is never checked.
 set -euo pipefail
 
@@ -9,8 +12,10 @@ KICAD_CLI="${KICAD_CLI:-$(command -v kicad-cli || echo /Applications/KiCad/KiCad
 OUT="$ROOT/build/kicad-check"
 mkdir -p "$OUT"
 
-"$KICAD_CLI" sym upgrade --force "$ROOT/hardware/lib/keyboard.kicad_sym"
-"$KICAD_CLI" fp upgrade --force "$ROOT/hardware/lib/keyboard.pretty"
+if [ "${1:-}" = "--upgrade" ]; then     # was unconditional: a check run rewrote the tracked library files
+  "$KICAD_CLI" sym upgrade --force "$ROOT/hardware/lib/keyboard.kicad_sym"
+  "$KICAD_CLI" fp upgrade --force "$ROOT/hardware/lib/keyboard.pretty"
+fi
 
 status=0
 echo "== file formats"

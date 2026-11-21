@@ -6,6 +6,9 @@ another reference is moved to the nearest free spot beside its part. Copper is n
 tools/route_keys.py runs this at its end. For a board that is already routed (KiCad closed):
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 tools/silk_keys.py left
 Then: tools/pcb_check.sh left   (no silk_overlap, no silk_over_copper)
+First it draws the board's labels again (tools/silk_labels.py: name and revision, pin-1 marks, setting and test-pad
+labels), so the tidy treats them as obstacles. `--pcb FILE` works on another file of that board (a copy);
+`--labels-only` leaves the references alone (the dial board, drawn by hand: tools/silk_keys.py dial --labels-only).
 """
 import math
 import os
@@ -15,6 +18,7 @@ from pathlib import Path
 import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import silk_labels  # noqa: E402
 from pcb_keys import ROOT, frame, inside  # noqa: E402
 
 SIZE, THICK = 1.0, 0.15              # JLCPCB: 1 mm high, 0.15 mm stroke reads safely
@@ -47,6 +51,9 @@ def tidy(b, lines):
         for g in fp.GraphicalItems():
             if g.GetLayer() in fixed:
                 drawn[g.GetLayer()].append(g)
+    for g in b.GetDrawings():                            # board silk: the labels (tools/silk_labels.py)
+        if g.GetLayer() in drawn:
+            drawn[g.GetLayer()].append(g)
     # not the switches: their reference is part of the key pattern, clear by construction, and its box is too
     # coarse a test on the turned keys
     refs = [fp for fp in sorted(b.GetFootprints(), key=lambda f: f.GetReference())
@@ -110,10 +117,24 @@ def tidy(b, lines):
     return moved, stuck
 
 
+def labels(b, name):
+    """The labels step (tools/silk_labels.py), run before the tidy; prints what found no room."""
+    done, failed = silk_labels.add(b, name)
+    print(f"{name}: {len(done)} labels ({', '.join(done)})" + (f"; NO ROOM for {', '.join(failed)}" if failed else ""))
+    return done, failed
+
+
 def main():
     name = sys.argv[1]
     pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
+    if "--pcb" in sys.argv:                              # another file of this board (a copy), e.g. to try the labels
+        pcb = Path(sys.argv[sys.argv.index("--pcb") + 1]).resolve()
     b = pcbnew.LoadBoard(str(pcb))
+    labels(b, name)
+    if "--labels-only" in sys.argv:                      # a board drawn by hand (dial): its references stay as they are
+        pcbnew.SaveBoard(str(pcb), b, True)              # the board only: the project file stays as it is
+        sys.stdout.flush()
+        os._exit(0)
     keys = name in ("left", "right", "numpad")
     if keys:
         _, _, (lines, _, _, _, _) = frame(name)
@@ -125,7 +146,7 @@ def main():
         for fp in b.GetFootprints():                     # layer and the assembly files still name the part)
             if fp.GetReference() in stuck:
                 fp.Reference().SetVisible(False)
-    pcbnew.SaveBoard(str(pcb), b)
+    pcbnew.SaveBoard(str(pcb), b, True)                  # the board only: the project file stays as it is
     print(f"{name}: {len(moved)} references moved" + (f" ({' '.join(moved)})" if keys else "")
           + (f"; no room for {len(stuck)}, {'hidden' if not keys else 'LEFT IN PLACE'}: {' '.join(stuck)}" if stuck else ""))
     sys.stdout.flush()

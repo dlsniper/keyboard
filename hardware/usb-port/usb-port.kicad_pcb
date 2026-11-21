@@ -3702,6 +3702,18 @@
 		(layer "Edge.Cuts")
 		(uuid "1ec277c7-e8a8-4187-8b06-6086bc078f17")
 	)
+	(gr_text "usb-port rev 9.1"
+		(at 61.075001 48.21175 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-c4b9-5c78-b25e-ff07e2e5111f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
 	(segment
 		(start 80.6648 44.9683)
 		(end 80.6648 44.8369)

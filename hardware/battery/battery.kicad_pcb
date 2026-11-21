@@ -775,8 +775,8 @@
 			(uuid "957d9537-e0f0-48b3-bf2d-924ef0f068ed")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1264,8 +1264,8 @@
 			(uuid "2d3619c4-f799-4dd9-a724-c56fb35472e8")
 			(effects
 				(font
-					(size 0.8 0.8)
-					(thickness 0.12)
+					(size 1 1)
+					(thickness 0.15)
 				)
 				(justify mirror)
 			)
@@ -1482,6 +1482,28 @@
 		)
 		(embedded_fonts no)
 	)
+	(gr_circle
+		(center 113.676371 82.637341)
+		(end 113.901371 82.637341)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-1985-533e-a232-cbdb8ac962c7")
+	)
+	(gr_circle
+		(center 112.467091 73.822117)
+		(end 112.692091 73.822117)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-060d-5985-8388-9d320bd62339")
+	)
 	(gr_line
 		(start 53 53)
 		(end 53 147)
@@ -1521,6 +1543,17 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "c8a7b5ce-d47a-4c96-988b-8577a36b4e30")
+	)
+	(gr_text "battery rev 9.1"
+		(at 134.137498 144.277626 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-9fea-5670-9ab4-03d57c5e1f7f")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
 	)
 	(segment
 		(start 68.9 87.35)

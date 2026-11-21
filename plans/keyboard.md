@@ -266,7 +266,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   clear of the foot recesses.
 - **Dial on `right` (user, 2026-11-14)**: the key board runs on under the dial and only 3.4 mm lie between key board
   and plate, so **the dial board lies on top of the plate, long end to the rear**, held by **two M2 screws through
-  two new holes in `plate-right`** (the dial board's H901 / H902; front M2 x 5, rear M2 x 10 through the hood) into
+  two new holes in `plate-right`** (the dial board's H901 / H902; front M2 x 6 (2026-11-21: an M2 x 5 held 1.4 of the nut's 1.6 mm), rear M2 x 10 through the hood) into
   nuts held by a printed frame between key board and plate (`dial-frame`). The plate's dial opening became
   17.0 x 16.75 mm (encoder pins and lugs; least web 1.25 mm to the front hole); `plate-right` re-run by
   `tools/pcb_plate.py` (DRC 0, fab output again); **the key board is not changed**. A printed hood (`dial-hood`,
@@ -293,7 +293,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
     above the tray's underside; cap tops are at 30.5). I recommended 85 x 22: at 26 the heel of the hand may touch
     the bottom row and the thumb the rest's edge; to judge on the print. Sides run straight to the front (along the
     split line the two rests would cross), front edge parallel to the tray's front, top edges rounded 3 mm.
-  - Parts: `palm` (tongue 3 mm under the tray's front between the bar positions, two M2 x 8 into the tilt-bar
+  - Parts: `palm` (tongue 3 mm under the tray's front between the bar positions, two M2 x 6 (2026-11-21: an M2 x 8 bottoms out in the 4.6 mm insert hole and presses on the key board) into the tilt-bar
     inserts, head recess 1.4 mm; holes for the tray's front Bumpons; its underside lies 3 mm under the tray's, so
     flat on the desk the tray's front stands 3 mm higher, 1.3 to 1.4 degrees; four own Bumpons; two inserts from
     below 12 mm behind its front edge). `tiltp4` / `tiltp7`: bar under the palm rest's front edge, 13 to 16 mm /
@@ -306,7 +306,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
     base. The feet pattern is the tray's. The long base carries the tray's rear feet, the palm rest's front feet
     and its two inserts, so `tiltp*` fits under it (0.7 degrees steeper there: the palm rest's underside is 3 mm
     lower than the tray's and the base's is one plane).
-  - Print: bases desk face down (the STL is laid flat), palm rest standing on its outer end (the STL is turned;
+  - Print: bases desk face down (the STL is laid flat), palm rest FLAT on its underside since 2026-11-21 (user: load across the layers; three front feet, the third mid-span; `right`'s is 246.5 x 130.7 mm, so the H2S) (before: standing on its outer end, the STL turned;
     the tongue rules out standing on the rear face; `right`'s is 246 mm tall, 265 mm wireless), bars top face
     down. **The long bases are 270 to 304 mm deep: H2S only.** Volumes: bases 235 to 815 cm3 as frames, palm rest
     400 to 676 cm3 as a solid (infill by the slicer).
@@ -500,6 +500,12 @@ and are checked against their datasheets when the schematics are written.
     coil spring (found at this step: the 48 x 22 mm board was placed in session 3 without the contacts drawn).
     West mounting hole moved to (6.8, 19.3) from the board's west end / rear edge, three test pads moved;
     `pod-power` placed and routed again (clean on try 1).
+  - **2026-11-21 (review, user, options UI)**: on `left` and `right` the side lid is a LIFT-OFF lid (rebate, 1.0 mm tongue
+    under the closed front wall, two in-plane spring arms 22 x 2.2 mm with 0.45 mm barbs under roofed pieces of the
+    walls, 7 mm finger notch at the rear), so cells swap with palm rest and tent base fitted; the numpad keeps its
+    sliding side lid; thumb notches beside the middle side cell (open on the numpad) and behind `right`'s middle rear
+    cell; sliding lids have 0.2 mm play (was 0.1). Fit pieces `fit-rail-lift` (+ `lid-side`), `fit-rail-rear-full`
+    (`right`, + `lid-rear`). Nothing printed: the snap force is an estimate (0.6 N an arm).
   - **Lids: two sliding cell lids** (side 179.9 x 16.2 mm, out to the front; rear 47.9 x 24.7 mm, out to the west),
     1.0 mm edge flanges in 0.7 mm grooves of the rail walls, a 0.4 mm ridge under the outer end that drops behind
     the lowered end wall (the snap). The side lid also covers the lead's plug in the rear-east corner.
@@ -704,7 +710,9 @@ tables and the boards against each other).
     with a 5 mm hole at the pins' place in each: lift by the upper hole, hang weight on the lower one until the
     seam opens; it has to carry more than 1.4 kg (cost session B: 13.6 N of pins; was 1 kg). Offered and not taken: a small coupon, waiting for the boards.
   - Clash checks (28 solids, sections against boards, parts and each other, with two battery modules): 0.
-  - **Open**: no grips on the outer walls (judge on the test pair whether a module comes off by hand); module-port
+  - **2026-11-21 (user)**: grip = a 0.6 mm 45 degree chamfer on the outside of both walls at every seam (`GRIP`,
+    `build_core.py` `tube`), a 1.2 mm V groove; 1.4 mm of wall face left. Battery boards M2 x 6 (was M2 x 5).
+  - **Open**: grips beyond the V groove (judge on the test pair whether a module comes off by hand); module-port
     openings are plain rectangles; the test pair's result decides pattern and skin.
 - **Hub board layouts (M2 session 5, 2026-11-14)**, `tools/pcb_hub.py` (placement) and `tools/route_hub.py` (routing):
   - **`hub-conn` has 4 copper layers (user, 2026-11-13)**: top = parts and signals, inner 1 = unbroken GND plane (no
@@ -809,7 +817,10 @@ tables and the boards against each other).
   16 single Same Sky CPG-02-TH-B (16 N, 10 000 cycles, no cheaper), the 7.0 mm code pressed 0.19 mm, keeping the 827.
 - **Stack connector, frozen: 2x25, 2.54 mm**, pins on the core, socket on the
   connector layer. `SDA`/`SCL` (GP0/GP1), `RUN` and `SP1`-`SP4` are reserved for
-  later boards and also sit on the core's 2x5 expansion header.
+  later boards; `SDA`/`SCL` and `SP1`-`SP4` also sit on the core's 2x5 expansion header (with +3V3, +5V, GND), `RUN`
+  does not (it reaches only the stack and the unfitted `SW2` footprint). `GP22` (pin 39, was `BAT_DIV_EN`) is spare
+  since the pack divider is fixed (review, 2026-11-21): on the core it joins the Pico to the stack pin, on the
+  connector layer the pin is not connected.
 
   | Pin | Net | Pin | Net |
   | --- | --- | --- | --- |
@@ -832,7 +843,7 @@ tables and the boards against each other).
   | 33 | DET_C | 34 | GND |
   | 35 | CC1_SENSE | 36 | CC2_SENSE |
   | 37 | VBAT_SENSE | 38 | GND |
-  | 39 | BAT_DIV_EN | 40 | RUN |
+  | 39 | GP22 (spare) | 40 | RUN |
   | 41 | PWR_SW_A | 42 | PWR_SW_B |
   | 43 | SDA | 44 | SCL |
   | 45 | SP1 | 46 | SP2 |
@@ -867,7 +878,7 @@ tables and the boards against each other).
   | GP19 | MOSI |
   | GP20 | PORT_FLT |
   | GP21 | USB_PRESENT |
-  | GP22 | BAT_DIV_EN |
+  | GP22 | spare (stack pin 39) |
   | GP26 | CC1_SENSE |
   | GP27 | CC2_SENSE |
   | GP28 | VBAT_SENSE |
@@ -876,9 +887,10 @@ tables and the boards against each other).
   (Rd) is attached and VBUS is on. `PORT_FLT` low = a port is in current limit or
   too hot (wired-OR). `INT_x` is the module's open-drain interrupt (pull-up on the module; firmware
   enables the Pico's pull-up on it only while `DET_x` is low). `USB_PRESENT` high = host VBUS above about 3.8 V. `CC1/CC2_SENSE` read the
-  host's Rp for the current cap (§3). `VBAT_SENSE` is 1/3 of the highest pack (less a Schottky drop) while
-  `BAT_DIV_EN` is high; the divider hangs before the UVLO supervisor's 10 k so a
-  measurement cannot trip the UVLO. `USB_PRESENT` is a 10 k / 15 k divider (stiff
+  host's Rp for the current cap (§3). `VBAT_SENSE` is 1/3 of the highest pack (less a BAT54C drop, about
+  0.24 V) through a **fixed 20 k / 10 k** divider on `SENSE_K` (review, 2026-11-21; was 200 k / 100 k switched by a
+  CSD25483F4 from `BAT_DIV_EN`). It costs 0.16 mA from the packs, also while the hub is off. On USB with no pack the
+  reading is not zero: the empty inputs float up on the Schottkys' reverse leakage (below, "Pack inputs"). `USB_PRESENT` is a 10 k / 15 k divider (stiff
   enough for RP2350-E9; 2.3 V at the pin with VBUS at 3.8 V, 3.3 V at 5.5 V). **Exported for the firmware: `firmware/hub-pinmap.json`**,
   written and checked by `tools/sch_hub.py`.
 - **Module port (x3).** 24-pin receptacle wired per the hub column of §1.
@@ -906,12 +918,35 @@ tables and the boards against each other).
 - **Power path** (rev 8.1 parts and values unless said): per pack input SMF4L9.0CA and a
   **PMEG045T050EPD Schottky** (cost session A, 2026-11-15, see "Pack inputs" below; was LM74610-Q1 + SQ4184EY);
   the packs meet on `VBAT`; CSD25402Q3A battery switch to
-  `SYS` (power switch AND TPS3840PL40 UVLO AND no USB); second CSD25402Q3A from
+  `SYS` (power switch AND TPS3840PL40 UVLO AND no USB; **UVLO hysteresis 270 k** from `PWR_SW_A` back to `UVLO_VDD`,
+  below); second CSD25402Q3A from
   `VBUS_IN` with a **TPS3840PL36** detect and the 2.2 M / 22 n delay, **1 k** on its gate;
   4 x 47 uF ceramic + **220 uF polymer** on `SYS`; a **TPS552892** makes +5V for the ports
   and the Pico. Dropped against rev 8.1: the
   TPS70933 (the Pico has its own regulator; `SYS` reaches 6.4 V, above the Pico's
   5.5 V VSYS limit, which is why the Pico runs from +5V).
+- **Pack UVLO hysteresis (review, 2026-11-21).** The TPS3840PL40 (push-pull, active low; 4.0 V falling, 1.5 %,
+  +175-225 mV rising, `build/ds/tps3840.pdf`) sits on `UVLO_VDD` = `SENSE_K` through 10 k / 1 u; its output `PWR_SW_A`
+  high (= its own VDD) turns the battery switch on. **270 k from `PWR_SW_A` to `UVLO_VDD`**: while on, both ends are at
+  the same voltage and the resistor carries nothing, so the hub runs down to 4.0 V on `SENSE_K` = **about 4.25 V at the
+  pack** (BAT54C 0.24 V at the 0.15 mA of the fixed divider; spread 4.15-4.35 V over the threshold tolerance and 0-50 C).
+  While off, the output is low and 10 k / 270 k divide `UVLO_VDD` down (x 0.964), so the 4.2 V rising threshold needs
+  4.36 V on `SENSE_K` = **about 4.6 V at the pack** (4.45-4.75 V). The feedback is positive (low output pulls its own
+  supply further down), so there is no linear region. A single resistor cannot move the cut-off: 4.0 V at the pack
+  would need a 3.8 V part. Simulated (`python3 tools/sim_switchover.py uvlo`, pack 0.5 Ohm): a pack put in starts the
+  hub from 4.65 V up (4.60 V stays off), a fresh 5.2 / 6.3 V pack in 20 / 12 ms; run down at 0.6 W the hub stops at
+  4.25 V on the terminal and stays off on the rested pack until a fuller one comes. **Open**: the UVLO reads the
+  loaded pack terminal, so a 0.5 Ohm pack sags through the threshold under load: at 3 W one extra on / off cycle at the
+  edge, at 6 W the battery switch cycles at about 50 Hz from a 4.9 V pack (the sag, 0.8 V, is larger than any
+  hysteresis); with 0.2 Ohm (`rpack=0.2`) 3 and 6 W run cleanly down to the cut-off. The switchover cases, now with
+  the UVLO in the model (`python3 tools/sim_switchover.py`): no overlap of the two switches and one `USB_OK` edge in
+  every case, as before; but at the unplug the UVLO now drops a pack that cannot carry the load at 4.25 V on its
+  terminal: 4.4 V pack at 6 W and more (it carries 0.6 W), 5.2 V at 10 W, 6.3 V at 16 W (off after 2-25 ms). So the
+  "4.4 V pack takes over about 5.5 W" below assumed a UVLO that never trips (the cut-off threshold was the same before
+  this change). The firmware's battery LED cap must keep the pack terminal above about 4.35 V (firmware/RULES.md).
+  hub-conn now has 159 parts (was 154: switched divider -6, fixed divider +2, RH +1, test pads +8).
+- **Test pads on hub-conn (review, 2026-11-21)**: TP1-TP8, bare 1.5 mm pads on top for `SYS`, `VBAT`, `VBUS_IN`,
+  `+5V`, `+3V3`, `CONV_EN`, `PWR_SW_A`, `GND`, outside the host-port board's shadow, reachable with the core layer lifted.
 - **5 V converter, TPS552892 (M1 task 5, 2026-11-13)**, 21-pin VQFN 3 x 5 mm, no I2C,
   circuit from its datasheet: 400 kHz (FSW 49.9 k), 4.7 uH (XAL7070-472 class: Isat
   15 A against the 13 A peak limit; the loop needs more than 3 uH at 400 kHz), FB
@@ -971,7 +1006,14 @@ tables and the boards against each other).
     each tab sits on about 0.9 cm2 of `VBAT` copper on top and the same on inner 2, joined by eight vias (estimate
     50-60 K/W: about 55 K above the case air at 2.5 A; not measured). Tj max 175 C.
   - Reverse leakage: 7 uA typ / 24 uA max at 10 V and 25 C (table), about 0.25 mA at 75 C and 1 mA at 100 C (read
-    from the graph, +/- a factor 2). It no longer matters to any circuit (no supervisor reads an empty input); a
+    from the graph, +/- a factor 2). **It does matter on USB with no pack** (review, 2026-11-21): `VBAT` then sits one
+    body diode under `SYS` (about 4.4 V) and every empty input leaks up to its `PACKn`, which the BAT54C pass on to
+    `SENSE_K`. Before, only the supervisor (microamps) loaded it, so `SENSE_K` sat near 4 V. The fixed 30 k divider now
+    holds it down (`python3 tools/sim_switchover.py leak`, five empty inputs, leakage x2 per 10 C): 0.7 V typ. / 2.0 V
+    max at 25 C, 1.8 / 3.7 V at 40 C, 3.9 / 4.2 V at 60 C. So the divider pins an empty input low only at room
+    temperature; hot, the reading on USB approaches a weak pack's (firmware: a pack reading on USB is a hint, not a
+    fact). The UVLO is not fooled: its restart needs about 4.4 V on `SENSE_K`, above the 4.3 V the leakage reaches at
+    85 C, and on USB the battery switch is held off anyway. Otherwise a
     fuller pack pushes at most that current into an emptier one.
   - Price against the ideal diodes (simulated and calculated): battery life about 6 % shorter at idle, 9-10 % at
     2.5 A; a nearly empty pack alone gives about 5.5 W in place of 8 W (see the switchover results above).
@@ -1103,6 +1145,11 @@ and XGL3530-222 out of stock at JLC. **User lookups owed**: a JLC instant quote 
   before enabling interrupts (INTA is push-pull at power-on and the two are tied);
   never assert two CS lines at once (the port buffers share MISO); disable the
   digital input on the three ADC pins; pin data in `firmware/hub-pinmap.json`.
+- **MIRROR (IOCON = 0x4C = MIRROR | HAEN | ODR):** only INTA of each expander is wired (INTB is open); on `right` U1
+  the columns 8-10 and the dial are on port B, so INTA must mirror INTB or those keys cannot raise INT.
+- **Sleep:** drive all rows low while asleep, so a key press pulls a column low and the expander's INT wakes the hub.
+- All rules in one table, with their sources: `firmware/RULES.md`; key-board pin roles and expander settings per chip:
+  `firmware/keys-pinmap.json` (written and checked by `tools/sch_keys.py`).
   Power (M1 task 5): when `USB_PRESENT` falls, cut the LEDs to the battery cap at
   once (interrupt); if it falls while the host is still there (sagging host, or the
   port's 3.5 A limit cycling every 200 ms), lower the USB cap before trying again.

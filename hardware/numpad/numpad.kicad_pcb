@@ -17578,7 +17578,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -30381,7 +30381,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -32059,7 +32059,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "10u"
 			(at 0 -1.68 180)
 			(layer "B.Fab")
 			(uuid "8b01e573-ed6a-4c63-b743-623e8f3c8840")
@@ -32121,7 +32121,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -40953,6 +40953,28 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 7.933628 -22.867341)
+		(end 8.158628 -22.867341)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-a42b-5f00-a65a-0a9b69b57720")
+	)
+	(gr_circle
+		(center 56.716371 -4.357658)
+		(end 56.941371 -4.357658)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-a189-5473-b4a9-42a36488a73e")
+	)
 	(gr_arc
 		(start -4 -22)
 		(mid -3.12132 -24.12132)
@@ -41036,6 +41058,40 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "6f5f3171-f9a9-4105-ac04-6ffefe263f90")
+	)
+	(gr_text "SPARE"
+		(at 17.39 -18.556749 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-f8cf-5d4f-8e14-d998938437f4")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "BAY"
+		(at 55.837143 -11.21825 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-5afc-5d9b-a299-352a50292fa9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "numpad rev 9.1"
+		(at 12.637498 121.290626 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-3ec3-5a23-a4e7-d7f5d596f489")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
 	)
 	(segment
 		(start 31.8791 -2.9354)

@@ -3245,5 +3245,16 @@
 		(layer "Edge.Cuts")
 		(uuid "72e5bb3c-2b7b-42b2-ad23-6ba357b9cb7a")
 	)
+	(gr_text "plate-numpad rev 9.1"
+		(at 17.387498 121.290626 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-6d0c-5f56-b16a-86c20083bf1a")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
+	)
 	(embedded_fonts no)
 )

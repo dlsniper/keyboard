@@ -2480,7 +2480,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 231.14 55.8799 0)
 			(hide yes)
 			(show_name no)

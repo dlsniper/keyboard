@@ -27,13 +27,30 @@ rib with a window for the spring holds each plate. Wires (not modelled): tabs up
 pocket's bottom corner beside the cells, then along the rear wire strip (numpad: the strip in front of the power
 board); a wire to the pack plug may pass under the board (4 mm, PB_POSTS keep its path free).
 Under the pod the rail walls end at DECK; the cover over the pod closes that part. Lids slide in grooves of the rail
-walls; a ridge under the lid's outer end drops behind the lowered end wall.
+walls (PLAY each side and in height); a ridge under the lid's outer end drops behind the lowered end wall.
+
+User decisions 2026-11-21 (options UI, review of the shells):
+- left / right: the side lid is a LIFT-OFF lid (the palm rest and the tent base stand in front of the tray, so nothing
+  may leave to the front; the front wall is closed). It lies in a rebate of the pocket walls. Front: a tongue under
+  the front wall (slot in the wall's inner face); the lid goes in tilted, tongue first, and turns down. Rear: two
+  spring arms cut out of the lid's long edges (they bend in the lid's plane, along the print's layers), each with a
+  barb that snaps under a short roofed piece of the old groove; lift the rear end at the finger notch to let go.
+  A tab on the lid's outer edge closes the thumb notch (below). The numpad keeps its sliding side lid.
+- thumb notches: a tapered notch in the outer wall beside the middle cell of the side column, down to NOTCH_Z (under
+  the cell's middle), so a thumb gets under the cell; on left / right the lid's tab fills it, on the numpad it stays
+  open under the sliding lid. right: the same in the divider behind the middle rear cell (finger in the wire strip).
+Print: lids top face down (the lift-off lid's tab then stands up).
 """
 import Part
 import FreeCAD as App
 
 V = App.Vector
 FAR = 400.0
+PLAY = 0.2                     # sliding lids in their grooves, each side and in height (was 0.1; a 223 mm ASA lid bows)
+NOTCH_Z, NOTCH_W = 5.0, (13.0, 20.0)       # thumb notch: bottom, width at the bottom and at the rail top
+TONGUE_IN = 1.0                # lift-off lid: tongue under the front wall (slot 0.2 deeper, 0.3 higher)
+ARM = (22.0, 2.2, 1.0)         # its spring arms: length, width, slit (0.6 mm in: about 0.6 N and 0.5 % strain each)
+BARB = (0.7, 0.9, 4.0)         # barb: out of the arm's face, height, length; the arm's face stands 0.25 inside the pocket wall
 
 
 def fuse(shapes):
@@ -108,6 +125,18 @@ def build(c, parts, refs, fits):
     yf = max(s_on(o0 - G, *front), s_on(o1 + G, *front)) + W  # column: front plate's back face (s)
     yr = yf + L3                                              # rear plate's back face
     cells = [Part.makeCylinder(g.AA_D / 2, AA, S(oc, yf + SLOT + g.SPRING_COL + i * AA) + V(0, 0, zc), us) for i in range(3)]
+    sm = yf + SLOT + g.SPRING_COL + 1.5 * AA                  # middle of the middle cell
+    nh = lambda z: (NOTCH_W[0] + (NOTCH_W[1] - NOTCH_W[0]) * (z - NOTCH_Z) / (TOP - NOTCH_Z)) / 2       # thumb notch: half width at z
+
+    def sprof(pts, oa, ob):
+        """Solid from a profile [(s, z)] in the side frame, between o = oa and ob."""
+        q = [S(oa, s_) + V(0, 0, z) for s_, z in pts]
+        return Part.Face(Part.makePolygon(q + q[:1])).extrude(no * (ob - oa))
+
+    def oprof(pts, sa, sb):
+        """Solid from a profile [(o, z)] in the side frame, between s = sa and sb."""
+        q = [S(o_, sa) + V(0, 0, z) for o_, z in pts]
+        return Part.Face(Part.makePolygon(q + q[:1])).extrude(us * (sb - sa))
 
     def holder(bx, s, pf, lo, hi, cc, back, notch=True):
         """Plate holder: plate front face at pf along the cells, cell on side s; lo..hi across, plate centred on cc."""
@@ -152,6 +181,8 @@ def build(c, parts, refs, fits):
                rbox(-FAR, bx1, bay_t0, T_R - W, RF, 99),                                  # power board bay with the room in front of the pack plug
                rbox(bx1, FAR, ly0, ly1, RF, 99),                                          # rear cells
                rbox(bx1, FAR, ly1 + 1.2, T_R - W, RF, 99)]                                # wires
+        am_ = r0 + SLOT + g.SPRING_COL + 1.5 * AA                                         # thumb notch in the divider, middle cell
+        cav.append(rbox(am_ - NOTCH_W[1] / 2, am_ + NOTCH_W[1] / 2, ly1 - 0.1, ly1 + 1.3, NOTCH_Z, 99))
         hold += [holder(rb_, 1, r0 + SLOT, ly0, ly1, yc, BACK, False), holder(rb_, -1, r1 - SLOT, ly0, ly1, yc, BACK, False)]
         cells += [Part.makeCylinder(g.AA_D / 2, AA, Rf(r0 + SLOT + g.SPRING_COL + i * AA, yc) + V(0, 0, zc), ua) for i in range(3)]
         tops = (low[1], FAR)
@@ -176,11 +207,21 @@ def build(c, parts, refs, fits):
     sw = bx0 + g.SW_U
     cuts = [rbox(low[0], low[1], T_TR - 6, T_R + 1, g.DECK, 99),         # (and the filled corner beside the tray's rounded one)
             rbox(sw - g.SW_SLOT[0] / 2, sw + g.SW_SLOT[0] / 2, T_R - W - 1, T_R + 1, zs, zs + g.SW_SLOT[1]),
-            sbox(o0 - G, o1 + G, -9, s_end, LZ, LZ + g.LID_EDGE + 0.1),                  # side lid: grooves
-            sbox(o0 - G, o1 + G, -9, yf, LZ, 99),                                        # its entry at the front
-            rbox(lid_a[0], lid_a[1], gy0, gy1, LZ, LZ + g.LID_EDGE + 0.1),               # rear lid: grooves
+            rbox(lid_a[0], lid_a[1], gy0, gy1, LZ, LZ + g.LID_EDGE + PLAY),              # rear lid: grooves
             end_cut,                                                                     # its entry: the end wall lowered
             rbox(tops[0], tops[1], ly0, T_R - W, LZ, 99)]                                # divider and holder tops under the lid
+    s_lid = s_end - 0.2
+    sb1 = s_lid - 2.0; sb0 = sb1 - BARB[2]                    # lift-off lid: the barbs' place along s
+    if near:
+        cuts += [sbox(o0 - G, o1 + G, -9, s_end, LZ, LZ + g.LID_EDGE + PLAY),           # side lid: grooves
+                 sbox(o0 - G, o1 + G, -9, yf, LZ, 99)]                                   # its entry at the front
+    else:
+        cuts += [sbox(o0 - G, o1 + G, yf, sb0 - 0.5, LZ, 99),                            # side lid: rebate, open upwards
+                 sbox(o0 - G, o1 + G, sb1 + 0.5, s_end, LZ, 99),
+                 sbox(o0 - G, o1 + G, sb0 - 0.6, sb1 + 0.6, LZ, LZ + BARB[1]),           # roofed piece for the barbs
+                 sbox(o0 + 1.8, o1 - 1.8, yf - TONGUE_IN - 0.2, yf + 0.01, LZ - 0.1, LZ + g.LID_EDGE + 0.3)]   # tongue slot in the front wall
+    cuts.append(sprof([(sm - nh(NOTCH_Z), NOTCH_Z), (sm + nh(NOTCH_Z), NOTCH_Z), (sm + nh(TOP), TOP), (sm + nh(TOP), 99), (sm - nh(TOP), 99),
+                       (sm - nh(TOP), TOP)], o1 - 0.01, o1 + W + 1))                     # thumb notch in the outer wall
     body = body.cut(fuse(cuts))
     # ---- tooth under the pod's rear edge (M3 session 5; the pod overhangs its screws by 32 mm): on the rear wall's inner
     # face, 45 degrees underneath, standing free inside the cover above DECK. Along a: as near the service port as the
@@ -203,12 +244,31 @@ def build(c, parts, refs, fits):
         body = body.cut(g.cyl(q, g.FOOT_D, -1, g.FOOT_DEPTH))
     body = body.removeSplitter()
     inR = g.prism(R, 0, 99)
-    s_lid = s_end - 0.2
-    lid_side = fuse([sbox(o0 - G + 0.1, o1 + G - 0.1, -9, s_lid, LZ, LZ + g.LID_EDGE),
-                     sbox(o0 + 0.15, o1 - 0.15, -9, s_lid - (G + 0.15 if near else 0), LZ, LZ + g.LID_T),
-                     sbox(o0 + 2.0, o1 - 2.0, yf + 0.15, yf + 1.15, LZ - 0.4, LZ)]).common(inR).removeSplitter()
+    if near:
+        lid_side = fuse([sbox(o0 - G + PLAY, o1 + G - PLAY, -9, s_lid, LZ, LZ + g.LID_EDGE),
+                         sbox(o0 + 0.15, o1 - 0.15, -9, s_lid - (G + 0.15), LZ, LZ + g.LID_T),
+                         sbox(o0 + 2.0, o1 - 2.0, yf + 0.15, yf + 1.15, LZ - 0.4, LZ)]).common(inR).removeSplitter()
+    else:
+        al, aw, slit = ARM
+        fi, fo, zt_ = o0 + 0.25, o1 - 0.25, LZ + g.LID_T
+        sa0 = s_lid - al - (s_lid - (sb0 + sb1) / 2)          # the arms' roots: ARM[0] in front of the barbs' middle
+        lid_side = fuse([sbox(o0 - G + PLAY, o1 + G - PLAY, yf + 0.3, s_lid, LZ, zt_),
+                         sbox(o0 + 2.0, o1 - 2.0, yf - TONGUE_IN, yf + 0.31, LZ, LZ + g.LID_EDGE)])
+        lid_side = lid_side.cut(fuse([sbox(o0 - G - 1, fi, sa0, s_lid + 1, LZ - 1, zt_ + 1), sbox(fo, o1 + G + 1, sa0, s_lid + 1, LZ - 1, zt_ + 1),
+                                      sbox(fi + aw, fi + aw + slit, sa0, s_lid + 1, LZ - 1, zt_ + 1),
+                                      sbox(fo - aw - slit, fo - aw, sa0, s_lid + 1, LZ - 1, zt_ + 1),
+                                      g.cyl(S(oc, s_lid + 0.5), 7.0, LZ - 1, zt_ + 1)]))          # finger notch at the rear end
+        bo, bh_ = BARB[0], BARB[1]
+        tz = NOTCH_Z + 0.3
+        lid_side = fuse([lid_side,
+                         oprof([(fi + 0.01, LZ), (fi - bo, LZ + bh_ / 2), (fi + 0.01, LZ + bh_)], sb0, sb1),
+                         oprof([(fo - 0.01, LZ), (fo + bo, LZ + bh_ / 2), (fo - 0.01, LZ + bh_)], sb0, sb1),
+                         sprof([(sm - nh(tz) + 0.3, tz), (sm + nh(tz) - 0.3, tz), (sm + nh(zt_) - 0.3, zt_), (sm - nh(zt_) + 0.3, zt_)],
+                               o1 + 0.2, o1 + W)]).common(inR).removeSplitter()                   # barbs; the tab in the thumb notch
+        turned = lid_side.copy(); turned.rotate(S(oc, sm), us, 180)
+        g.FLAT["lid-side"] = turned                           # top face on the bed, the tab up
     la0, la1 = (lid_a[0], lid_a[1] - 0.2) if bay_hi else (lid_a[0] + 0.2, lid_a[1])
-    lid_rear = fuse([rbox(la0, la1, gy0 + 0.1, gy1 - 0.1, LZ, LZ + g.LID_EDGE),
+    lid_rear = fuse([rbox(la0, la1, gy0 + PLAY, gy1 - PLAY, LZ, LZ + g.LID_EDGE),
                      rbox(la0, la1, ly0 + 0.15, T_R - W - 0.15, LZ, LZ + g.LID_T),
                      rbox(ridge_a, ridge_a + 1.0, yc - 5.0, yc + 5.0, LZ - 0.4, LZ)]).common(inR).removeSplitter()
 
@@ -267,6 +327,10 @@ def build(c, parts, refs, fits):
                      "fit-power": body.common(box(bxa - 9, RX1 + 1, Y1 - 3, RY1 + 1, -1, 40)),
                      "fit-lid-side": lid_side.common(box(px0 - 4.5, RX1 + 1, Y0 - 1, Y0 + 34, -1, 40)),
                      "fit-lid-rear": lid_rear.common(box(X0 - 1, X0 + 28, Y1 - 3, RY1 + 1, -1, 40))})
+    else:                                                     # the side column with its walls: print with lid-side (tongue, barbs, tab)
+        fits["fit-rail-lift"] = body.common(sbox(-1.5, FAR, -FAR, s_end + 3.0, -1, 40)).removeSplitter()
+        if not bay_hi:                                        # right: the rear leg's top over the lid's whole length: print with lid-rear
+            fits["fit-rail-rear-full"] = body.common(rbox(lid_a[0] - 4.0, FAR, gy0 - 3.0, FAR, LZ - 5.0, 40)).removeSplitter()
     P, F = parts, refs
     names = [("tray", "power"), ("tray", "cells"), ("cover", "power"), ("cover", "cells"), ("cover", "lid-rear"), ("cover", "lid-side"),
              ("lid-side", "tray"), ("lid-rear", "tray"), ("lid-side", "cells"), ("lid-rear", "cells"), ("lid-side", "power"),
@@ -291,7 +355,16 @@ def build(c, parts, refs, fits):
            f"lead plug on the pod: {plug:.1f} mm from the connector's mouth to the cover's inside",
            f"lids: side {max(lid_side.BoundBox.XLength, lid_side.BoundBox.YLength):.1f} x {min(lid_side.BoundBox.XLength, lid_side.BoundBox.YLength):.1f} mm, "
            f"rear {max(lid_rear.BoundBox.XLength, lid_rear.BoundBox.YLength):.1f} x {min(lid_rear.BoundBox.XLength, lid_rear.BoundBox.YLength):.1f} mm "
-           f"(bounding boxes), {g.LID_T} mm, top {TOP - LZ - g.LID_T:.1f} mm under the rail top; cell top to lid {LZ - RF - g.AA_D:.1f} mm",
+           f"(bounding boxes), {g.LID_T} mm, top {TOP - LZ - g.LID_T:.1f} mm under the rail top; cell top to lid {LZ - RF - g.AA_D:.1f} mm; "
+           f"sliding lids {PLAY} mm play each side and in height, {G - PLAY:.1f} mm in the grooves",
+           ("side lid: slides out to the front (numpad)" if near else
+            f"side lid: lift-off, in a rebate ({G - PLAY:.1f} mm on each wall); tongue {TONGUE_IN:.1f} mm under the front wall "
+            f"({W - TONGUE_IN - 0.2:.1f} mm of wall left outside the slot); two spring arms {ARM[0]:.0f} x {ARM[1]} mm with barbs "
+            f"{BARB[0] - 0.25:.2f} mm under a {sb1 - sb0 + 1.2:.1f} mm roofed piece of each wall ({TOP - LZ - BARB[1]:.1f} mm roof), "
+            f"{BARB[0] - 0.25 + 0.15:.1f} mm of bend to pass; finger notch 7 mm at the rear end; in tilted, tongue first; print top face down"),
+           f"thumb notch: outer wall beside the middle side cell, {NOTCH_W[0]:.0f}-{NOTCH_W[1]:.0f} mm wide down to z {NOTCH_Z:.0f} "
+           f"(cell axis {RF + g.AA_D / 2:.2f})" + ("; open under the sliding lid" if near else "; closed by the lid's tab (0.3 mm play)")
+           + ("" if bay_hi else "; the same in the divider behind the middle rear cell"),
            f"cover: {cov.BoundBox.XLength:.1f} x {cov.BoundBox.YLength:.1f} mm (bounding box), top {g.Z_COVER:.2f}; USB-C opening {bw:.1f} x {bh:.1f} mm for the plug's boot (mouth {T_R - pt - uo:.2f} mm inside the rear face, {zc - bh / 2 - TOP:+.2f} mm from the rail top to its lower edge), "
            f"switch slot {g.SW_SLOT[0]} x {g.SW_SLOT[1]} mm at z {zs:.1f}; pod overhangs its screws by {g.POD_T1 - 20.0:.1f} mm",
            f"pod rear support: tooth on the rear wall at a = {ta - tw / 2:.1f} .. {ta + tw / 2:.1f}, {g.POD_T1 - (tf - td):.2f} mm under the pod's rear edge, "

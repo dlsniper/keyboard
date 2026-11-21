@@ -322,9 +322,9 @@ def main():
         report.append(f"battery board (94 mm) between the shelves: opening {east + west:.1f} mm; goes in {max(0.0, 47 - east) + 0.3:.1f} mm off centre"
                       + (", under the west shelf first" if west < 47 else "") + f"; holder to the west shelf when shifted: {(-g.HOLDER[0] / 2 + g.HOLDER_XY[0]) - (47 - east + 0.3) + west:.2f} mm" * (west < 47))
         if screws == "standoff":
-            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + 3:.0f} into M2 x {g.STANDOFF[1]:.0f} + {g.STANDOFF[2]:.0f} standoffs (stud {g.STANDOFF[2] - g.T_PCB:.1f} mm in the insert); battery boards M2 x 5")
+            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + 3:.0f} into M2 x {g.STANDOFF[1]:.0f} + {g.STANDOFF[2]:.0f} standoffs (stud {g.STANDOFF[2] - g.T_PCB:.1f} mm in the insert); battery boards M2 x 6")
         else:
-            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + g.STANDOFF[1] + g.T_PCB + 4:.0f} (M2 x 25) through core board, boss, sleeve and hub-conn; battery boards M2 x 5")
+            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + g.STANDOFF[1] + g.T_PCB + 4:.0f} (M2 x 25) through core board, boss, sleeve and hub-conn; battery boards M2 x 6")
         report.append(f"host receptacle top {LV['conn'] + g.T_PCB + g.UP_STANDOFF + g.T_PCB + g.USB4085[2] - (LV['core'] - g.SPLIT):+.2f} mm against the core seam; "
                       f"stack tails end {g.ESQ_TAIL - g.T_PCB - g.SKIRT:.2f} mm under the connector section's seam (base floor is {g.BASE_H - g.BASE_FLOOR:.1f} mm under it)")
         for k, s in list(prints.items()) + list(tp.items()):

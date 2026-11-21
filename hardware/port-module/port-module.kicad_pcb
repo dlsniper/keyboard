@@ -3963,6 +3963,17 @@
 		(layer "Edge.Cuts")
 		(uuid "fcecddb7-035c-4090-8dfb-051843071826")
 	)
+	(gr_text "port-module rev 9.1"
+		(at 112.29825 87.020237 90)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-1184-55b9-9d66-c708ac5b594c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
 	(segment
 		(start 92.969 95.644)
 		(end 92.4398 95.644)

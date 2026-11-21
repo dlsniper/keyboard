@@ -725,7 +725,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1249,6 +1249,17 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "3789efc1-688f-4cbe-b301-4d5f72ba3c8a")
+	)
+	(gr_text "hub-radio\nrev 9.1"
+		(at 53.455952 60.396778 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-0f2f-5d16-9cd5-0ac7efe973b0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
 	)
 	(segment
 		(start 58.92 57.73)

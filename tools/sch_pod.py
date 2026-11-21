@@ -25,7 +25,7 @@ import uuid
 from pathlib import Path
 
 import schlib
-from sch_keys import BAY, FP_HDR2, FP_SOCK2, Checker, Sheet, Strip, normalise_uuids, paper_for, read_netlist, report
+from sch_keys import dielectric, BAY, FP_HDR2, FP_SOCK2, Checker, Sheet, Strip, normalise_uuids, paper_for, read_netlist, report
 
 HW = schlib.ROOT / "hardware"
 PINMAP = schlib.ROOT / "firmware" / "pod-pinmap.json"
@@ -104,9 +104,9 @@ class S(Sheet):
         self.nr += 1
         self.part(f"R{self.nr}", "Device:R", value, FP_R, pos, {"1": n1, "2": n2}, {"Tolerance": tol})
 
-    def c(self, value, n1, n2, pos, fp=FP_C, v="16V", diel="X7R"):
+    def c(self, value, n1, n2, pos, fp=FP_C, v="16V", diel=None):
         self.nc += 1
-        self.part(f"C{self.nc}", "Device:C", value, fp, pos, {"1": n1, "2": n2}, {"Voltage": v, "Dielectric": diel})
+        self.part(f"C{self.nc}", "Device:C", value, fp, pos, {"1": n1, "2": n2}, {"Voltage": v, "Dielectric": diel or dielectric(value)})
 
 
 def build_pod():

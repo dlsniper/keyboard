@@ -696,6 +696,7 @@ def main():
     if "--no-pours" not in sys.argv:
         stitch(b)
         gnd_pours(b)
+    silk_keys.labels(b, name)                       # name, pin-1 marks (tools/silk_labels.py): obstacles of the tidy
     moved, stuck = silk_keys.tidy(b, lines)
     print(f"{name}: silkscreen, {len(moved)} references moved" + (f"; NO ROOM for {' '.join(stuck)}" if stuck else ""))
     fill = [CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o", str(ROOT / "build" / "kicad-check" / f"{name}-fill.rpt"), str(pcb)]

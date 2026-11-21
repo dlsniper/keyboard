@@ -9599,7 +9599,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "10u"
 			(at 127.635 347.98 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9653,7 +9653,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 129.54 355.5999 0)
 			(hide yes)
 			(show_name no)
@@ -19088,7 +19088,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 149.86 355.5999 0)
 			(hide yes)
 			(show_name no)
@@ -23358,7 +23358,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 170.18 355.5999 0)
 			(hide yes)
 			(show_name no)

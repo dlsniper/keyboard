@@ -194,6 +194,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -344,6 +345,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -355,6 +357,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -419,8 +422,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "/ENC_A_SW")
+			(solder_mask_margin 0.05)
 			(uuid "fdf07969-4ef9-40fa-9298-460efd918c43")
 		)
 		(pad "2" smd roundrect
@@ -428,8 +431,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "GND")
+			(solder_mask_margin 0.05)
 			(uuid "2541b486-0406-4ed2-b595-ca898d1aec42")
 		)
 		(pad "3" smd roundrect
@@ -437,8 +440,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "/ENC_B_SW")
+			(solder_mask_margin 0.05)
 			(uuid "ecacb9e9-c47d-42d0-b554-04e9b652ace6")
 		)
 		(pad "4" smd roundrect
@@ -446,8 +449,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "/SW_D")
+			(solder_mask_margin 0.05)
 			(uuid "46f5a341-1e49-4ca7-b325-53aae3e4430c")
 		)
 		(pad "5" smd roundrect
@@ -455,8 +458,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "unconnected-(U901-NC-Pad5)")
+			(solder_mask_margin 0.05)
 			(uuid "d1ab3bc5-d2b9-4a42-ab98-c5cd54e1817c")
 		)
 		(pad "6" smd roundrect
@@ -464,8 +467,8 @@
 			(size 1.1 0.6)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.0833)
-			(solder_mask_margin 0.05)
 			(net "/SW_COL")
+			(solder_mask_margin 0.05)
 			(uuid "e41f314b-d360-46e0-80f1-2ad647701f8b")
 		)
 		(embedded_fonts no)
@@ -648,6 +651,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -948,6 +952,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -959,6 +964,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1222,6 +1228,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1233,6 +1240,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1451,6 +1459,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1614,6 +1623,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1625,6 +1635,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1788,6 +1799,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2236,6 +2248,18 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "9917a11e-37fb-4621-b715-8d45cfad55cc")
+	)
+	(gr_text "dial rev 9.1"
+		(at 111.376784 130.252625 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-a456-57ef-9393-b4d1662686ac")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
 	)
 	(segment
 		(start 112.5 120.2)

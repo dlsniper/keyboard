@@ -96,7 +96,7 @@
 		(descr "Sunlord MWSA0402S moulded inductor, 4.4 x 4.2 x 1.8 mm, terminals on the 4.4 mm ends: lands 1.5 x 2.5 mm, 2.2 mm between them (MWSA-S series sheet, revised 2023-01-11, p. 2: I 1.5, J 2.2, H 2.5)")
 		(tags "inductor Sunlord MWSA0402S")
 		(property "Reference" "L2"
-			(at 8.37325 -8.030952 360)
+			(at 8.37325 -8.030952 0)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "270162e4-6a1a-4237-9f9a-96358f27ddc4")
@@ -2303,7 +2303,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2804,7 +2804,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -3933,7 +3933,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -4362,7 +4362,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5738,7 +5738,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6492,7 +6492,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7930,7 +7930,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8194,6 +8194,102 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "03ce74dd-1061-419b-8c6a-b6273f7f261f")
+	)
+	(gr_text "TP1 VPACK"
+		(at 111.104761 116.8 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-e01d-5bdb-9725-6f9aabe906a9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "TP4 GND"
+		(at 111.638095 118.97325 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-754a-5ed5-a74f-7bc535bb889b")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "TP3 +5V_LED"
+		(at 114.45 112.77675 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-f4c8-54c4-ac15-a75b548607ee")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "pod-power rev 9.1"
+		(at 120.789286 106.70175 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-f63a-5320-9acf-b97b01f1d896")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "JP1 (top side): bridge = 4xAA, open = 6xAA"
+		(at 127 108.67325 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-77d9-5b7a-a5ac-f6ecfbc31326")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "TP2 +3V3"
+		(at 107.576749 111.461904 90)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-7ed4-5fe4-b035-226d784bc3d7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "+"
+		(at 106.833929 103.5 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-a235-5b60-8a0a-ed3734e4650f")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "-"
+		(at 111.66607 106 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-d149-5632-afa0-f87d0b7730fb")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
 	)
 	(segment
 		(start 123.775 113)

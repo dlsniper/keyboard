@@ -26,7 +26,7 @@ import sys
 import uuid
 
 import schlib
-from sch_keys import normalise_uuids, paper_for, read_netlist
+from sch_keys import dielectric, normalise_uuids, paper_for, read_netlist
 
 HW = schlib.ROOT / "hardware"
 
@@ -49,7 +49,10 @@ FP_XH2 = "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical"
 FP_XH3 = "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
 
 PORTS = ("A", "B", "C")
-PACKS = (1, 2, 3, 4, 5)  # hub input 1 = the module next to the hub, 5 = the lowest module
+PACKS = (1, 2, 3, 4, 5)
+UVLO_RH = "270k"         # UVLO hysteresis resistor, PWR_SW_A -> UVLO_VDD (tools/sim_switchover.py uvlo)
+# hub-conn test pads (review, 2026-11-21): reachable from above with the core layer lifted off
+TEST_NETS = ("SYS", "VBAT", "VBUS_IN", "+5V", "+3V3", "CONV_EN", "PWR_SW_A", "GND")  # hub input 1 = the module next to the hub, 5 = the lowest module
 
 # ---- frozen stack connector, core layer <-> connector layer (2x25, 2.54 mm) -----------------------
 STACK = {
@@ -57,12 +60,12 @@ STACK = {
     11: "SCK", 12: "GND", 13: "MOSI", 14: "MISO", 15: "CS_A", 16: "CS_B", 17: "CS_C", 18: "GND",
     19: "INT_A", 20: "INT_B", 21: "INT_C", 22: "PORT_FLT", 23: "LED_A", 24: "LED_B", 25: "LED_C", 26: "GND",
     27: "EN_A", 28: "EN_B", 29: "EN_C", 30: "USB_PRESENT", 31: "DET_A", 32: "DET_B", 33: "DET_C", 34: "GND",
-    35: "CC1_SENSE", 36: "CC2_SENSE", 37: "VBAT_SENSE", 38: "GND", 39: "BAT_DIV_EN", 40: "RUN",
+    35: "CC1_SENSE", 36: "CC2_SENSE", 37: "VBAT_SENSE", 38: "GND", 39: "GP22", 40: "RUN",
     41: "PWR_SW_A", 42: "PWR_SW_B", 43: "SDA", 44: "SCL", 45: "SP1", 46: "SP2", 47: "SP3", 48: "SP4",
     49: "GND", 50: "GND",
 }
 # stack nets the connector layer does not use (reserved for later boards)
-STACK_RESERVED = {"RUN", "SDA", "SCL", "SP1", "SP2", "SP3", "SP4"}
+STACK_RESERVED = {"RUN", "SDA", "SCL", "SP1", "SP2", "SP3", "SP4", "GP22"}   # GP22: spare since the pack divider is fixed
 
 # ---- hub pin map: Pico 2 W GPIO -> net ---------------------------------------------------------------
 PICO_GPIO = {
@@ -71,7 +74,7 @@ PICO_GPIO = {
     7: "EN_B", 8: "DET_B", 9: "INT_B", 10: "CS_B", 11: "LED_B",
     12: "EN_C", 13: "DET_C", 14: "INT_C", 15: "CS_C",
     16: "MISO", 17: "LED_C", 18: "SCK", 19: "MOSI",
-    20: "PORT_FLT", 21: "USB_PRESENT", 22: "BAT_DIV_EN",
+    20: "PORT_FLT", 21: "USB_PRESENT", 22: "GP22",
     26: "CC1_SENSE", 27: "CC2_SENSE", 28: "VBAT_SENSE",
 }
 # Pico header pin -> GPIO (Pico 2 W pin-out; symbol keyboard:Pico2W)
@@ -131,7 +134,7 @@ class Board:
         return ref
 
     def c(self, value, n1, n2="GND", fp=FP_C, v="16V"):
-        return self.part("C", "Device:C", value, fp, (8, 18), {1: n1, 2: n2}, {"Voltage": v, "Dielectric": "X7R"})
+        return self.part("C", "Device:C", value, fp, (8, 18), {1: n1, 2: n2}, {"Voltage": v, "Dielectric": dielectric(value)})
 
     def bulk(self, net):
         return self.part("C", "Device:C_Polarized", "220u", "Capacitor_SMD:CP_Elec_8x10", (10, 18), {1: net, 2: "GND"},
@@ -318,15 +321,17 @@ def build_conn():
     b.r("10k", "SENSE_K", "UVLO_VDD")
     b.c("1u", "UVLO_VDD")
     b.supervisor("TPS3840PL40", "UVLO_VDD", "PWR_SW_A")
-    # pack voltage to the ADC: 200k / 100k switched on the high side
-    b.part("Q", "keyboard:CSD25483F4", "CSD25483F4", "keyboard:TI_PicoStar-3_1.0x0.6mm_YJC0003A", (26, 12), {1: "DIV_G", 2: "SENSE_K", 3: "DIV_TOP"},
-           {"MPN": "TI CSD25483F4"})
-    b.r("470k", "SENSE_K", "DIV_G")
-    b.r("200k", "DIV_TOP", "VBAT_SENSE")
-    b.r("100k", "VBAT_SENSE", "GND")
+    # hysteresis (review, 2026-11-21): while the output is low (off) RH and the 10k divide UVLO_VDD down, so the pack must
+    # rise to about 4.6 V before the supervisor's 4.2 V rising threshold is met; while it is high (on) RH carries no
+    # current and the hub runs down to about 4.25 V at the pack (4.0 V + the BAT54C at 0.15 mA). tools/sim_switchover.py uvlo
+    b.r(UVLO_RH, "PWR_SW_A", "UVLO_VDD")
+    # pack voltage to the ADC: a fixed 20k / 10k (review, 2026-11-21; was 200k / 100k switched by a CSD25483F4 from
+    # BAT_DIV_EN): on USB with no pack the empty inputs float up on the Schottkys' reverse leakage (VBAT sits one body
+    # diode under SYS), and 30k holds SENSE_K down at room temperature (0.7 V at 25 C typ., 1.8 V at 40 C; worst case
+    # near VBAT: tools/sim_switchover.py leak). Costs 0.16 mA from the packs, also while the hub is off.
+    b.r("20k", "SENSE_K", "VBAT_SENSE")
+    b.r("10k", "VBAT_SENSE", "GND")
     b.c("100n", "VBAT_SENSE")
-    b.r("100k", "BAT_DIV_EN", "GND")
-    b.dual_nfet("BAT_DIV_EN", "DIV_G", "GND", "GND", "GND", "GND")
     b.row(2)
     b.group = "switch"
     # battery switch VBAT -> SYS: on with the power switch AND UVLO OK AND no USB
@@ -400,6 +405,10 @@ def build_conn():
         b.c("22u", "+5V", fp=FP_C1210)
     b.c("100n", "+5V")
     b.bulk("+5V")  # the TPS25810 asks for 120 uF or more on its input
+    b.row(2)
+    b.group = "test"
+    for net in TEST_NETS:
+        b.part("TP", "Connector:TestPoint", net, FP_TP, (16, 16), {1: net}, {"MPN": "no part: bare 1.5 mm test pad"})
     for net in ("GND", "SYS", "+3V3", "VBAT"):
         b.flag(net)
     w, h = b.finish(
@@ -411,14 +420,16 @@ def build_conn():
         "Pack inputs 1 (next to the hub) to 5 (lowest module): SMF4L9.0CA, then a PMEG045T050EPD Schottky onto VBAT (cost session A, 2026-11-15): plain diode-OR,\n"
         "the fullest pack carries the load and the packs drain together. 0.29 V at 0.1 A, 0.41 V at 2.5 A (about 1 W: copper under the cathode tab), 0.47 V at 5 A.\n"
         "A pack put in reversed is blocked by its diode (13 V against 45 V). No priority stage, no supervisors, no bleeders (tools/sim_switchover.py input=pmeg045t050).\n"
-        "UVLO, battery switch, USB switch, delay, pack divider: rev 8.1 values (TPS3840PL40, 10k / 1u, 1M, 4.7M, 2.2M / 22n, 200k / 100k), except:\n"
+        "UVLO, battery switch, USB switch, delay: rev 8.1 values (TPS3840PL40, 10k / 1u, 1M, 4.7M, 2.2M / 22n), except:\n"
+        f"UVLO hysteresis {UVLO_RH} from PWR_SW_A to UVLO_VDD: off below about 4.25 V at the pack, on again only above about 4.6 V.\n"
+        "Pack divider fixed 20k / 10k (1/3) from SENSE_K: holds empty inputs down on USB (Schottky leakage); GP22 / stack pin 39 spare.\n"
         "USB detect TPS3840PL36 (a host sagging to 4.0 V at 3 A stays 'present'), 1k on the USB switch gate (break before make), 220u on SYS (tools/sim_switchover.py).\n"
         "TPS552892 makes +5V from SYS on USB and on battery (3.5 A on USB or several packs; one pack gives about 8-10 W): MODE low = PFM at light load,\n"
         "400 kHz (49.9k), FB 100k / 31.6k, EN/UVLO 100k / 54.9k (on above 3.5 V, off below 2.95 V),\n"
         "ISP = ISN = VOUT (no output current limit; the ports have their own), EXTVCC and CDC open (internal VCC, no cable compensation), DITH/SYNC to GND.\n"
         "Layout (M2): AGND (pin 17) and PGND (pin 9) join only at the VCC capacitor; boot capacitors at the pins; FB and COMP away from L1 / L2.\n"
         "TPS3700 on +5V: over about 5.7 V (133k / 10k) it holds CONV_EN low, so a broken FB divider cannot take +5V to the converter's 23.5 V limit.\n"
-        "Unfitted fuse + Schottky from AUX_5V to VBUS_IN: reserved for a later Qi module. Footprints still open (M2): TPS552892, CSD25483F4, inductor.")
+        "Unfitted fuse + Schottky from AUX_5V to VBUS_IN: reserved for a later Qi module. TP1-TP8: bare test pads (SYS, VBAT, VBUS_IN, +5V, +3V3, CONV_EN, PWR_SW_A, GND).")
     return b, w, h
 
 
@@ -543,10 +554,10 @@ SIGNALS = {
     "MOSI": ("out", "spi0", "SPI0 TX"),
     "PORT_FLT": ("in", "low", "a port is in current limit or too hot (wired-OR); 10k pull-up"),
     "USB_PRESENT": ("in", "high", "host VBUS present (above about 3.8 V); 10k / 15k divider, no pull needed"),
-    "BAT_DIV_EN": ("out", "high", "switches the pack divider on; 100k pull-down"),
+    "GP22": ("spare", "-", "spare: reaches stack pin 39 only, no-connect on the connector layer (was BAT_DIV_EN until the pack divider became fixed)"),
     "CC1_SENSE": ("adc", "analog", "host CC1 through 100k / 10n; Rp level gives the current cap"),
     "CC2_SENSE": ("adc", "analog", "host CC2 through 100k / 10n"),
-    "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3 while BAT_DIV_EN is high; 100n, wait 50 ms"),
+    "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3, fixed 20k / 10k + 100n; on USB with no pack it is not 0: empty inputs float up on Schottky leakage (about 0.23 V at 25 C, 0.6 V at 40 C typ., near a real pack's reading when hot: tools/sim_switchover.py leak)"),
     "SDA": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"), "SCL": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"),
 }
 

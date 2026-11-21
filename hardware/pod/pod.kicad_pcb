@@ -6774,7 +6774,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7052,7 +7052,7 @@
 				)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -7535,6 +7535,17 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 97.849689 81.8693)
+		(end 98.074689 81.8693)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-852e-53ea-9185-3d14f280a0db")
+	)
 	(gr_line
 		(start 85 48.819999)
 		(end 85 97.5)
@@ -7618,6 +7629,17 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "e841909a-86bc-4962-bcdd-1c68184ce8d1")
+	)
+	(gr_text "pod rev 9.1"
+		(at 112.722374 89.219644 90)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-62de-5fee-b731-826c2c50585d")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
 	)
 	(segment
 		(start 93.4 57.7019)
@@ -10908,14 +10930,6 @@
 		(uuid "1d6a7014-0135-4b6c-9619-ff749f2f38f3")
 	)
 	(segment
-		(start 103.9688 88.5829)
-		(end 103.9117 88.64)
-		(width 0.2)
-		(layer "F.Cu")
-		(net "/RESET")
-		(uuid "2fc04779-d131-44f2-ad57-e03a2ae79e14")
-	)
-	(segment
 		(start 93.125 85.6)
 		(end 91.925 85.6)
 		(width 0.2)
@@ -10978,14 +10992,6 @@
 		(layer "F.Cu")
 		(net "/RESET")
 		(uuid "e0933ec9-2bcd-4402-bbc7-a9249fb00bd0")
-	)
-	(segment
-		(start 102.45 88.64)
-		(end 103.9117 88.64)
-		(width 0.2)
-		(layer "F.Cu")
-		(net "/RESET")
-		(uuid "fe53d965-b6c3-48ac-9cfb-7ba6e46e0dfe")
 	)
 	(segment
 		(start 91.925 84.9879)

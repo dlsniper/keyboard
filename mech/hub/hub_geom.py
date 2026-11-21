@@ -108,6 +108,7 @@ def levels(n_batt=1):
 # --- core section shell, lid and the radio (M3 session 5, mech/hub/build_core.py) -------------------------------------
 SPLIT = 9.5                     # [rev8] core / connector seam below the core board's bottom face (screwed seam)
 LID_SEAM = GAP                  # core / lid seam above the core board's TOP face
+GRIP = 0.6                      # 45 degree chamfer on the outside of both walls at every seam: a fingernail groove (user, 2026-11-21)
 LIP_T, LIP_H, LIP_CLR = 1.2, 2.0, 0.2       # [rev8] lip inside the upper wall; here it stands on a 1.4 mm band of the wall
 KEY_X, KEY_W, KEY_D, KEY_CLR = -15.0, 5.0, 1.0, 0.2     # [rev8] key on the front lip
 MAGNET = (20.0, 10.0, 2.0)      # [rev8] the user's NdFeB blocks: along the wall, depth, thickness

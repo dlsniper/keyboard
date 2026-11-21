@@ -8165,7 +8165,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 347.98 233.6799 0)
 			(hide yes)
 			(show_name no)
@@ -9274,7 +9274,7 @@
 				(justify left)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 287.02 233.6799 0)
 			(hide yes)
 			(show_name no)

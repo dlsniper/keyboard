@@ -883,6 +883,28 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 113.676371 73.637341)
+		(end 113.901371 73.637341)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-e9e9-5640-9c97-9449aa68e827")
+	)
+	(gr_circle
+		(center 113.676371 82.637341)
+		(end 113.901371 82.637341)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-4143-5e86-86a2-822f49ec535a")
+	)
 	(gr_line
 		(start 109 66.5)
 		(end 109 84.5)
@@ -922,6 +944,17 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "76157216-0555-4bc9-97b1-e9b176c6c51f")
+	)
+	(gr_text "chain-cap rev 9.1"
+		(at 117.622619 75.20175 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-f018-50c5-bca4-da74a99f79bc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
 	)
 	(segment
 		(start 114.38 77.46)

@@ -4528,5 +4528,16 @@
 		(layer "Edge.Cuts")
 		(uuid "f1db5d07-18dd-4b1c-94cb-07e14ba48f66")
 	)
+	(gr_text "plate-left rev 9.1"
+		(at 119.887883 131.799154 0)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-ea8f-5f70-b538-c77b4a90cff4")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
+	)
 	(embedded_fonts no)
 )

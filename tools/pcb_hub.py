@@ -441,6 +441,9 @@ def hub_conn(force):
     bd.put(bd.vals("misc", "100n", "+5V")[0], 142.8, 65.3, 270, pad="1")  # (PCB review) its 100 n beside pins 12-14
     for name in ("switch", "misc", "sense"):
         bd.pack_k(bd.group(name), rear, gap=0.85, gap_ic=1.6)            # room between the small parts for the autorouter
+    # test pads (review, 2026-11-21): bare 1.5 mm pads on top, in the open part of the board, clear of the host-port
+    # board above the rear-left corner, so a probe reaches them with the core layer lifted off
+    bd.pack_k(bd.group("test"), rear, gap=1.2)
     print(f"hub-conn: chain target pads turned {turn} deg, on the underside")
     return bd
 

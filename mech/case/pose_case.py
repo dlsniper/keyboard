@@ -4,7 +4,7 @@ it, tent bases (short, and long for use with the palm rest). Called by build_cas
 Frame: the tray's (Z = 0 its underside). Everything hangs under or in front of the tray.
 - palm: PALM_D deep in front of the tray, pillow top (highest PALM_H above the tray's underside at PALM_PEAK of the
   depth), sides straight to the front, a TONGUE thick tongue under the tray's front screwed into the two tilt-bar
-  inserts (M2 x 8, the same two screws). Underside TONGUE below the tray's. Two inserts from below near its front.
+  inserts (M2 x 6: an M2 x 8 would bottom out in the 4.6 mm insert hole and press on the key board). Underside TONGUE below the tray's. Two inserts from below near its front.
 - tiltp4 / tiltp7: bar under the palm rest's front edge, screwed into those two inserts; the tray stays on its rear feet.
 - tent5 / tent7: wedge under the tray, turned about the outer bottom edge. Four M2 x 6 from below into the tray's
   inserts through access bores. Its underside carries the tray's feet pattern and two inserts at BAR_ALT beside the
@@ -13,7 +13,7 @@ Frame: the tray's (Z = 0 its underside). Everything hangs under or in front of t
   Open frame (WIN_EDGE wide rim), not a solid wedge.
 - tent5-long / tent7-long: the same under tray and palm rest, stepped by TONGUE; front screws M2 x 10 through base and
   tongue. Underside: the tray's rear feet, the palm rest's front feet and its two inserts (the tiltp bars fit).
-Print: bases desk face down (STL is laid flat), palm rest standing on its outer end (STL is turned), bars top face down.
+Print: bases desk face down (STL is laid flat), palm rest flat on its underside (user, 2026-11-21: a hand's load across\nthe layers, not along the bonds; was on its outer end), bars top face down. Three front feet under the palm rest.
 """
 import json
 import math
@@ -88,17 +88,16 @@ def build(E, parts, refs):
     pf = [A + fwd * PALM_FOOT + e * PALM_FOOT, Bp + fwd * PALM_FOOT - e * PALM_FOOT,
           A + fwd * (D - PALM_FOOT) + e * PALM_FOOT, Bp + fwd * (D - PALM_FOOT) - e * PALM_FOOT]
     pi = [A + fwd * (D - PALM_FOOT) + e * PALM_INS, Bp + fwd * (D - PALM_FOOT) - e * PALM_INS]
+    pf.append((pf[2] + pf[3]) * 0.5)              # third front foot, mid-span (user, 2026-11-21)
     for q in pf:
         palm = palm.cut(cyl(q, FOOT_D, -TONGUE - 1, -TONGUE + FOOT_DEPTH))
     for p in pi:
         palm = palm.cut(cyl(p, INSERT_D, -TONGUE - 1, -TONGUE + FOOT_INSERT))
     palm = palm.removeSplitter()
     new["palm"] = palm
-    flat = palm.copy(); flat.rotate(V(0, 0, 0), V(0, 1, 0), 90 if F0.x < cen.x else -90)       # outer end down
-    E["FLAT"]["palm"] = flat
     bb = palm_f.BoundBox
     rep.append(f"palm rest: {bb.XLength:.1f} wide, {D:.0f} deep, top {H - PALM_REAR:.0f} at the tray, {H:.0f} at {sp:.0f} mm, {PALM_FRONT:.0f} at the "
-               f"front (above the tray's underside; its own underside {TONGUE:.0f} lower), edges {edges}; tongue {TONGUE:.0f} mm, M2 x 8 into "
+               f"front (above the tray's underside; its own underside {TONGUE:.0f} lower), edges {edges}; tongue {TONGUE:.0f} mm, M2 x 6 (tip {6 - TONGUE + HEAD_LOW:.1f} of {FOOT_INSERT:.1f} mm) into "
                f"the tilt-bar inserts; flat on the desk the tray's front stands {TONGUE:.0f} mm higher ({math.degrees(math.atan(TONGUE / (t_rear - t1))):.1f} deg)")
 
     # ---- tilt bars under the palm rest's front edge (the tray on its rear feet)

@@ -323,7 +323,7 @@ def build(name):
     cover = cover.cut(win).removeSplitter()
 
     # ---- dial (right; user, 2026-11-14): the dial board (hardware/dial, 20 x 34 mm) lies on the plate, long end to the
-    # rear; two M2 screws (front M2 x 5, rear M2 x 10 through the hood) into nuts held by a printed frame between key
+    # rear; two M2 screws (front M2 x 6, rear M2 x 10 through the hood) into nuts held by a printed frame between key
     # board and plate; a hood over its rear end, its plug and the wires. Dial frame: x east, y rear, from the encoder.
     dparts, dref = {}, None
     if dial:
@@ -370,6 +370,14 @@ def build(name):
     fit_plate = pplate.common(Part.makeBox(64, 46, 60, V(fk.x - 32, fk.y - 23, -1)))
     turned = fit_plate.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
     FLAT["fit-plate"] = turned
+    # full-length strip through the two plate holes that lie farthest apart (the report's scale-check distance): shows
+    # curl and shrink of a long ASA print before the whole plate is printed (review 2026-11-21)
+    ha, hb = max(((p, q) for p in plate_holes for q in plate_holes), key=lambda pq: (pq[0] - pq[1]).Length)
+    su = hb - ha; su.normalize(); sv = V(-su.y, su.x, 0)
+    strip_f = poly([ha - su * 6 - sv * 8, hb + su * 6 - sv * 8, hb + su * 6 + sv * 8, ha - su * 6 + sv * 8])
+    fit_strip = pplate.common(prism(strip_f, -1, 60))
+    turned = fit_strip.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
+    FLAT["fit-plate-strip"] = turned
 
     # ---- small printed parts
     tube = lambda p, dia, z0, z1: cyl(p, dia, z0, z1).cut(cyl(p, SCREW_D, z0 - 1, z1 + 1))
@@ -390,7 +398,7 @@ def build(name):
     refs = {"board": board, "plate": plate, "port": port, "caps": caps}
     if dref:
         refs["dial"] = dref
-    fits = {"fit-bay": fit_bay, "fit-front": fit_front, "fit-plate": fit_plate}
+    fits = {"fit-bay": fit_bay, "fit-front": fit_front, "fit-plate": fit_plate, "fit-plate-strip": fit_strip}
     extra = []
     if VARIANT == "pod":
         import importlib.util
@@ -408,7 +416,7 @@ def build(name):
     rep.append(f"{len(holes)} bosses with inserts from the top ({len(plate_holes)} through the plate, 2 in the bay), {len(under)} with inserts from below "
                f"(2 at the front for the tilt bar{', 2 at the rear for the tent base' if rear_boss else ''}), {len(posts)} support posts, 4 feet")
     if dref:
-        rep.append(f"dial: board on the plate {Z_PTOP:.2f}-{zt:.2f}, shaft top {zt + 15.0:.1f} (15 mm shaft), hood top {zh:.1f}; screws M2 x 5 (front) and "
+        rep.append(f"dial: board on the plate {Z_PTOP:.2f}-{zt:.2f}, shaft top {zt + 15.0:.1f} (15 mm shaft), hood top {zh:.1f}; screws M2 x 6 (front) and "
                    f"M2 x 10 (rear, through the hood) into nuts in the frame ({zf0:.2f}-{zf1:.2f}); wire notch 7.0 x 1.4 mm in the rear wall")
     rep.append(f"screws: plate M2 x {PLATE_T + (Z_PLATE - Z_BTOP) + PCB_T + 4:.1f} for a full insert (M2 x 10); "
                f"bay M2 x {(Z_COVER - HEAD_H - Z_PORT_TOP) + PORT_T + PORT_GAP + PCB_T + 4:.1f} for a full insert (M2 x 22)")

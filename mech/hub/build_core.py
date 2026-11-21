@@ -83,7 +83,14 @@ def fuse(shapes):
 
 
 def tube(z0, z1):
-    return box(-XO, XO, g.FRONT_Y, g.REAR_Y, z0, z1).cut(box(-XI, XI, YF, YR, z0 - 1, z1 + 1))
+    """Shell wall from z0 to z1; its outside is chamfered by g.GRIP at both ends, so every seam shows a V groove to
+    pull a section off by (and the base and the lid's roof lose their sharp edge)."""
+    def ring(i, z):
+        p = [V(-XO + i, g.FRONT_Y + i, z), V(XO - i, g.FRONT_Y + i, z), V(XO - i, g.REAR_Y - i, z), V(-XO + i, g.REAR_Y - i, z)]
+        return Part.makePolygon(p + p[:1])
+    k = g.GRIP
+    outer = Part.makeLoft([ring(k, z0), ring(0, z0 + k), ring(0, z1 - k), ring(k, z1)], True, True)
+    return outer.cut(box(-XI, XI, YF, YR, z0 - 1, z1 + 1))
 
 
 def rect(i, z):

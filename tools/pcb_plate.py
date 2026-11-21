@@ -28,6 +28,7 @@ import sys
 import pcbnew
 
 import pcb_keys as K
+import silk_labels
 from pcb_keys import rot, vec, mm
 
 THICKNESS = 1.6          # user, 2026-11-14 (options UI); the spec's 1.5 mm is not a stock thickness
@@ -309,6 +310,7 @@ def write(name, outline, shapes, holes, at, variant):
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         b.Add(fp)
         fp.SetPosition(vec(x, y))
+    silk_labels.add(b, proj)                            # board name and revision (tools/silk_labels.py)
     pcbnew.SaveBoard(str(d / f"{proj}.kicad_pcb"), b)
     pro = d / f"{proj}.kicad_pro"
     data = json.loads(pro.read_text()) if pro.exists() else {"meta": {"filename": pro.name, "version": 3}}

@@ -57400,7 +57400,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "1u"
+		(property "Value" "10u"
 			(at -0.000001 -1.68 175.614)
 			(layer "B.Fab")
 			(uuid "7f7d5614-ba2d-4e35-91e5-3c6a28dab7b9")
@@ -57462,7 +57462,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 175.614)
 			(layer "B.SilkS")
 			(hide yes)
@@ -58134,7 +58134,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 175.614)
 			(layer "B.SilkS")
 			(hide yes)
@@ -62851,7 +62851,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Dielectric" "X7R"
+		(property "Dielectric" "X5R/X7R"
 			(at 0 0 175.614)
 			(layer "B.SilkS")
 			(hide yes)
@@ -64685,6 +64685,28 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 38.942935 -11.130097)
+		(end 39.167935 -11.130097)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-48fb-538c-a72f-8d540a4e1439")
+	)
+	(gr_circle
+		(center 110.26142 0.461478)
+		(end 110.48642 0.461478)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-4bff-54c3-b819-d17d8ac0410d")
+	)
 	(gr_arc
 		(start -3.999615 -24.700001)
 		(mid -3.038206 -26.900943)
@@ -64768,6 +64790,40 @@
 		)
 		(layer "Edge.Cuts")
 		(uuid "e4faa2d0-0be9-4103-91ac-09926fe4350b")
+	)
+	(gr_text "SPARE"
+		(at 44.126023 -12.852867 -4.386)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-e797-550a-aff9-9741540aebc7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "BAY"
+		(at 118.67701 -5.417723 -4.386)
+		(layer "F.SilkS")
+		(uuid "51a6e1b0-7718-5444-b7e0-af42eeb53385")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "left rev 9.1"
+		(at 116.137883 131.799154 0)
+		(layer "B.SilkS")
+		(uuid "51a6e1b0-e337-58ab-ad45-a69c0a0082ad")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+			(justify mirror)
+		)
 	)
 	(segment
 		(start 75.83795 45.624615)
