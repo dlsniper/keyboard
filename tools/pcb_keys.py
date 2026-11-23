@@ -467,8 +467,10 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
         s_first = sb - half - 2.0
     bd.place(r220, *at(s_first, 4.0), A, back=True)
     # provisional M2 holes in the strip: outer end, beside the bay, and one between them where there is room
+    # numpad (user, 2026-11-23): its outer-end hole is 2.0 mm further back (4.0 mm from the rear edge), out of the +5V_LED
+    # lane's way (the lane at t 16.9 lay 1.60 mm from its centre; a rear lane is blocked by the spare header's pins)
     for sh in (7.0, sb - 19.5) + (() if narrow else ((7.0 + sb - 19.5) / 2,)):
-        bd.mech(HOLE_FP, "H", *at(sh, 19.0))
+        bd.mech(HOLE_FP, "H", *at(sh, 21.0 if bd.name == "numpad" and sh == 7.0 else 19.0))
     return sb
 
 

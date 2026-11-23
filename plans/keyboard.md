@@ -1221,7 +1221,15 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   H7, the riser of the rail's 10 uF (2.81 mm) in their seats. **No hole moves: the lane runs 0.7 mm further back over
   its whole length** (strip t 23.2, copper 1.3 mm from the rear board edge; not chosen: bumps at the two holes, holes
   0.6 mm forward) **and the riser steps 0.85 mm away from H7** (not chosen: H7 1.0 mm west, signed exception). Both
-  in `tools/route_keys.py`'s fixed pattern. Open: right (H5, H6, H8, H9), numpad (H3, H5, H6).
+  in `tools/route_keys.py`'s fixed pattern.
+- **Right and numpad done (2026-11-23; user, options UI): no board is open.** Their seats held tracks and vias only.
+  **Right**: the +5V_LED lane passed the strip hole H8 (1.60 mm) and the bay screws H5 / H6 (2.60 mm; they sit at
+  t 20.0 and are frozen with the bay): **the leg from the bus to the 100 uF runs at t 14.0 straight into the
+  capacitor's pad** (`FEED_BULK`; the leg to the switch stays at 16.9; not chosen: a rear lane at t 24.1, 0.4 mm from
+  the board edge; 23.2 as on left is 2.70 mm from the bay screws). **Numpad: H5 is 2.0 mm further back** (t 21.0,
+  4.0 mm from the rear edge; plate hole, boss and spacer with it; not chosen: R2 1 mm forward and a lane at t 14.7,
+  the spare header moved east for a rear lane, which its pin row blocks as placed). All other items in the seats were
+  autorouter tracks, gone with the new routing.
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
   1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
   change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No

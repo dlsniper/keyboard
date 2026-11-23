@@ -1,10 +1,37 @@
 # Next
 
-State 2026-11-23 (after the screw-seat session for left: left is clean; screw seats open on right and numpad only; antenna check clean everywhere), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the screw-seat session for right and numpad: **every board passes `screw-seats` and `antenna`, `tools/all.sh --fab` is all ok**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Screw-seat session, right and numpad (2026-11-23): last two boards, all checks pass
+- **Measured first** (strip frame: s from the outer edge, t rearwards from the cap line; limit 3.53 mm): all seven
+  seats held tracks and vias only, no pad or courtyard within 3.8 mm. right H9: only autorouter tracks (/DIAL_A 2.32,
+  /COL7 via 2.95); J_DIAL is 79 mm and the nearest pull-up 41 mm away, no pad was the cause. right H6 / H8: /INT
+  (autorouter, from the bay header) and the +5V_LED lane; H5: the lane only. **H5 / H6 on right are the bay screws at
+  t 20.0 (5.0 mm from the rear edge), H8 / H9 the strip holes at t 19.0**: a rear lane at 23.2 as on left would still
+  be 2.70 mm from the bay screws; it needs t 24.1 (copper 0.4 mm from the edge). numpad H3 (/SPARE 2.39) and H6
+  (/COL3 2.35): autorouter only. numpad H5: lane 1.60, the bulk capacitor's riser 3.11, /LED_EN (autorouter). A rear
+  lane on numpad is blocked: its way down to the switch crosses J2's pin row (t 21.5, 0.84 mm between pads) and the
+  riser would pass the seat at 2.44; a front lane leaves 0.2 mm beside R2.
+- **User (options UI; picture `build/review/right-numpad-screw-seats.svg`, my own SVG, not an MCP view)**. **right:
+  the bus-to-capacitor leg runs at t 14.0 straight into the 100 uF's pad** (`FEED_BULK` in `tools/route_keys.py`;
+  the capacitor-to-switch leg stays at 16.9; H8 4.49, H5 / H6 5.50; not chosen: rear lane at 24.1). **numpad: H5 is
+  2.0 mm further back** (t 21.0, 4.0 mm from the rear edge, KiCad (3.00, -21.00); `place_strip` in
+  `tools/pcb_keys.py`; lane 3.60, J2's courtyard 3.74; not chosen: R2 1 mm forward with a lane at 14.7, J2 east with
+  a rear lane). Plate hole, boss and spacer follow from the board.
+- Both boards clean on try 1 (`PASSES=20`). right had one `via_dangling`: the finishing pass drew /SP_U2_GPB6's
+  B.Cu track from J2 pin 15 twice (18.63 mm to the real via, and 15.49 mm on top of it ending in an unused via at
+  (134.53, -8.51)); **user (options UI): delete both**, done by a pcbnew one-liner. **ERC 0, DRC 0 errors, 0
+  warnings, parity 0, 0 open on both; `screw_clear.py`: 0 inside (right nearest 3.76 at H9, numpad 3.60 at H5)**;
+  `antenna_clear.py` 0 too near; `pcb_plate.py`, `case_dump.py`, shells right, right-pod, numpad, numpad-pod: **0
+  clashes** (44 / 67 / 19 / 39 pairs; numpad's cells unchanged). `tools/all.sh --fab`: **all checks passed**,
+  `build/fab/` written.
+- **Not done**: hub-conn's +5V trunk stub (`ports[-1] + 9.2` in `rail_5v`, at its next routing only; its three old
+  warnings stand: `track_dangling`, `silk_edge_clearance`, `hole_to_hole`).
+- `hardware/hub-conn/hub-conn.kicad_pro`: still modified by KiCad's GUI, still uncommitted (the user's to keep or drop).
 
 ## Screw-seat session, left (2026-11-23): H5 / H7, no hole moved
 - **Measured first**: in both 7.0 mm circles only back-side +5V_LED copper from `route_keys.py`'s fixed pattern: the

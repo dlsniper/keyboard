@@ -65,6 +65,9 @@ FEED_T = REAR - 2.5                  # +5V feed from the rail switch: along the 
 FEED_NEAR = 16.9                     # ... or just behind the bulk capacitor where the switch is at the bus end (`right`, `numpad`)
 FEED_LANE = {"left": REAR - 1.8}      # left: 0.7 mm further back than FEED_T (user, 2026-11-23): the 1.0 mm lane clears the 7.0 mm
                                      # screw seats of the strip holes at t 19.0 (copper 1.3 mm from the rear board edge)
+FEED_BULK = {"right"}                # right (user, 2026-11-23): the leg from the bus to the bulk capacitor runs at the capacitor's own t
+                                     # (14.0), straight into its pad: at 16.9 it lay in the seats of H8 and of the two bay screws
+                                     # (a rear lane would need t 24.1 for the bay screws at t 20: 0.4 mm from the edge, not chosen)
 SEAT_R = 3.53 + 0.13                 # screw seat: the SCREW rule area's corner radius (tools/pcb_keys.py) + margin
 COL_LANES = (-9.1, -9.7, -10.3, -10.9, -11.5, -12.1, -8.5, -7.9, -7.3)   # long sideways column runs, y in the lower key's frame
 COL_MID = (-8.0, 8.0)                # column passing through a key of another column: x in that key's frame
@@ -77,7 +80,8 @@ F, B = pcbnew.F_Cu, pcbnew.B_Cu
 
 
 class Router:
-    def __init__(self, board, keys, inner_sign, origin, phi, lines, feed_t=FEED_T):
+    def __init__(self, board, keys, inner_sign, origin, phi, lines, feed_t=FEED_T, feed_bulk=False):
+        self.feed_bulk = feed_bulk
         self.b, self.inner, self.origin, self.phi, self.lines = board, inner_sign, origin, phi, lines
         self.feed_t, self._obs, self._dip, self.why = feed_t, None, {}, None
         self.keys = [k for k in keys if k["kind"] == "switch"]
@@ -410,13 +414,13 @@ class Router:
         sx = lambda q: self.inner * rot(pcbnew.ToMM(q.x) - self.origin[0], pcbnew.ToMM(q.y) - self.origin[1], -self.phi)[0]
         sgn = lambda v: 1 if v >= 0 else -1
         nr, dr = self.lines["rear"]
-        top = meet(bus, (nr, dr - REAR + ft))
-        self.track(net, [top, max(ends, key=lambda e: e[1])], W_BUS)
         sw = next(f for f in self.b.GetFootprints() if "TPS22918" in f.GetValue())
         outs = sorted((st(p) for p in sw.Pads() if p.GetNetname() == net.GetNetname()), key=lambda q: q[1])
         bulk = max((p for f in self.b.GetFootprints() if f.GetReference()[0] == "C" and not f.GetReference().startswith("CL")
                     for p in f.Pads() if p.GetNetname() == net.GetNetname()), key=lambda p: p.GetBoundingBox().GetHeight())
         sc, tc = st(bulk)
+        top = meet(bus, (nr, dr - REAR + (tc if self.feed_bulk else ft)))
+        self.track(net, [top, max(ends, key=lambda e: e[1])], W_BUS)
         s6, t6 = outs[0]
         sd = s6 + 2.4 * sgn(s6 - sx(sw.GetPosition()))          # the output pin's column, clear of the package
         small = []                                              # the rail's small capacitor(s): up to the lane, 1.4 mm beside the pad column
@@ -429,7 +433,9 @@ class Router:
         s0 = self.inner * rot(top[0] - self.origin[0], top[1] - self.origin[1], -self.phi)[0]
         stops = {sc, sd}
         stops |= {sr for _, _, sr in small if not min(stops | {s0}) <= sr <= max(stops | {s0})}
-        self.track(net, [top] + [at(v, ft) for v in sorted(stops, key=lambda v: abs(v - s0))], W_BUS)
+        if self.feed_bulk:                                      # bus -> bulk capacitor's pad; the lane starts at the capacitor's riser
+            self.track(net, [top, at(sc, tc)], W_BUS)
+        self.track(net, ([] if self.feed_bulk else [top]) + [at(v, ft) for v in sorted(stops, key=lambda v: abs(v - s0))], W_BUS)
         self.track(net, [at(sd, ft), at(sd, t6), at(s6, t6)], W_BUS)
         self.track(net, [at(s6, t6), at(*outs[-1])], 0.5)
         self.track(net, [at(sc, ft), at(sc, tc)], W_BUS)
@@ -682,7 +688,7 @@ def main():
     if len(b.GetTracks()):
         sys.exit(f"{pcb.name} already has tracks; re-run tools/pcb_keys.py {name} --force first")
     keys, inner_sign, (lines, _, origin, phi, _) = frame(name)
-    r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR))
+    r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR), name in FEED_BULK)
     r.field()
     print(f"{name}: key field, {r.count} locked segments and vias")
     led_windows(b)
