@@ -37,8 +37,12 @@ def hit(a, b, gap=0.0):
     return a[0] < b[2] + gap and b[0] < a[2] + gap and a[1] < b[3] + gap and b[1] < a[3] + gap
 
 
-def tidy(b, lines):
-    """Returns (moved, stuck): references moved, and those for which no free spot was found."""
+def tidy(b, lines, cuts=False):
+    """Returns (moved, stuck): references moved, and those for which no free spot was found. cuts: the board's
+    outline is not its box (hub-conn's post notches): a text must also lie inside the real outline, EDGE_GAP from it."""
+    outline = pcbnew.SHAPE_POLY_SET()
+    if cuts and not b.GetBoardPolygonOutlines(outline, False):
+        sys.exit("silk: the board outline does not close")
     silk_of = {False: pcbnew.F_SilkS, True: pcbnew.B_SilkS}
     cu_of = {False: pcbnew.F_Cu, True: pcbnew.B_Cu}
     fixed = {pcbnew.F_SilkS: [], pcbnew.B_SilkS: []}     # pads and holes, per silk layer
@@ -71,6 +75,15 @@ def tidy(b, lines):
         layer = fp.Reference().GetLayer()
         if not all(inside(lines, p, EDGE_GAP if strict else 0.0) for p in ((bb[0], bb[1]), (bb[2], bb[1]), (bb[2], bb[3]), (bb[0], bb[3]))):
             return False
+        if cuts:
+            e = EDGE_GAP if strict else 0.0
+            n = 1 + int(max(bb[2] - bb[0], bb[3] - bb[1]) / 0.25)        # points along the box's rim: a notch's round end can enter a side
+            rim = [(bb[0] + (bb[2] - bb[0]) * i / n, y) for i in range(n + 1) for y in (bb[1], bb[3])] \
+                + [(x, bb[1] + (bb[3] - bb[1]) * i / n) for i in range(n + 1) for x in (bb[0], bb[2])]
+            for x, y in rim:
+                q = pcbnew.VECTOR2I(mm(x), mm(y))
+                if not outline.Contains(q) or any(outline.COutline(i).Distance(q, True) < mm(e) for i in range(outline.OutlineCount())):
+                    return False
         if any(hit(bb, o, gap if strict else 0.0) for o, gap in fixed[layer]):
             return False
         g = SILK_GAP if strict else 0.0
@@ -141,7 +154,7 @@ def main():
     else:                                                # hub and port boards: rectangles, the outline's box will do
         e = b.GetBoardEdgesBoundingBox()
         lines = {"w": ((-1, 0), -T(e.GetLeft())), "e": ((1, 0), T(e.GetRight())), "n": ((0, -1), -T(e.GetTop())), "s": ((0, 1), T(e.GetBottom()))}
-    moved, stuck = tidy(b, lines)
+    moved, stuck = tidy(b, lines, cuts=not keys)
     if not keys:                                         # dense boards: a reference with no free spot is hidden (the fab
         for fp in b.GetFootprints():                     # layer and the assembly files still name the part)
             if fp.GetReference() in stuck:

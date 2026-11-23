@@ -1,10 +1,39 @@
 # Next
 
-State 2026-11-23 (after the screw-seat session for right and numpad: **every board passes `screw-seats` and `antenna`, `tools/all.sh --fab` is all ok**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the hub-conn session: **every board passes `screw-seats` and `antenna`, `tools/all.sh --fab` is all ok, hub-conn has 0 warnings**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## hub-conn session (2026-11-23): routed again, 0 warnings; next: footprints against drawings
+- **Measured first** (old board): `track_dangling` = the script's +5V trunk on In2, 3.4 mm past port C's feed (x 137.2 to
+  140.6), nothing at its end. `silk_edge_clearance` = C36's reference, 1.5 of its 3.15 mm inside the west-rear post notch:
+  the script (`silk_keys.py` took a hub board's outline for its box; the notches are from the hub session).
+  `hole_to_hole` = two autorouter vias (/REFR_C, /CHG_HI) 0.469 mm, the push pass in `tidy()` tried straight apart only.
+- **User (options UI)**: silk placer learns the outline; better push pass (not chosen: hide C36, leave; route until none,
+  accept below 0.5). Done: `rail_5v` ends the trunk at the last feed (`max(feeds)` = `ports[-1] + 9.2`, 81.5 mm);
+  `silk_keys.tidy(cuts=)`: on hub / port / pod boards a text lies inside the real outline, `EDGE_GAP` from it;
+  `tidy()` in `route_hub.py` pushes at 0, +-30, +-60, +-90 degrees (up to 0.45 mm), first unlocked vias, then locked
+  0.6 / 0.3 script vias.
+- **Routed: clean on try 1** (0 errors, 0 parity, 0 open; 6 vias pushed), 2 `hole_to_hole` left, each with a locked script
+  via (the second round above was written after this run and has not run yet): GND (69.765, 93.425) / +5V of the
+  finishing router (69.96, 94.2) 0.4992 mm; /PWR_SW_B (autorouter, boxed in) / GND (97.30, 69.73) 0.468 mm. **User
+  (options UI): nudge both** (tested on a copy first; not chosen: leave, route again): +5V via 0.04 mm to (69.998,
+  94.214), GND via 0.06 mm to (97.273, 69.676), zones refilled, by a pcbnew one-off (not in the scripts: the next
+  routing differs anyway). Moving the /PWR_SW_B via instead shorted its In2 track to GND (copy only).
+- **Result: ERC 0, DRC 0 errors, 0 warnings, parity 0, 0 open**; `esd_stub.py` longest 0.2 mm (limit 2.0);
+  `sch_hub.py --verify` 0 failed; `sim_switchover / priority / crowbar` run (schematic unchanged, figures as before);
+  `run_core.py` 0 clashes, `build_tower.py` 28 solids 0 clashes; `tools/all.sh --fab`: **all checks passed**
+  (`screw-seats`, `antenna` ok), `build/fab/` written. Hidden references on hub-conn: C34 C38 Q4 R8 U16 (and H1-H6).
+- **Not asked, to look at**: C36's reference now stands at (65.97, 81.16), 11 mm from its part (58.9, 89.8): the placer's
+  last step; it may read as another part's name (hide it?). The finishing router's own via spacing lets 0.7992 mm
+  through (0.8 needed): left, the push pass now covers it. pod-power shows 7 `silk_edge_clearance`, 4 `silk_overlap`,
+  2 `silk_over_copper` in `tools/all.sh` (board not touched this session; the open list said 1).
+- **Order for "Open: before ordering PCBs" (user, options UI)**: A footprints against the makers' drawings (next
+  session), then B TPS552892 FB / COMP simulation, C remaining warnings and tidy-ups, D fab questions (sourcing, at
+  build time), E measurements on real parts (user).
+- `hardware/hub-conn/hub-conn.kicad_pro`: still modified by KiCad's GUI (key order only), still uncommitted.
 
 ## Screw-seat session, right and numpad (2026-11-23): last two boards, all checks pass
 - **Measured first** (strip frame: s from the outer edge, t rearwards from the cap line; limit 3.53 mm): all seven
@@ -489,7 +518,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Riser DW-08-15-T-D-358: enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- hub-conn: 3 `hole_to_hole` warnings, port-module 1, pod-power 1, usb-port 2 `silk_edge_clearance`; hidden references on
+- hub-conn: 0 warnings (2026-11-23); port-module 1 `hole_to_hole`, pod-power 13 silk warnings (7 edge, 4 overlap, 2 over copper), usb-port 2 `silk_edge_clearance`; hidden references on
   hub-conn, port-module, usb-port, pod (10 on pod-power); SK6812MINI-E footprint right only on B.Cu; PEC11R lug span 13.2 vs
   13.4 mm; SMF4L9.0CA datasheet not downloaded; sheets never opened in KiCad (hub-conn A0).
 - pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.

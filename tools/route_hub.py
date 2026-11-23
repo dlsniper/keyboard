@@ -347,7 +347,7 @@ def rail_5v(c):
     iy = ph.CONV[1]
     ty = ph.TRUNK_Y
     ports = sorted(MM(f.GetPosition().x) for r, f in c.fps.items() if "MODULE PORT" in f.GetValue())
-    c.track("+5V", [(55.7, iy - 1.6), (55.7, ty), (ports[-1] + 12.6, ty)], 3.0, I2)
+    feeds = []                                      # where each port's feed leaves the trunk: the trunk ends at the last one
     can = next(r for r, f in c.fps.items() if f.GetValue() == "220u" and "/+5V" in [p.GetNetname() for p in f.Pads()])
     cx, cy = c.pad(can, "1")
     c.track("+5V", [(63.0, ty), (63.0, cy - 2.2)], 2.4, I2)
@@ -366,8 +366,10 @@ def rail_5v(c):
         if notch:                                   # port C: the feed passes west of the east-front post's notch, then back under the switch
             turn = notch[0] + ph.g.BOSS_D / 2 + ph.g.NOTCH_CLR + 2.2
             c.track("+5V", [(px + 9.2, ty), (px + 9.2, turn), (px + 12.2, turn + 3.0), (px + 12.2, uy + 0.6)], 3.0, I2)
+            feeds.append(px + 9.2)
         else:
             c.track("+5V", [(px + 12.2, ty), (px + 12.2, uy + 0.6)], 3.0, I2)
+            feeds.append(px + 12.2)
         for x, y in ((bx, uy - 0.55), (bx, uy + 0.55), (px + 12.2, uy)):       # EN and FLT, the pins above and below, leave east past them
             c.via("+5V", x, y)
         c.track("+5V", [(bx, uy - 0.55), (bx, uy + 0.55)], 0.8)
@@ -397,6 +399,7 @@ def rail_5v(c):
         if not (abs(c.pad(tvs, "5")[0] - (px + 6.8)) < 0.01 and 136.9 < c.pad(tvs, "5")[1] < 137.7):
             sys.exit(f"port {p}: the VBUS TVS is not at the VBUS vias")
         receptacle(c, j, p)
+    c.track("+5V", [(55.7, iy - 1.6), (55.7, ty), (max(feeds), ty)], 3.0, I2)      # no stub past the last feed (ports[-1] + 9.2)
 
 
 def receptacle(c, j, p):
@@ -1602,14 +1605,27 @@ def tidy(b):
             lack = mm(0.5) + (v.GetDrill() + w.GetDrill()) / 2 - d
             if lack <= 0 or d == 0 or lack > mm(0.2):
                 continue
-            for mv, st in ((v, w), (w, v)):                 # the first of the two that is free to move and stays clear
-                if mv.IsLocked():
+            need = mm(0.52) + (v.GetDrill() + w.GetDrill()) / 2
+            # straight apart first, then more and more sideways; the first of the two that is free to move and stays
+            # clear. Second round (2026-11-23): a locked 0.6 / 0.3 via of the script may move too (two such pairs on hub-conn)
+            for turn, fixed_too in [(t, k) for k in (False, True) for t in (0, 30, -30, 60, -60, 90, -90)]:
+                for mv, st in ((v, w), (w, v)):
+                    if mv.IsLocked() and not (fixed_too and mv.GetWidth(F) <= mm(0.6)):
+                        continue
+                    o, f = mv.GetPosition(), st.GetPosition()
+                    ux, uy = (o.x - f.x) / d, (o.y - f.y) / d
+                    ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+                    dx, dy = ux * ca - uy * sa, ux * sa + uy * ca
+                    along = (o.x - f.x) * dx + (o.y - f.y) * dy            # step s along (dx, dy) with |o + s d - f| = need
+                    step = -along + math.sqrt(max(0.0, along * along - d * d + need * need))
+                    n = pcbnew.VECTOR2I(int(o.x + dx * step), int(o.y + dy * step))
+                    if step <= mm(0.45) and _via_clear(b, mv, n) and not any(
+                            x is not mv and x is not st and math.hypot(x.GetPosition().x - n.x, x.GetPosition().y - n.y)
+                            < mm(0.5) + (x.GetDrill() + mv.GetDrill()) / 2 for x in vias):
+                        break
+                else:
                     continue
-                o, f = mv.GetPosition(), st.GetPosition()
-                k = (lack + mm(0.02)) / d
-                n = pcbnew.VECTOR2I(int(o.x + (o.x - f.x) * k), int(o.y + (o.y - f.y) * k))
-                if _via_clear(b, mv, n):
-                    break
+                break
             else:
                 print(f"  tidy: via pair at {MM(a.x):.2f}, {MM(a.y):.2f} left as it is (no room to push)")
                 continue
