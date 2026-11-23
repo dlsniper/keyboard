@@ -370,4 +370,9 @@ def build(c, parts, refs, fits):
            f"switch slot {g.SW_SLOT[0]} x {g.SW_SLOT[1]} mm at z {zs:.1f}; pod overhangs its screws by {g.POD_T1 - 20.0:.1f} mm",
            f"pod rear support: tooth on the rear wall at a = {ta - tw / 2:.1f} .. {ta + tw / 2:.1f}, {g.POD_T1 - (tf - td):.2f} mm under the pod's rear edge, "
            f"top {zt:.2f} (pod underside {g.Z_PORT:.2f}); at a = {ta:.1f}"]
+    # for tools/antenna_clear.py (2026-11-23): where the power board lies under the pod's antenna in this shell, and the cells
+    ant = (mx - g.POD_ANT[0], mx + g.POD_ANT[0], pt - g.POD_ANT[1], pt - g.POD_ANT[2])
+    ant_s = rbox(ant[0], ant[1], ant[2], ant[3], g.Z_PORT_TOP, g.Z_PORT_TOP + 0.05)
+    rep.append(f"antenna frame: ant {ant[0]:.2f} {ant[1]:.2f} {ant[2]:.2f} {ant[3]:.2f} pod_top {g.Z_PORT_TOP:.2f} bx0 {bx0:.3f} by1 {by1:.3f} "
+               f"board_top {zb:.2f} cells " + " ".join(f"{ant_s.distToShape(c_)[0]:.1f}" for c_ in cells))
     return pairs, rep

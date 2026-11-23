@@ -3,8 +3,9 @@
 within KEEP mm (3D, across the boards of one shell) of an antenna, unless it is a listed, signed-off exception.
 
 Covered: the hub (Pico 2 W on hub-core against hub-core, hub-conn and usb-port, which share one board frame; heights
-from mech/hub/hub_geom.py) and the pod's own board (2D). NOT covered yet: pod-power under the pod (its place under
-the antenna differs per shell, mech/case/pod_case.py) and the cells.
+from mech/hub/hub_geom.py), the pod's own board (2D), and in each of the three pod shells pod-power under the pod and
+the AA cells (steel): where the power board and the cells lie comes from the line "antenna frame:" that
+mech/case/pod_case.py writes to build/case/<module>-pod/report.txt (build the pod shells first).
 
 Run with KiCad's Python:
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 tools/antenna_clear.py [-v]
@@ -29,6 +30,13 @@ SCREW_HEAD = 2.0                                            # M2 socket head abo
 EXCEPTIONS = {
     ("pod", "pod", "Y1"): "32.768 kHz crystal at the module's pins 17/18 (pod session, 2026-11-23)",
 }
+# pod-power under the pod's antenna (user, options UI, 2026-11-23): no place on the one 48 x 22 mm board is 20 mm away
+# in all three shells (the antenna stands over a different third of it in each; height alone is 11-12 mm); converters,
+# inductors and the board's two steel screws stay, range is measured at bring-up (fallback MDBT50Q-U).
+POD_SHELLS = ("numpad", "left", "right")
+for _s in POD_SHELLS:
+    for _r in ("U1", "U2", "L1", "L2", "H1", "H2"):
+        EXCEPTIONS[(f"{_s}-pod", "pod-power", _r)] = "signed 2026-11-23: measured at bring-up, fallback MDBT50Q-U"
 
 
 def load(name):
@@ -101,6 +109,37 @@ def scan(shell, ant, ant_z, boards, verbose):
     return bad
 
 
+def pod_shells(pod, pant, verbose):
+    """pod-power and the cells under the pod's antenna in each pod shell. Bay frame: a = KiCad x - 100 on the pod,
+    t = 100 - y; the power board's u = x - 100 runs along +a from bx0, its v = y - 100 towards the front from by1."""
+    bad = 0
+    power = load("pod-power")
+    ant = (pant[0] - 100, 100 - pant[3], pant[2] - 100, 100 - pant[1])          # a0, t0, a1, t1
+    for m in POD_SHELLS:
+        shell, rep = f"{m}-pod", ROOT / "build" / "case" / f"{m}-pod" / "report.txt"
+        line = next((l for l in rep.read_text().splitlines() if l.startswith("antenna frame:")), None) if rep.exists() else None
+        if not line:
+            print(f"  {shell}: no 'antenna frame:' line in {rep.relative_to(ROOT)}: build the pod shell first")
+            bad += 1
+            continue
+        w = line.split()
+        a0, a1, t0, t1 = (float(x) for x in w[3:7])
+        pod_top, bx0, by1, board_top = float(w[8]), float(w[10]), float(w[12]), float(w[14])
+        if max(abs(a0 - ant[0]), abs(a1 - ant[2]), abs(t0 - ant[1]), abs(t1 - ant[3])) > 0.1:
+            print(f"  {shell}: the shell's antenna area ({a0} .. {a1}, {t0} .. {t1}) is not the pod board's ({ant[0]:.2f} .. {ant[2]:.2f}, {ant[1]:.2f} .. {ant[3]:.2f}): POD_ANT in build_case.py")
+            bad += 1
+        # the antenna in the power board's own KiCad frame: x = 100 + a - bx0, y = 100 + by1 - t
+        pa = (100 + ant[0] - bx0, 100 + by1 - ant[3], 100 + ant[2] - bx0, 100 + by1 - ant[1])
+        bad += scan(shell, pa, pod_top - board_top, (("pod-power", power, 0.0),), verbose)
+        for i, d in enumerate(float(x) for x in w[16:]):
+            why = EXCEPTIONS.get((shell, "cells", f"cell {i + 1}"))
+            if d < KEEP and not why:
+                bad += 1
+            if d < KEEP or verbose:
+                print(f"  {shell}: AA cell {i + 1} (steel can): {d:.1f} mm" + (f"   exception: {why}" if why and d < KEEP else "" if d >= KEEP else "   TOO NEAR"))
+    return bad
+
+
 def main():
     verbose = "-v" in sys.argv
     import hub_geom as g
@@ -117,8 +156,9 @@ def main():
     if areas:
         pant = (MM(min(a.GetLeft() for a in areas)), MM(min(a.GetTop() for a in areas)),
                 MM(max(a.GetRight() for a in areas)), MM(max(a.GetBottom() for a in areas)))
-        print(f"pod: module antenna area x {pant[0]:.1f} .. {pant[2]:.1f}, y {pant[1]:.1f} .. {pant[3]:.1f} (own board only; pod-power under it is not covered)")
+        print(f"pod: module antenna area x {pant[0]:.1f} .. {pant[2]:.1f}, y {pant[1]:.1f} .. {pant[3]:.1f} (own board; the shells follow)")
         bad += scan("pod", pant, 0.0, (("pod", pod, None),), verbose)
+        bad += pod_shells(pod, pant, verbose)
     else:
         print("pod: the module footprint has no antenna rule area")
         bad += 1

@@ -1,10 +1,49 @@
 # Next
 
-State 2026-11-23 (after the pod session: USB-C on the west edge; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the pod-power session: its screw seats fixed, its place under the pod's antenna measured and signed off; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## pod-power session (2026-11-23): under the pod's antenna, screw seats
+- **Measured** (antenna area on the pod's top face, a 0.8 .. 13.2, t 46.83 .. 51.83, to the parts' tops; plan / height /
+  3D, rule 20 mm; shown in FreeCAD in the three pod shells). numpad: L2 5.2 / 11.0 / 12.2, U2 6.1 / 12.0 / 13.5, U1 13.8 /
+  12.0 / 18.3, L1 16.3 / 11.0 / 19.7; left: L1 3.8 / 11.0 / 11.7, L2 5.9 / 11.0 / 12.5, U1 4.3 / 12.0 / 12.8, U2 9.9 / 12.0 /
+  15.6; right: L2 8.6 / 11.0 / 14.0, U2 6.9 / 12.0 / 13.9, U1 23.9 and L1 25.8 pass. The antenna stands over another third
+  of the board in each shell (board u 12.75 .. 25.15 numpad, 32.5 .. 44.9 left, 5.6 .. 18.0 right; height alone 11-12 mm,
+  so a part needs 16-17 mm in plan): **no place on one common 48 x 22 mm board passes in all three shells.** Also inside
+  20 mm, not in the rule's list: the board's copper 13.0 mm, the 47 uF can 7.2 (numpad, right), the lead connector 4.5
+  (left), the slide switch 9.4.
+- **User decisions (options UI)**: first "re-place towards the front edge", then "5 V pair forward, H2 2.5 mm west";
+  both withdrawn after I drew them out: the front strip is taken by the two screw seats and the notches, each
+  converter's scripted layout (`route_hub.py` `pod_power_copper`) is 8-10 mm deep, the 5 V pair gains 3.1 mm at most
+  (L2 13.8, U2 15.1) and only with C7 about 10 mm from the converter, U3 on the east tongue and the dividers scattered,
+  and the 3.3 V pair has no place but the east tongue (under the left shell's antenna): worst case 11.7 mm either way.
+  **Final: converters, inductors and capacitors stay; exceptions signed** (`EXCEPTIONS` in `tools/antenna_clear.py`:
+  U1, U2, L1, L2, H1, H2 of pod-power in `numpad-pod`, `left-pod`, `right-pod`): range is measured at bring-up, fallback
+  MDBT50Q-U. Not chosen: converters to the underside (ground planes between; two-sided assembly), full redraw of both
+  converter layouts in the front strip (about 15-16 mm at best, own session), board out from under the pod (a steel
+  cell would lie under the antenna instead).
+- **Screw seats fixed, board placed and routed again** (Freerouting, clean on try 2): the audit had listed only the
+  nearest item per hole; C8 (3.20 mm), C6 (3.35), C7 (3.08) and C8's scripted GND via (2.76) of the 5 V converter stood
+  inside H2's circle too. User: **H2 1.75 mm west**, KiCad (118.25, 120.2) (`POWER_HOLES`; `PB_HOLES` (18.25, 20.2) in
+  `mech/case/build_case.py`: the boss moves in the three trays and in `fit-power`; holes 11.45 mm apart, were 13.2);
+  not chosen: an exception for H2, leave the seats for later. **Test pads TP1-TP4 are 1.0 mm now** (`FP_TP` in
+  `sch_pod.py`, were 1.5): VPACK beside JP1 (123.8, 106.25), +5V_LED on the east tongue (135.85, 114.1), +3V3 and GND
+  between the seats (111.5 / 113.6, 119.9); D1 0.7 mm west, R1 to the FET's east side (116.75, 113.0, turned). Nothing
+  else moved. ERC 0, DRC 0 errors, parity 0, 0 open (warnings: silkscreen only, 13, were 14 + 6 others);
+  `screw_clear.py pod-power`: H1 3.74, H2 3.62 (limit 3.5); schematic checks 0 failed.
+- **`tools/antenna_clear.py` covers the pod shells now**: pod-power under the pod and the AA cells, from the line
+  `antenna frame:` that `mech/case/pod_case.py` writes to `build/case/<module>-pod/report.txt` (`POD_ANT` in
+  `build_case.py`, compared with the pod board): **build the pod shells before `tools/all.sh`**.
+- **Open, new: numpad's rear cells** (steel cans) are 17.4 and 19.8 mm from the antenna (`numpad-pod: AA cell 3 / 4`
+  TOO NEAR; left 36.2, right 36.5 pass): not signed, not changed; to put to the user (exception, or the rear cell lane
+  2.6 mm away).
+- Shells: the three pod shells rebuilt, 0 clashes (numpad 39, left 49, right 67 pairs); the FreeCAD documents that
+  were open show the old trays plus my markers (`ant_area`, `ant_keep20`, `pp_switchers`, not saved): open the files
+  again. `tools/all.sh --fab`: all boards ok, `build/fab/pod-power` written; `screw-seats` FAIL on the other boards of
+  the worklist below, `antenna` FAIL on the hub (3) and numpad's two cells.
 
 ## Screw seats and antenna distance (2026-11-23, second session of the day; rules in spec 3d)
 User decisions (options UI): 7.0 mm clear circle round every mounting hole on both outer layers (tracks, vias, pads,
@@ -15,20 +54,18 @@ left to a session of its own (KiCad was open, the pod session was routing).
 - New: `tools/screw_clear.py`, `tools/antenna_clear.py`, both in `tools/all.sh`, which therefore **reports FAIL for
   `screw-seats` and `antenna` until the boards below are done**; `Board.mech()` (`tools/pcb_keys.py`) puts a rule
   area `SCREW` round every hole at the next placement.
-- **Screw-seat worklist (22 holes, 11 boards; distance from the hole centre, limit 3.5 mm)**. Copper under the 3.8 mm
+- **Screw-seat worklist (22 holes, 11 boards at the audit; pod-power done since, section above; distance from the hole centre, limit 3.5 mm)**. Copper under the 3.8 mm
   screw head itself (under 1.9 mm + 0.25): hub-conn H3 (F /INT_C 1.61, B /LEDB_A 1.71), H4 (via /LED_B 1.64); hub-core
   H2 (F /+3V3 2.02); right H6 (F /INT 2.05), H8 (B /+5V_LED 1.60, F /INT 1.73); numpad H5 (B /+5V_LED 1.60, F /LED_EN
-  1.63 + via); pod-power H2 (GND via 1.62, B /+5V_LED 1.95); port-module H1 (F /INT_CONN 1.75).
+  1.63 + via); port-module H1 (F /INT_CONN 1.75).
   Further inside 7.0 mm: hub-conn H2 (J2 courtyard 3.13); hub-core H1 (GND track 3.47); hub-radio H1 (J1 socket
-  courtyard 2.72, back); left H5, H7 (+5V_LED bus 3.00 / 2.81); right H5, H9; numpad H3, H6; pod-power H1 (TP3 pad
-  3.06) and H2 (TP4); **dial H901 / H902 (encoder 2.21, J901 2.15, /SW_ROW 2.44) and usb-port H1 / H2 (receptacle
+  courtyard 2.72, back); left H5, H7 (+5V_LED bus 3.00 / 2.81); right H5, H9; numpad H3, H6; **dial H901 / H902 (encoder 2.21, J901 2.15, /SW_ROW 2.44) and usb-port H1 / H2 (receptacle
   shell pads 3.24, courtyard 2.73, /CC2 3.02): the holes move on both boards (decided, below)**. battery and the three plates pass.
   The +5V_LED bus and the key field's lines come from `route_keys.py`'s fixed pattern, which does not read rule
   areas: the bus needs a detour at the strip holes there.
 - **Antenna worklist**: hub-conn L1 14.6 mm from the Pico's antenna (U16 20.6 mm: passes, moves with it); hub-core
-  screws H2 11.7 mm and H1 18.6 mm (steel screw + standoff: the Pico moves east, decided, below). Not covered by the check yet: pod-power's two
-  converters under the pod's antenna (11.4 mm board to board; the plan position differs per shell,
-  `mech/case/pod_case.py`) and the cells: to add once the pod session's new pod is in.
+  screws H2 11.7 mm and H1 18.6 mm (steel screw + standoff: the Pico moves east, decided, below). pod-power under the pod's antenna and the cells: covered and decided in the
+  pod-power session (section above; numpad's two rear cells open).
 - **Three more decisions (user, options UI, 2026-11-23), none applied yet**: (1) **dial: move its two holes** about
   1.4 mm away from the encoder and J901 until the 7.0 mm circle is free (plate-right's dial holes, `DIAL_HOLES` in
   `tools/pcb_plate.py`, and the hood's pillar follow; keep the pattern off-centre so the board cannot go on
@@ -49,7 +86,7 @@ left to a session of its own (KiCad was open, the pod session was routing).
   the 7.0 mm circles; it owns `hardware/pod`, `tools/pcb_pod.py`, the pod shells.
 - **Next (own session, KiCad closed)**: hub-conn: converter + inductor to the east half (`pcb_hub.py`, the
   scripted converter copper in `route_hub.py`), then route, power-path checks and `sim_*` again; then the key
-  boards, hub-core, port-module, pod-power, hub-radio placed / routed again with the `SCREW` areas.
+  boards, hub-core, port-module, hub-radio placed / routed again with the `SCREW` areas.
 
 ## Pod session (2026-11-23): USB-C service port moved to the west edge
 User decision (options UI; candidates shown in FreeCAD in the three pod shells and the hub core). Not chosen: leave it
@@ -76,8 +113,8 @@ at the rear, a top-entry receptacle.
   before). Tooth under the pod's rear edge did not move. Not done: bringing the wall nearer to the mouth.
 - `tools/all.sh --fab`: all boards ok, `build/fab/pod` written; **`screw-seats` and `antenna` FAIL on other boards**
   (the audit's worklist above), not on the pod.
-- **Known, not fixed by the move**: pod-power (4 layers, two converters) lies under the antenna in every shell, 11.4 mm
-  board to board; range is measured at bring-up, fallback MDBT50Q-U.
+- **Known, not fixed by the move**: pod-power (4 layers, two converters) lies under the antenna in every shell: measured
+  and signed off in the pod-power session (section above); range is measured at bring-up, fallback MDBT50Q-U.
 - **Applied 2026-11-23 (user, options UI, session keyboard-cc), routed board edited in place, no re-route**: USB series
   resistors R8 / R9 33 R -> 27 R (Raytac's reference circuit, spec Ver.L p. 40 R30 / R31, checked on the page; Nordic's
   own reference has none), `sch_pod.py` value + check; U1's 3D model is Raytac's `hardware/lib/3d/MDBT50Q-P_261110.stp`

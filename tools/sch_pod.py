@@ -38,7 +38,7 @@ FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 FP_GH6 = "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal"
 FP_GH6V = "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical"      # power board: plugged from above
 FP_SOT23_6 = "keyboard:TI_SOT-23-6_DBV0006A"
-FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
+FP_TP = "TestPoint:TestPoint_Pad_D1.0mm"     # pod-power only; 1.0 mm since 2026-11-23: the screw seats took the room of the 1.5 mm pads
 
 # 6-wire lead, JST GH, wired 1:1 (user, 2026-11-14). Pin -> (net on the pod, net on the power board).
 LEAD = {1: ("+5V", "+5V_LED"), 2: ("GND", "GND"), 3: ("EN_5V", "EN_5V"), 4: ("VBAT_SENSE", "VBAT_SENSE"),

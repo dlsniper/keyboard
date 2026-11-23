@@ -77,13 +77,14 @@ SLOT, RIB, WINDOW, BACK = 0.6, 0.7, 7.0, 1.0       # plate slot, retaining rib i
 SPRING_COL, SPRING_ONE, DOME = 3.75, 4.5, 1.4      # spring height with cells of full length: column (a spring at each end), rear cell
 PB = (48.0, 22.0)              # power board (tools/pcb_pod.py PW, NOTCH, NOTCH_W, POWER_HOLES): u from its west end, v from its rear edge
 PB_OUT = [(0, 0), (48, 0), (48, 15.4), (32.5, 15.4), (32.5, 22), (4, 22), (4, 9), (0, 9)]
-PB_HOLES = [(6.8, 19.3), (20.0, 20.2)]
+PB_HOLES = [(6.8, 19.3), (18.25, 20.2)]     # H2 1.75 mm west (2026-11-23, screw seat)
 PB_POSTS = [(3.0, 4.0), (15.0, 3.0), (38.0, 3.4), (46.0, 3.4), (46.0, 12.5)]    # under the plugs and the east end, clear of through-hole tails
 PB_Z = 6.0                     # board underside: 4 mm bosses on the rail floor take a whole M2 insert
 PB_TALL = [("can", 12.75, 22.25, 0.9, 8.1, 5.8), ("lead", 35.8, 47.8, 0.1, 6.7, 8.5), ("pack", -0.5, 12.1, 0.5, 9.0, 7.0), ("conv", 21.0, 30.0, 11.0, 16.0, 2.1)]
 SW_U, SW_SLOT = 28.5, (8.0, 3.4)   # slide switch centre on the board's rear edge, slot in the rear wall (check on the C&K part)
 POD_T1 = 52.19                 # pod rear edge in the bay frame (tools/pcb_pod.py POD_REAR)
 POD_USB_A, POD_MOD_A = -9.0, 7.0   # POD_USB_A: the service port's centre line until 2026-11-23; still places the tray's tooth
+POD_ANT = (6.2, 5.36, 0.36)    # the module's antenna rule areas on the pod: half width about POD_MOD_A, from / to in front of the pod's rear edge (tools/antenna_clear.py compares with the board)
 POD_USB_T = 42.9               # service port on the pod's WEST edge (user, 2026-11-23: Raytac's 3.8 mm band free over the whole width): centre along t, mouth at a = -15
 POD_LEAD_T = (25.5, 37.5)      # the lead's connector J2 along t (moved 1.5 mm to the front for the port)
 USB_SHELL = (8.94, 3.31, 0.0)  # GCT USB4105 (cost session D, drawing in build/ds/usbc-smd): width, top above the pod, shell beyond the pod's rear edge

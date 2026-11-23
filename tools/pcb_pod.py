@@ -226,8 +226,8 @@ NOTCH = (132.5, 115.4)      # front-east corner cut away: the side cells' last c
 POWER_PARTS = [
     ("F", None, (), 107.5, 113.5, 0),                               # BAT+ pad to the west
     ("Q", None, (), 113.6, 113.5, 180),                             # drain (fuse side) to the west
-    ("D", None, (), 113.6, 117.0, 0),
-    ("R", "100k", ("GATE",), 113.6, 119.6, 0),
+    ("D", None, (), 112.9, 117.0, 0),                               # 0.7 mm west: clear of H2's 7.0 mm screw seat (2026-11-23)
+    ("R", "100k", ("GATE",), 116.75, 113.0, 90),                    # from the front edge (H2's seat) to the FET's east side
     ("C", "47u", (), 117.5, 104.5, 0),
     # 3.3 V converter: U1 turned by 180 degrees: VIN / GND / EN / MODE pins to the west, SW / VOS to the east
     ("U", "TPS629210", (), *U1_XY, 180),
@@ -258,12 +258,14 @@ POWER_PARTS = [
     ("C", "10u", ("+5V_LED",), 133.6, 113.3, 90),
     ("R", "1M", ("VBAT_SENSE",), 130.4, 108.0, 0),                  # pack divider: moved from the east edge (the 3.3 V inductor grew)
     ("R", "330k", (), 130.4, 109.8, 0),
-    ("TP", None, ("VPACK",), 116.9, 116.8, 0),
-    ("TP", None, ("GND",), 116.6, 119.4, 0),
-    ("TP", None, ("+3V3",), 110.0, 116.9, 0),                           # review: 0.75 mm from the Zener's VPACK pad (was 0.15)
-    ("TP", None, ("+5V_LED",), 110.6, 119.5, 0),
+    # test pads 1.0 mm (were 1.5), out of both screw seats (user, 2026-11-23, options UI): two between the seats on the
+    # front edge, VPACK beside the 4 AA jumper, +5V_LED beside its capacitor on the east tongue
+    ("TP", None, ("VPACK",), 123.8, 106.25, 0),
+    ("TP", None, ("GND",), 113.6, 119.9, 0),
+    ("TP", None, ("+3V3",), 111.5, 119.9, 0),
+    ("TP", None, ("+5V_LED",), 135.85, 114.1, 0),
 ]
-POWER_HOLES = [(106.8, 119.3), (120.0, 120.2)]
+POWER_HOLES = [(106.8, 119.3), (118.25, 120.2)]    # H2 1.75 mm west (user, 2026-11-23): the 5 V converter's output capacitors stood inside its 7.0 mm seat
 
 
 def pod_power(force):
