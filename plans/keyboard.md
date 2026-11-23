@@ -488,6 +488,15 @@ and are checked against their datasheets when the schematics are written.
     (no tracks, vias or zone copper on any layer) from 0.6 mm east of the USB-C shell's lug to the east edge, 4.15 mm
     deep (`route_hub.py` `ANT_BAND_*`). `pod` routed again, same placement; measured: 0 mm2 of copper in the band.
     The shell itself stays 5.3 mm from the antenna area: range is measured at bring-up, fallback MDBT50Q-U.
+  - **Superseded 2026-11-23 (user, options UI, candidates shown in FreeCAD): the service port is on the pod's WEST
+    edge**, mouth to the west, centre 42.9 mm behind the F-row cap line, just in front of the antenna band; the lead
+    connector J2 moved 1.5 mm to the front (t 31.5). Reason: Raytac's RF layout sheet asks for 3.8 mm without ground
+    over the whole board width on every layer (the port and its ground stood in the west 11.1 mm of that band). `ANT_band`
+    now spans the width; GND vias round the module's corners (`route_hub.py corner_vias`). `pod` placed and routed
+    again: DRC 0, parity 0, band 0 mm2 of copper, 0 foreign pads. Cover: 13 x 7 mm opening in its west wall (mouth
+    7.9 mm inside on numpad / left, 4.1 mm on right), no rear opening, no notch in the rail's rear wall. Plug: over the
+    rear cell lid (numpad, left), out of the split-side face (right), towards the tower's centre (hub). Not chosen:
+    leave it, top-entry receptacle. Not fixed by this: pod-power under the antenna (11.4 mm board to board).
   - **Tray and rail are one print** (107.6 x 181.4 x 19 mm; wired tray unchanged, 88.6 x 154.4). Feet at the four
     corners of the larger rectangle; the tilt bars run on under the side leg and are computed from the new rear feet.
     A wired module that goes wireless gets a new tray.
@@ -1147,6 +1156,31 @@ Estimate for a wired keyboard with one battery module, without switches, keycaps
 clone C49352235 is in stock: **checked and chosen 2026-11-15, §2**); Amphenol 12401548E4-2A, both MDBT50Q variants
 and XGL3530-222 out of stock at JLC. **User lookups owed**: a JLC instant quote for `right`, a plate and `hub-conn`
 (is the keyboard surcharge charged on key boards too: about EUR 60 more). (Button prices: void, there are none.)
+
+## 3d. Screw seats and antenna distance (user, 2026-11-23, options UI)
+Rules for every board, present and future; both are steps of `tools/all.sh`.
+- **Screw seats**: a circle of **7.0 mm diameter round every mounting hole** (largest seat on any board, the hub
+  shells' 6.5 mm boss, + 0.25 mm) stays free of **tracks, vias, pads and parts (courtyards) on both outer layers**.
+  **GND pour may stay** inside it (user: a scratch there only reaches ground). Inner layers are not held to it.
+  Not chosen: 5.2 mm (metal parts only: head 3.8, nut 4.7, hex standoff 4.6 across corners), 4.3 mm (head only),
+  pour pulled back. How it is kept: `Board.mech()` in `tools/pcb_keys.py` adds a rule area `SCREW` (no tracks, no
+  vias, F.Cu + B.Cu; KiCad's DRC and the autorouter obey it) round every hole it places (`SCREW_KEEP`), the hub
+  placer blocks the same square for parts, and `tools/screw_clear.py <board> ...` measures all four kinds on the
+  finished board. A hole placed by hand (dial) has no rule area: the check alone covers it.
+- **Antenna distance**: besides the maker's own keep-out (Raytac: 3.8 mm without copper over the whole board width
+  on every layer; the Pico's antenna end free), **no switching converter, inductor, crystal / clock part or steel
+  hardware within 20 mm of an antenna, measured in 3D across the boards of one shell**, unless it is listed in
+  `EXCEPTIONS` of `tools/antenna_clear.py` with its reason; only the user signs an exception off. Not chosen:
+  maker's keep-out only, 30 mm. Signed: the pod's Y1 (the crystal belongs at the module's pins 17 / 18).
+- **Hub converter (user)**: the TPS552892 and its inductor on hub-conn are to **move away from under the Pico's
+  antenna** (not chosen: rule only and measure at M4; turn the Pico). Measured to the parts' tops the inductor
+  (7 mm high) is 14.6 mm from the antenna and the converter 20.6 mm; the inductor needs 13.7 mm or more in plan
+  from the antenna area (x 64.5 .. 71.0, y 85.1 .. 102.9 in the hub board frame). Not done yet (next.md).
+- **Later the same day (user, options UI), not done yet**: the dial's two holes move until the 7.0 mm circle is
+  free (not chosen: exception at 4.3 mm for the button head, larger board); usb-port's holes go from 8 to 9 mm
+  either side of the receptacle, with hub-conn's H5 / H6 (not chosen: exception at 5.2 mm); **the Pico moves about
+  9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
+  chosen: nylon hardware there, signed exception). No exception to the screw rule exists on any board.
 
 ## 4. Firmware
 

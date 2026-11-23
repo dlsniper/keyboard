@@ -46,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pcb_hub as ph  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-JAR = Path.home() / "Documents/KiCad/10.0/3rdparty/plugins/app_freerouting_kicad-plugin/jar/freerouting-2.5.0.jar"
+JAR = Path(os.environ.get("FREEROUTING_JAR") or Path.home() / ".kicad-mcp/freerouting.jar")
 CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 mm, MM = pcbnew.FromMM, pcbnew.ToMM
 F, I1, I2, B = pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu
@@ -764,9 +764,9 @@ def cap_copper(b):
     return c.count
 
 
-ANT_BAND_A, ANT_BAND_T = -3.6, 4.15    # pod: ground-free band beside the antenna, bay a from here eastwards, this deep from the rear edge
+ANT_BAND_A, ANT_BAND_T = -16.0, 4.15   # pod: ground-free band at the antenna, bay a from here eastwards (2026-11-23: the whole width, Raytac asks for 3.8 mm; was -3.6), this deep from the rear edge
 # ---- autorouter ----------------------------------------------------------------------------------------------------
-def keep_out(b, x0, y0, x1, y1, name, fills=False):
+def keep_out(b, x0, y0, x1, y1, name, fills=False, ring=False):
     """Rule area (no tracks, no vias, all copper layers; fills=True: no zone copper either), KiCad units. The RT_ ones
     are for the router only and are taken off the board again after it has run."""
     z = pcbnew.ZONE(b)
@@ -777,9 +777,70 @@ def keep_out(b, x0, y0, x1, y1, name, fills=False):
     z.SetDoNotAllowZoneFills(fills); z.SetDoNotAllowFootprints(False)
     o = z.Outline()
     o.NewOutline()
-    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+    pts = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+    if ring:                                        # the circle inside the box, as a 24-gon
+        cx, cy, r = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
+        pts = [(cx + r * math.cos(k * math.pi / 12), cy + r * math.sin(k * math.pi / 12)) for k in range(24)]
+    for x, y in pts:
         o.Append(int(x), int(y))
     b.Add(z)
+
+
+def corner_vias(b, per_corner=3, reach=3.2):
+    """Pod, after the last tidy pass: extra GND vias round the four corners of the radio module's pad field (Raytac's RF
+    layout sheet: "via holes in GROUND area as many as possible, especially around the four corners"). Free 0.6 / 0.3 mm
+    vias into the pours and the In1 plane, outside the module's body and every rule area that forbids vias."""
+    gnd = b.FindNet("GND")
+    u = next((f for f in b.GetFootprints() if "MDBT50Q" in f.GetValue()), None)
+    if u is None:
+        return 0
+    r, edge = mm(0.3), b.GetBoardEdgesBoundingBox()
+    px, py = [p.GetPosition().x for p in u.Pads()], [p.GetPosition().y for p in u.Pads()]
+    body = (min(px) - mm(0.7), min(py) - mm(0.7), max(px) + mm(0.7), max(py) + mm(0.7))
+    no_via = [(k.GetLeft(), k.GetTop(), k.GetRight(), k.GetBottom()) for z in [z for f in b.GetFootprints() for z in f.Zones()] + list(b.Zones())
+              if z.GetIsRuleArea() and z.GetDoNotAllowVias() for k in [z.GetBoundingBox()]]
+    pads = [(k.GetLeft(), k.GetTop(), k.GetRight(), k.GetBottom(), p.GetNetname()) for f in b.GetFootprints() for p in f.Pads() for k in [p.GetBoundingBox()]]
+    segs = [(t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y, t.GetWidth() // 2, t.GetNetname()) for t in b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T]
+    dots = [(t.GetPosition().x, t.GetPosition().y, t.GetWidth(F) // 2) for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+
+    def box_d(x, y, k):
+        return math.hypot(max(k[0] - x, 0, x - k[2]), max(k[1] - y, 0, y - k[3]))
+
+    def seg_d(x, y, q):
+        vx, vy = q[2] - q[0], q[3] - q[1]
+        t = max(0.0, min(1.0, ((x - q[0]) * vx + (y - q[1]) * vy) / (vx * vx + vy * vy or 1)))
+        return math.hypot(q[0] + t * vx - x, q[1] + t * vy - y)
+
+    def ok(x, y):
+        if not (edge.GetLeft() + mm(0.6) < x < edge.GetRight() - mm(0.6) and edge.GetTop() + mm(0.6) < y < edge.GetBottom() - mm(0.6)):
+            return False
+        if box_d(x, y, body) == 0 or any(box_d(x, y, k) < r + mm(0.2) for k in no_via):
+            return False
+        if any(box_d(x, y, k) < r + (mm(0.1) if k[4] == "GND" else mm(0.2)) for k in pads):
+            return False
+        if any(q[5] != "GND" and seg_d(x, y, q) < r + q[4] + mm(0.2) for q in segs):
+            return False
+        return not any(math.hypot(d[0] - x, d[1] - y) < r + d[2] + mm(0.3) for d in dots)
+
+    added, step = 0, mm(0.4)
+    for cx, cy in ((body[0], body[1]), (body[2], body[1]), (body[0], body[3]), (body[2], body[3])):
+        n = int(mm(reach) // step)
+        spots = sorted(((cx + i * step, cy + j * step) for i in range(-n, n + 1) for j in range(-n, n + 1)),
+                       key=lambda q: math.hypot(q[0] - cx, q[1] - cy))
+        got = 0
+        for x, y in spots:
+            if got == per_corner or math.hypot(x - cx, y - cy) > mm(reach):
+                break
+            if ok(x, y):
+                v = pcbnew.PCB_VIA(b)
+                v.SetPosition(pcbnew.VECTOR2I(int(x), int(y)))
+                v.SetWidth(F, mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(gnd); v.SetLocked(True)
+                b.Add(v)
+                dots.append((int(x), int(y), r))
+                got += 1
+        added += got
+    print(f"GND vias round the module's corners: {added} added")
+    return added
 
 
 def router_fences(b):
@@ -1739,6 +1800,9 @@ def main():
         if finish(b, pcb, name):                    # tidy takes a via that lands in the middle of a wide trunk for a loose one
             pcbnew.SaveBoard(str(pcb), b)           # (M2 session 9: PACK3 at D18, three tries in five): draw such a link again
             subprocess.run(fill, capture_output=True)
+    if name == "pod" and "--no-route" not in sys.argv and corner_vias(b):
+        pcbnew.SaveBoard(str(pcb), b)
+        subprocess.run(fill, capture_output=True)
     print(f"{name}: {len(b.GetTracks())} segments and vias in all")
     sys.stdout.flush()
     os._exit(0)

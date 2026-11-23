@@ -9,7 +9,7 @@ mkdir -p "$ROOT/build/route/$m"
 for try in $(seq 1 "${2:-3}"); do
   case "$m" in port-module|usb-port) place=pcb_port.py ;; pod|pod-power|hub-radio) place=pcb_pod.py ;; *) place=pcb_hub.py ;; esac
   "$PY" "$ROOT/tools/$place" --force "$m" 2>&1 | grep ERROR
-  "$PY" "$ROOT/tools/route_hub.py" "$m" --passes "${PASSES:-25}" 2>&1 | grep -E "WARNING|no room|finish|tidy|^$m:"
+  "$PY" "$ROOT/tools/route_hub.py" "$m" --passes "${PASSES:-25}" 2>&1 | grep -E "WARNING|no room|finish|tidy|corners|^$m:"
   "$PY" "$ROOT/tools/silk_keys.py" "$m" 2>&1 | grep "^$m"
   out="$(OPEN=10 "$ROOT/tools/pcb_check.sh" "$m")"
   echo "try $try: $out" | cut -c1-900

@@ -204,8 +204,8 @@ def build(height="lid", support="shelf", radio=True):
         pod = [box(px0, px1, py0, py1, Z_POD, zt_pod),
                box(hx0, hx1, hy0, hy1, Z_CAR + g.T_PCB, Z_POD),                                  # bay header and socket
                box(mx - 5.3, mx + 5.3, py0 + 0.3, py0 + 0.3 + 15.6, zt_pod, zt_pod + 2.05),       # radio module, antenna end to the front
-               box(ux - 4.47, ux + 4.47, py0, py0 + 7.35, zt_pod, zt_pod + g.POD_TOP),            # USB4105 (SMD): mouth at the pod's edge
-               box(H(-5.3, 0)[0], H(-11.7, 0)[0], H(0, 39.0)[1], H(0, 27.0)[1], zt_pod, zt_pod + 2.0)]
+               box(H(-15.0 + 7.35, 0)[0], H(-15.0, 0)[0], H(0, g.POD_USB_T + 4.47)[1], H(0, g.POD_USB_T - 4.47)[1], zt_pod, zt_pod + g.POD_TOP),   # USB4105 (SMD) on the pod's west edge (2026-11-23): mouth towards the tower's centre
+               box(H(-5.3, 0)[0], H(-11.7, 0)[0], H(0, g.POD_LEAD_T[1])[1], H(0, g.POD_LEAD_T[0])[1], zt_pod, zt_pod + 2.0)]
         screws = [H(a, t) for a, t in g.BAY_SCREWS]                                               # west, east
         pod += [cyl(4.6, x, y, Z_CAR + g.T_PCB, Z_POD).cut(cyl(2.3, x, y, Z_CAR, Z_POD + 1)) for x, y in screws]   # the modules' bay sleeves
         refs["pod"] = (Part.makeCompound(pod), "pod")

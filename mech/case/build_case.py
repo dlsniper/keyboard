@@ -83,7 +83,9 @@ PB_Z = 6.0                     # board underside: 4 mm bosses on the rail floor 
 PB_TALL = [("can", 12.75, 22.25, 0.9, 8.1, 5.8), ("lead", 35.8, 47.8, 0.1, 6.7, 8.5), ("pack", -0.5, 12.1, 0.5, 9.0, 7.0), ("conv", 21.0, 30.0, 11.0, 16.0, 2.1)]
 SW_U, SW_SLOT = 28.5, (8.0, 3.4)   # slide switch centre on the board's rear edge, slot in the rear wall (check on the C&K part)
 POD_T1 = 52.19                 # pod rear edge in the bay frame (tools/pcb_pod.py POD_REAR)
-POD_USB_A, POD_MOD_A = -9.0, 7.0
+POD_USB_A, POD_MOD_A = -9.0, 7.0   # POD_USB_A: the service port's centre line until 2026-11-23; still places the tray's tooth
+POD_USB_T = 42.9               # service port on the pod's WEST edge (user, 2026-11-23: Raytac's 3.8 mm band free over the whole width): centre along t, mouth at a = -15
+POD_LEAD_T = (25.5, 37.5)      # the lead's connector J2 along t (moved 1.5 mm to the front for the port)
 USB_SHELL = (8.94, 3.31, 0.0)  # GCT USB4105 (cost session D, drawing in build/ds/usbc-smd): width, top above the pod, shell beyond the pod's rear edge
 USB_DEPTH, USB_MID = 7.35, 1.73   # its body depth; tongue centre above the pod (the mouth is 2.51 mm inside the cover's rear face)
 USB_BOOT = (13.0, 7.0)         # opening in the cover for the plug's boot (USB Type-C: 12.35 x 6.5 mm at most)

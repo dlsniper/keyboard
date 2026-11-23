@@ -5,7 +5,7 @@
 
 User decisions 2026-11-14 (options UI, shown in FreeCAD): tray and battery rail are ONE print; two sliding cell lids
 with a snap ridge; a Keystone 5201 spring at both ends of a three-cell column; a single rear cell on 5223 (button) and
-5201 with the power board notched for the spring's wall; service port stays on the pod's rear edge; `left` has 4 cells
+5201 with the power board notched for the spring's wall; service port on the pod's WEST edge (2026-11-23; was the rear edge); `left` has 4 cells
 (3 side + 1 rear, as the numpad), `right` 6 (3 side + 3 rear).
 
 Two frames, so that a turned rear strip (left, right) needs nothing special:
@@ -236,10 +236,7 @@ def build(c, parts, refs, fits):
     pts = [Rf(ta - tw / 2, t) + V(0, 0, z) for t, z in pr]
     tooth = Part.Face(Part.makePolygon(pts + pts[:1])).extrude(ua * tw).fuse(rbox(ta - tw / 2, ta + tw / 2, tf - 0.01, tf + 0.3, zt - 2.9 - td, g.DECK))
     body = body.fuse(tooth)
-    # cost session D: the SMD service port's mouth is inside the cover, so the plug's boot passes over the rear wall:
-    # the wall top (rail top) is notched to the lower edge of the cover's opening (0.13 mm; found with a 6.5 mm boot)
-    body = body.cut(rbox(g.POD_USB_A - g.USB_BOOT[0] / 2, g.POD_USB_A + g.USB_BOOT[0] / 2, T_R - W - 0.01, T_R + 1,
-                         g.Z_PORT_TOP + g.USB_MID - g.USB_BOOT[1] / 2, 99))
+    # (2026-11-23: the service port left the rear edge; the rear wall's 0.13 mm notch for the plug's boot is gone)
     for q in g.feet:
         body = body.cut(g.cyl(q, g.FOOT_D, -1, g.FOOT_DEPTH))
     body = body.removeSplitter()
@@ -300,15 +297,19 @@ def build(c, parts, refs, fits):
     ux = g.POD_USB_A
     bw, bh = g.USB_BOOT                                       # the receptacle's mouth is inside the wall: the opening takes the plug's boot
     zc = g.Z_PORT_TOP + g.USB_MID
-    cov = cov.cut(rbox(ux - bw / 2, ux + bw / 2, T_R - 3, T_R + 1, zc - bh / 2, zc + bh / 2)).removeSplitter()
+    # user, 2026-11-23: service port on the pod's west edge, mouth to -a; the opening goes through whatever the cover has
+    # west of the pod (numpad / left: the hood's wall, right: the wall on the module's outline)
+    ut_ = g.POD_USB_T
+    usb_face = min(A(v.Point) for v in cov.common(rbox(-FAR, -15.0, ut_ - 0.5, ut_ + 0.5, zc - 0.5, zc + 0.5)).Vertexes)   # the wall's outer face
+    cov = cov.cut(rbox(-FAR, -15.0, ut_ - bw / 2, ut_ + bw / 2, zc - bh / 2, zc + bh / 2)).removeSplitter()
 
     # ---- reference solids: pod, power board, cells
     pt = g.POD_T1
     mx = g.POD_MOD_A
     pod = [rbox(-15, 15, 1.5, pt, g.Z_PORT, g.Z_PORT_TOP), g.hdr,
            rbox(mx - 5.3, mx + 5.3, pt - 0.3 - 15.6, pt - 0.3, g.Z_PORT_TOP, g.Z_PORT_TOP + 2.05),
-           rbox(ux - uw / 2, ux + uw / 2, pt + uo - g.USB_DEPTH, pt + uo, g.Z_PORT_TOP, g.Z_PORT_TOP + uh),
-           rbox(-11.7, -5.3, 27.0, 39.0, g.Z_PORT_TOP, g.Z_PORT_TOP + 2.0)]                                 # the lead's connector, mouth to -a
+           rbox(-15.0 - uo, -15.0 - uo + g.USB_DEPTH, ut_ - uw / 2, ut_ + uw / 2, g.Z_PORT_TOP, g.Z_PORT_TOP + uh),   # service port, mouth to -a
+           rbox(-11.7, -5.3, *g.POD_LEAD_T, g.Z_PORT_TOP, g.Z_PORT_TOP + 2.0)]                              # the lead's connector, mouth to -a
     zb = g.PB_Z + 1.6
     power = [g.prism(g.poly([Pb(u, v) for u, v in g.PB_OUT]), g.PB_Z, zb)]
     power += [rbox(bx0 + u0, bx0 + u1, by1 - v0, by1 - v1, zb, zb + h) for _, u0, u1, v0, v1, h in g.PB_TALL]
@@ -341,7 +342,7 @@ def build(c, parts, refs, fits):
     pairs = [(a, P.get(a, F.get(a)), b, P.get(b, F.get(b))) for a, b in names]
     col_min = 2 * g.SPRING_COL + 3 * (AA - g.AA_LMIN)
     bb = g.prism(R, 0, 1).BoundBox
-    plug = (-11.7 - (a_on(33.0, *lo_l) + 1.6)) if not bay_hi else (-11.7 - (hx + 1.6))
+    plug = (-11.7 - (a_on(sum(g.POD_LEAD_T) / 2, *lo_l) + 1.6)) if not bay_hi else (-11.7 - (hx + 1.6))
     rep = [f"pod variant: module {bb.XLength:.1f} x {bb.YLength:.1f} mm, rail top {TOP:.1f}, walls under the pod {g.DECK:.1f} "
            f"(pod underside {g.Z_PORT:.2f}); power board {g.PB_Z:.1f}-{zb:.1f}, can top {zb + 5.8:.1f}; "
            f"{3 + n_rear} cells (3 side + {n_rear} rear)",
@@ -365,8 +366,8 @@ def build(c, parts, refs, fits):
            f"thumb notch: outer wall beside the middle side cell, {NOTCH_W[0]:.0f}-{NOTCH_W[1]:.0f} mm wide down to z {NOTCH_Z:.0f} "
            f"(cell axis {RF + g.AA_D / 2:.2f})" + ("; open under the sliding lid" if near else "; closed by the lid's tab (0.3 mm play)")
            + ("" if bay_hi else "; the same in the divider behind the middle rear cell"),
-           f"cover: {cov.BoundBox.XLength:.1f} x {cov.BoundBox.YLength:.1f} mm (bounding box), top {g.Z_COVER:.2f}; USB-C opening {bw:.1f} x {bh:.1f} mm for the plug's boot (mouth {T_R - pt - uo:.2f} mm inside the rear face, {zc - bh / 2 - TOP:+.2f} mm from the rail top to its lower edge), "
+           f"cover: {cov.BoundBox.XLength:.1f} x {cov.BoundBox.YLength:.1f} mm (bounding box), top {g.Z_COVER:.2f}; USB-C opening {bw:.1f} x {bh:.1f} mm for the plug's boot in the west wall at t = {ut_:.1f} (mouth {-15.0 - uo - usb_face:.2f} mm inside the wall's outer face, {zc - bh / 2 - TOP:+.2f} mm from the rail top to its lower edge), "
            f"switch slot {g.SW_SLOT[0]} x {g.SW_SLOT[1]} mm at z {zs:.1f}; pod overhangs its screws by {g.POD_T1 - 20.0:.1f} mm",
            f"pod rear support: tooth on the rear wall at a = {ta - tw / 2:.1f} .. {ta + tw / 2:.1f}, {g.POD_T1 - (tf - td):.2f} mm under the pod's rear edge, "
-           f"top {zt:.2f} (pod underside {g.Z_PORT:.2f}); {abs(ta - g.POD_USB_A):.1f} mm from the service port's centre line"]
+           f"top {zt:.2f} (pod underside {g.Z_PORT:.2f}); at a = {ta:.1f}"]
     return pairs, rep

@@ -1,10 +1,80 @@
 # Next
 
-State 2026-11-21 (after the pre-order review and the two hub-conn decisions), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the pod session: USB-C on the west edge; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Screw seats and antenna distance (2026-11-23, second session of the day; rules in spec 3d)
+User decisions (options UI): 7.0 mm clear circle round every mounting hole on both outer layers (tracks, vias, pads,
+parts; GND pour may stay); antennas 20 mm (3D) from converters, inductors, crystals and steel, exceptions listed;
+**move hub-conn's converter from under the Pico's antenna**. **Rules and checks are in, no board is changed yet**:
+every fix is a board routed again (Freerouting works again since later the same day: jar at `~/.kicad-mcp/freerouting.jar`),
+left to a session of its own (KiCad was open, the pod session was routing).
+- New: `tools/screw_clear.py`, `tools/antenna_clear.py`, both in `tools/all.sh`, which therefore **reports FAIL for
+  `screw-seats` and `antenna` until the boards below are done**; `Board.mech()` (`tools/pcb_keys.py`) puts a rule
+  area `SCREW` round every hole at the next placement.
+- **Screw-seat worklist (22 holes, 11 boards; distance from the hole centre, limit 3.5 mm)**. Copper under the 3.8 mm
+  screw head itself (under 1.9 mm + 0.25): hub-conn H3 (F /INT_C 1.61, B /LEDB_A 1.71), H4 (via /LED_B 1.64); hub-core
+  H2 (F /+3V3 2.02); right H6 (F /INT 2.05), H8 (B /+5V_LED 1.60, F /INT 1.73); numpad H5 (B /+5V_LED 1.60, F /LED_EN
+  1.63 + via); pod-power H2 (GND via 1.62, B /+5V_LED 1.95); port-module H1 (F /INT_CONN 1.75).
+  Further inside 7.0 mm: hub-conn H2 (J2 courtyard 3.13); hub-core H1 (GND track 3.47); hub-radio H1 (J1 socket
+  courtyard 2.72, back); left H5, H7 (+5V_LED bus 3.00 / 2.81); right H5, H9; numpad H3, H6; pod-power H1 (TP3 pad
+  3.06) and H2 (TP4); **dial H901 / H902 (encoder 2.21, J901 2.15, /SW_ROW 2.44) and usb-port H1 / H2 (receptacle
+  shell pads 3.24, courtyard 2.73, /CC2 3.02): the holes move on both boards (decided, below)**. battery and the three plates pass.
+  The +5V_LED bus and the key field's lines come from `route_keys.py`'s fixed pattern, which does not read rule
+  areas: the bus needs a detour at the strip holes there.
+- **Antenna worklist**: hub-conn L1 14.6 mm from the Pico's antenna (U16 20.6 mm: passes, moves with it); hub-core
+  screws H2 11.7 mm and H1 18.6 mm (steel screw + standoff: the Pico moves east, decided, below). Not covered by the check yet: pod-power's two
+  converters under the pod's antenna (11.4 mm board to board; the plan position differs per shell,
+  `mech/case/pod_case.py`) and the cells: to add once the pod session's new pod is in.
+- **Three more decisions (user, options UI, 2026-11-23), none applied yet**: (1) **dial: move its two holes** about
+  1.4 mm away from the encoder and J901 until the 7.0 mm circle is free (plate-right's dial holes, `DIAL_HOLES` in
+  `tools/pcb_plate.py`, and the hood's pillar follow; keep the pattern off-centre so the board cannot go on
+  reversed); not chosen: exception at 4.3 mm, larger board. (2) **usb-port: holes 9 mm (was 8) either side of the
+  receptacle**, with hub-conn's H5 / H6 (`UP_MOUNT_XY`); check the east hole's edge distance (about 0.95 mm, grow
+  the board 1 mm if needed); not chosen: exception at 5.2 mm, decide later. (3) **the Pico moves about 9 mm east
+  on hub-core** so the west screws H1 / H2 are 20 mm from its antenna (`PICO_XY`; hub-core routed again; USB /
+  BOOTSEL end, spring-pin test pads on hub-conn, shell openings, carrier and lid magnets to check); not chosen:
+  nylon hardware at the west corners, signed exception. The antenna area moves with it: place hub-conn's
+  converter against the NEW antenna position (do (3) before the converter move).
+- Pod: the other session (USB-C to the pod's west edge, Raytac band over the full width) routes the pod again with
+  the 7.0 mm circles; it owns `hardware/pod`, `tools/pcb_pod.py`, the pod shells.
+- **Next (own session, KiCad closed)**: hub-conn: converter + inductor to the east half (`pcb_hub.py`, the
+  scripted converter copper in `route_hub.py`), then route, power-path checks and `sim_*` again; then the key
+  boards, hub-core, port-module, pod-power, hub-radio placed / routed again with the `SCREW` areas.
+
+## Pod session (2026-11-23): USB-C service port moved to the west edge
+User decision (options UI; candidates shown in FreeCAD in the three pod shells and the hub core). Not chosen: leave it
+at the rear, a top-entry receptacle.
+- **Why**: Raytac's RF layout sheet (`build/ds/raytac/guide-261110/MDBT50Q Footprint_Design Guide-261110/Recommended RF
+  Layout/50Q recommendended RF layout-F-230529.pdf`; the same drawing as spec Ver.L p. 11-13) asks for **3.8 mm without
+  ground from the antenna edge over the WHOLE board width on every layer**, GND vias "as many as possible, especially
+  around the four corners", the module at the board edge. No dB figure. The old pod had GND on 4 layers (33.7 mm2
+  each) plus the USB-C shell in the west 11.1 mm of that band, 4.4 mm from the antenna area.
+- **`pod` placed and routed again** (Freerouting, first try): J3 (USB4105) on the west edge, mouth west, centre t 42.9
+  (KiCad 88.67 / 57.10), shell 8.5 mm from the antenna area; J2 at t 31.5 (was 33.0); U3, R11, R12 east of J3; module,
+  holes, socket and everything else as before. `ANT_band` covers the whole width (4.15 mm deep). New in
+  `route_hub.py`: `corner_vias()` (9 added; 3 to 5 GND vias within 3 mm of each corner of the module's pad field, 37
+  GND vias in all). ERC 0, DRC 0 errors / 0 warnings, parity 0, 0 open; `pcb_pod.py --check` (now also the whole-width
+  band): 0 tracks, 0 fills, 0 foreign pads; `screw_clear.py pod`: 0. **One via was moved by 4 um by hand after the
+  run** (hole distance 0.4989 against 0.5 mm, a warning) and the zones filled again: a fresh `route_hub.sh pod` gives
+  another route and may show that warning again.
+- **Shells** (three pod shells and hub core rebuilt, 0 clashes: numpad 39, left 49, right 67 pairs): cover opening
+  13 x 7 mm in the west wall at t 42.9 (numpad / left: through the hood's wall, it joins the arch over the rear cell;
+  mouth 7.9 mm inside the wall's outer face; right: wall on the module's outline, split side, 4.1 mm); the rear
+  opening and the rear wall's 0.13 mm notch are gone, so **trays and covers of all three pod shells changed** (no
+  print made yet). The plug lies over the rear cell lid on numpad / left (boot underside 0.12 mm above the rail top
+  with a 6.5 mm boot) and leaves the split-side face on right; in the hub it points to the tower's centre (lid off, as
+  before). Tooth under the pod's rear edge did not move. Not done: bringing the wall nearer to the mouth.
+- `tools/all.sh --fab`: all boards ok, `build/fab/pod` written; **`screw-seats` and `antenna` FAIL on other boards**
+  (the audit's worklist above), not on the pod.
+- **Known, not fixed by the move**: pod-power (4 layers, two converters) lies under the antenna in every shell, 11.4 mm
+  board to board; range is measured at bring-up, fallback MDBT50Q-U.
+- **Open on the pod, decided by the user in a parallel session (keyboard-cc), not applied here**: USB series resistors
+  33 R -> 27 R (Raytac's reference circuit), Raytac's STEP (`MDBT50Q-P_261110.stp`) as U1's 3D model. Both can be
+  applied to the routed board in place (value field; model line + one line in `pcb_pod.py`).
 
 ## Pre-order review session (2026-11-21): supersedes the sections below where they differ
 Four read-only subagent reviews (hub electronics, key boards + pods, case + tower, tooling), then fixes. User
@@ -16,8 +86,8 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   4.6 V (now about 4.3 / 4.7 V, next bullet); the user was offered "off 4.0 V": one resistor cannot do that (a 3.8 V supervisor would). Test
   pads TP1-TP8 (SYS, VBAT, VBUS_IN, +5V, +3V3, CONV_EN, PWR_SW_A, GND). J1 (ESQ) and U15 (TPS3840PL36) are `HAND`.
   **The routed board was edited in place** (4 parts out, RH and pads in, `route_hub.py --finish` / `--tidy`), not
-  placed again: **Freerouting could not run, macOS refused access to its jar under `~/Documents`** ("Operation not
-  permitted": grant the terminal access to Documents, or move the jar). A fresh `pcb_hub.py --force` would pack
+  placed again: **Freerouting could not run then (macOS refused the jar under `~/Documents`); fixed 2026-11-23: the jar is
+  copied to `~/.kicad-mcp/freerouting.jar`, which the scripts and the KiCad MCP now use.** A fresh `pcb_hub.py --force` would pack
   the test pads elsewhere.
 - **The two open hub-conn points are decided and applied (user, 2026-11-21, options UI; later session the same
   day)**. (1) Empty-input reading when hot: **pack divider 3.3 k / 1.65 k** (R48 / R49, was 20 k / 10 k; ratio
@@ -109,9 +179,9 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
 - Plates (cost C, user): printed ASA `plate-print` first (5 mm ribbed, 1.5 mm skin, 14.1 mm cut-outs, 15.6 mm latch pockets,
   bosses at screws, `right` in one piece on the H2S); FR4 plates are the fallback (14.0 mm cut-outs, 17 mm dial opening).
 - Pod (M3b, cost D, user): bay board, radio only: MDBT50Q-P1MV2 (printed antenna, same pads/keep-out as -1MV2), 2x6 socket
-  on underside, LED level shifter, USB-C GCT USB4105-GF-A SMD (mouth 2.51 mm inside cover; cover opening 13 x 7 mm; tray
-  wall notched 0.13 mm), SWD via 2x5 1.27 mm header, USB series 33 R, 27.4 k kept, crystal fitted. Service port stays at
-  rear, ANT_band rule area keeps copper out. Pod points to hub front, above the Pico (hub-radio carrier on expansion header).
+  on underside, LED level shifter, USB-C GCT USB4105-GF-A SMD (cover opening 13 x 7 mm in its west wall, mouth 7.9 mm inside on numpad / left,
+  4.1 mm on right), SWD via 2x5 1.27 mm header, USB series 33 R, 27.4 k kept, crystal fitted. **Service port on the
+  WEST edge since 2026-11-23** (mouth west, centre t 42.9; lead J2 at t 31.5); `ANT_band` over the whole width. Pod points to hub front, above the Pico (hub-radio carrier on expansion header).
 - Pod-power (user): input 4.0-10 V (4 or 6 cells by solder jumper JP1: bridged = 4), 3.3 V always on (TPS629210), 5 V for
   LEDs TPS630701 off by default, TPS2553 cap 475-565 mA, inductors Sunlord MWSA0402S-2R2MT / -1R5MT, pack divider 1 M / 330 k
   (firmware constant 4.0303), cut-off divider 1 M / 200 k + 1.5 M on JP1, fuse MF-MSMF150/16X, slide switch, JST GH lead,
@@ -217,14 +287,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   front edge; desk to palm rest's highest point and to left Alt cap).
 - Look at the key boards, hub boards and re-routed boards in KiCad (open `hardware/<name>/<name>.kicad_pro`, PCB editor,
   Inspect > Design Rules Checker, View > 3D Viewer); the user said "all looks good" only on renders and the FreeCAD section.
-- Download Raytac "Footprint & Design Guide" for MDBT50Q (https://www.raytac.com, Download page; no direct link found) to
-  `build/ds/raytac/`.
 - Pick the order options at D7 (surface finish, mask colour, quantities, inner copper) after M4 step 2.
-- **Decided 2026-11-23 (user): move the pod's USB-C if that is better for the antenna.** Not done yet: it waits for
-  Raytac's guide (the real keep-out figure; download from the MDBT50Q-P1MV2 product page, with that part's spec, to
-  `build/ds/raytac/`) and for Freerouting (`pod` is placed and routed again; the user is fixing the jar's access in
-  a separate session). The position is a choice with shell consequences (cover opening, tray notch, lead plug J2,
-  hub carrier): show the candidates in FreeCAD and ask through the options UI. Nothing was changed on 2026-11-23.
 
 ## Open: before ordering PCBs
 - hub-conn: TPS552892 FB divider path and COMP change calculated, not simulated; FB is about 8 mm long.
@@ -242,8 +305,13 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - hub-conn: 3 `hole_to_hole` warnings, port-module 1, pod-power 1, usb-port 2 `silk_edge_clearance`; hidden references on
   hub-conn, port-module, usb-port, pod (10 on pod-power); SK6812MINI-E footprint right only on B.Cu; PEC11R lug span 13.2 vs
   13.4 mm; SMF4L9.0CA datasheet not downloaded; sheets never opened in KiCad (hub-conn A0).
-- pod-power: 32.768 kHz crystal 12 pF (Raytac figure read from an image; Nordic formula gives 9-10 pF), 27 R in D+/D- (same
-  source), 47 uF can 6.3 x 5.8 mm vs rail inside; MDBT50Q footprint matches spec (pad pitch settled), Raytac package second source.
+- pod: 27 R in D+/D- (Raytac reference circuit, read from an image); pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
+- Settled 2026-11-23 from Raytac's design guide (`build/ds/raytac/guide-261110/`): Y1 12 pF is right for a CL 9 pF crystal
+  (Raytac crystal sheet: CL 9 -> 12 pF, CL 7 -> 9 pF; Nordic 2 CL - C_pin - C_pcb gives about 12-13): order Y1 with
+  CL 9 pF, never 7 or 12.5. `RF_Module:Raytac_MDBT50Q`: all 61 pads match the "solder pad layout v4" sheet to 0.000 mm,
+  0.6 x 0.4 in the right orientation, origin at the body centre. Body 10.5 x 15.5 x 2.0 mm, +0.2 / -0.15 (drawing
+  MDBT50Q-P v1.1); `pcb_pod.py` (10.6 x 15.6, 0.3 inside the rear edge) and `pod_preview.py` (2.05 high) are within it;
+  worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge. Raytac STEP `MDBT50Q-P_261110.stp` available if wanted.
 - pod-power sense lines at 0.2 mm (FB pin 5, VOS pin 3): left as routed; tidy fix is moving the 22 uF if re-placed.
 - Open review items on pod: 10 (D+ 3.6 mm stub, stays), 8/9 carrier support at hub shell, 14 fuse 0.85 A at 50 C worst case.
 - hub-conn AUX_5V copper is a thin autorouted line (Qi module not designed; fuse + Schottky footprints unfitted).

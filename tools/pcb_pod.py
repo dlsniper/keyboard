@@ -16,9 +16,11 @@ t rearwards from the F-row cap line; KiCad x = 100 + a, y = 100 - t):
   the three routed key boards, as the port board);
 - U1 (MDBT50Q-P1MV2, printed antenna; same pads as the -1MV2) with its antenna end on the rear edge, 2.7 mm from the east edge (the pads of its east column
   leave eastwards); the footprint's own rule area keeps copper out under the antenna on every layer;
-- J3 (USB-C service port) at the rear edge, west; its ESD array and the CC resistors in front of it;
-- J2 (lead to the power board) on the west side over the rail, mouth to the west: the lead drops past the board
-  edge into the rail;
+- J3 (USB-C service port) on the WEST edge, mouth to the west, just in front of the antenna band (user, 2026-11-23,
+  options UI: Raytac's RF layout sheet asks for 3.8 mm without ground over the WHOLE board width on every layer; the
+  port stood on the rear edge inside that band until then); its ESD array and the CC resistors east of it;
+- J2 (lead to the power board) on the west side over the rail, in front of J3, mouth to the west: the lead drops
+  past the board edge into the rail;
 - crystal, decoupling, USB regulator parts and series resistors in three rows in front of the module;
 - over the bay: level shifter, debug header, reset button, status LED. All SMD parts on top.
 
@@ -54,7 +56,9 @@ POD_FRONT, POD_REAR = pp.FRONT, RAIL_REAR_T - USB_OVER - 0.01
 HALF = pk.BAY["width"] / 2
 MOD_IN = 0.3                          # module body inside the rear edge (review: its length tolerance is +0.2 mm)
 MOD_A, MOD_T = 7.0, POD_REAR - 7.8 - MOD_IN   # module origin: body 10.6 x 15.6, antenna end on the rear edge
-USB_A = -9.0                          # service port centre line
+USB_T = 42.9                          # service port: centre line along t (mech/case/build_case.py POD_USB_T); mouth on the west edge
+LEAD_T = 31.5                         # lead connector J2 (was 33.0: moved for the port's courtyard)
+BAND = 3.8                            # Raytac: no ground this deep from the antenna edge, whole board width, every layer
 PW = (48.0, 22.0)                     # power board
 # carrier in the hub: bay frame turned by 180 degrees, hub x = CAR_X - a, hub y = CAR_Y - t
 CAR_X, CAR_Y = -39.5, 55.5
@@ -108,9 +112,9 @@ def place_all(bd, parts, to):
 # ---- pod -----------------------------------------------------------------------------------------------------------
 # prefix, value (None = any), nets, a, t, angle
 POD_PARTS = [
-    ("U", "USBLC6-2SC6", (), USB_A, 41.5, 0),
-    ("R", "5.1k", ("CC1",), -1.5, 45.5, 0),
-    ("R", "5.1k", ("CC2",), -1.5, 47.3, 0),
+    ("U", "USBLC6-2SC6", (), -3.9, USB_T, 90),
+    ("R", "5.1k", ("CC1",), -1.0, USB_T + 1.7, 90),
+    ("R", "5.1k", ("CC2",), -1.0, USB_T - 1.7, 90),
     # row in front of the module (its front pad row is at t = MOD_T - 7.15): crystal at pins 17 / 18, decoupling at 28 / 30
     ("C", "12p", ("XL1",), 0.4, 34.6, 180),                         # review: crystal pads left and right of pins 17 / 18,
     ("Y", None, (), 4.2, 34.6, 0),                                  # XL1 west, XL2 east, no crossing
@@ -155,12 +159,14 @@ def pod(force):
     if not (pads["1"][1] < pads["15"][1] and abs((100 - POD_REAR) - (P(MOD_A, MOD_T)[1] - 7.8 - MOD_IN)) < 0.02):
         bd.errors.append("module: the antenna end is not on the rear edge")
     j3 = bd.by_value("USB4105")
-    bd.place(j3, 100 + USB_A, 100 - POD_REAR + USB_EDGE, 180)                     # origin = body centre; mouth on the rear edge
+    bd.place(j3, 100 - HALF + USB_EDGE, 100 - USB_T, 270)                         # origin = body centre; mouth on the west edge
     a1, a12 = bd.pads(j3)["A1"], bd.pads(j3)["A12"]
-    if abs((a1[0] + a12[0]) / 2 - (100 + USB_A)) > 0.01 or abs(a1[1] - (100 - POD_REAR + USB_EDGE + 3.68)) > 0.01:
-        bd.errors.append("USB-C: not on its centre line or its mouth is not on the rear edge")
+    if abs((a1[1] + a12[1]) / 2 - (100 - USB_T)) > 0.01 or abs(a1[0] - (100 - HALF + USB_EDGE + 3.68)) > 0.01:
+        bd.errors.append("USB-C: not on its centre line or its mouth is not on the west edge")
+    if min(p[1] for p in bd.pads(j3).values()) < 100 - POD_REAR + BAND + 0.5:
+        bd.errors.append("USB-C: a pad centre is within 0.5 mm of the antenna band")
     j2 = bd.by_value("LEAD")
-    bd.place(j2, *P(-8.5, 33.0), 270)
+    bd.place(j2, *P(-8.5, LEAD_T), 270)
     if not bd.pads(j2)["MP"][0] < bd.pads(j2)["1"][0]:
         bd.errors.append("lead connector: mouth is not to the west")
     place_all(bd, POD_PARTS, P)
@@ -176,31 +182,38 @@ def antenna_clear(name="pod"):
     edge = b.GetBoardEdgesBoundingBox()
     x0, x1 = max(big.GetLeft(), edge.GetLeft()), min(big.GetRight(), edge.GetRight())
     y0, y1 = max(big.GetTop(), edge.GetTop()), min(big.GetBottom(), edge.GetBottom())
-    bad = 0
-    for t in b.GetTracks():
-        bb = t.GetBoundingBox()
-        if bb.GetLeft() < x1 and bb.GetRight() > x0 and bb.GetTop() < y1 and bb.GetBottom() > y0:
-            bad += 1
-    box = pcbnew.SHAPE_POLY_SET()
-    box.NewOutline()
-    for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
-        box.Append(int(x), int(y))
-    filled = 0
-    for z in b.Zones():
-        if z.GetIsRuleArea():
-            continue
-        for layer in z.GetLayerSet().CuStack():
-            poly = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(layer))
-            poly.BooleanIntersection(box)
-            if poly.Area() > 0:
-                filled += 1
-    pads = sum(1 for f in b.GetFootprints() if f is not u for p in f.Pads()
-               if x0 < p.GetPosition().x < x1 and y0 < p.GetPosition().y < y1)
-    layers = b.GetCopperLayerCount()
     mm = pcbnew.ToMM
+    layers = b.GetCopperLayerCount()
+
+    def inside(x0, y0, x1, y1):
+        bad = 0
+        for t in b.GetTracks():
+            bb = t.GetBoundingBox()
+            if bb.GetLeft() < x1 and bb.GetRight() > x0 and bb.GetTop() < y1 and bb.GetBottom() > y0:
+                bad += 1
+        box = pcbnew.SHAPE_POLY_SET()
+        box.NewOutline()
+        for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            box.Append(int(x), int(y))
+        filled = 0
+        for z in b.Zones():
+            if z.GetIsRuleArea():
+                continue
+            for layer in z.GetLayerSet().CuStack():
+                poly = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(layer))
+                poly.BooleanIntersection(box)
+                if poly.Area() > 0:
+                    filled += 1
+        pads = sum(1 for f in b.GetFootprints() if f is not u for p in f.Pads() for k in [p.GetBoundingBox()]
+                   if k.GetLeft() < x1 and k.GetRight() > x0 and k.GetTop() < y1 and k.GetBottom() > y0)
+        return bad, filled, pads
+    bad, filled, pads = inside(x0, y0, x1, y1)
     print(f"{name}: antenna keep-out {mm(x1 - x0):.1f} x {mm(y1 - y0):.2f} mm at the rear edge, {layers} copper layers: "
           f"{bad} tracks / vias, {filled} zone fills, {pads} foreign pads inside")
-    return bad == 0 and filled == 0 and pads == 0
+    # Raytac's RF layout sheet: no ground BAND deep from the antenna edge over the whole board width, every layer
+    wb, wf, wp = inside(edge.GetLeft(), edge.GetTop(), edge.GetRight(), edge.GetTop() + pcbnew.FromMM(BAND))
+    print(f"{name}: Raytac band {mm(edge.GetWidth()):.1f} x {BAND:.1f} mm over the whole width: {wb} tracks / vias, {wf} zone fills, {wp} foreign pads inside")
+    return bad + filled + pads + wb + wf + wp == 0
 
 
 # ---- pod-power -----------------------------------------------------------------------------------------------------
