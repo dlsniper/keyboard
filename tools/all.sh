@@ -2,6 +2,7 @@
 # Every check in one command; one summary line per step, exit 1 if any step fails. Changes no tracked file.
 #   tools/all.sh          file formats, ERC / DRC / self-checks (kicad-check.sh), DRC + parity per routed board
 #                         (pcb_check.sh: 0 errors, 0 parity, 0 unconnected), ESD stubs (esd_stub.py)
+#                         screw seats (screw_clear.py), antenna distance (antenna_clear.py)
 #   tools/all.sh --fab    the same, then the fab outputs of every board (tools/fab.py -> build/fab/)
 # Full logs: build/all/<step>.log
 set -uo pipefail
@@ -30,6 +31,9 @@ done
 # USB4085, hand-placed) and pod are not held to it and report stubs of 8.2 / 1.6 mm (2026-11-21)
 esd=(); for n in hub-conn port-module; do [[ " ${boards[*]} " == *" $n "* ]] && esd+=("$n"); done
 [ "${#esd[@]}" -gt 0 ] && step esd-stub "$PY" "$ROOT/tools/esd_stub.py" "${esd[@]}"
+# screw seats (7.0 mm round every mounting hole, both outer layers) and antenna distance (20 mm): user, 2026-11-23
+step screw-seats "$PY" "$ROOT/tools/screw_clear.py" "${boards[@]}"
+step antenna "$PY" "$ROOT/tools/antenna_clear.py"
 if [ "${1:-}" = "--fab" ]; then
   step fab python3 "$ROOT/tools/fab.py"
 fi

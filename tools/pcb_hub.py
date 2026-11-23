@@ -147,7 +147,7 @@ class Hub(pk.Board):
     def hole(self, hx, hy):
         x, y = K(hx, hy)
         self.mech(pk.HOLE_FP, "H", x, y)
-        self.taken.append((x - 3.0, y - 3.0, x + 3.0, y + 3.0))       # screw head and boss
+        self.taken.append((x - 3.5, y - 3.5, x + 3.5, y + 3.5))       # screw seat (pk.SCREW_KEEP)
 
     def outline(self, y_front, x1=g.BOARD / 2, y_rear=g.BOARD / 2):
         c = [K(-x1, y_front), K(x1, y_front), K(x1, y_rear), K(-x1, y_rear)]

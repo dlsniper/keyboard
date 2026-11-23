@@ -59,6 +59,9 @@ DECOUPLE_T = 3.2        # expander decoupling: mm in front of its front pin row
 TP_AT = (10.0, 4.6)     # LED_DOUT test pad, in the last LED's cell, east of its diode
 STAB_FP = ("Mounting_Keyboard_Stabilizer", "Stabilizer_Cherry_MX_2.00u")   # Cherry: same spacing for 2u-2.75u
 HOLE_FP = ("MountingHole", "MountingHole_2.2mm_M2")
+SCREW_KEEP = 7.0        # screw seat (user, 2026-11-23): a circle of this diameter round every mounting hole stays free of tracks,
+                        # vias, pads and parts on both outer layers (largest seat: 6.5 mm boss + 0.25); GND pour may stay.
+                        # Rule area SCREW (tracks and vias: DRC and the autorouter); everything by tools/screw_clear.py
 # Port bay, frozen: local frame (a along the rear edge towards the inner end, t rearwards from the F-row cap
 # line), origin on the bay centre line. Port board about 30 x 25 mm; its receptacle looks out of the rear edge.
 BAY = {"width": 30.0, "header": (0.0, 7.0), "screws": ((-11.5, 20.0), (9.0, 20.0))}
@@ -122,6 +125,28 @@ def load_fp(fpid):
     return fp
 
 
+def screw_seat(b, x, y, d=None):
+    """Rule area SCREW round a mounting hole at x, y (mm): no tracks, no vias, F.Cu and B.Cu; a 24-gon round the circle."""
+    r = (d or SCREW_KEEP) / 2 / math.cos(math.pi / 24)
+    z = pcbnew.ZONE(b)
+    z.SetIsRuleArea(True)
+    ls = pcbnew.LSET()
+    ls.AddLayer(pcbnew.F_Cu)
+    ls.AddLayer(pcbnew.B_Cu)
+    z.SetLayerSet(ls)
+    z.SetZoneName("SCREW")
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowZoneFills(False)
+    z.SetDoNotAllowFootprints(False)
+    o = z.Outline()
+    o.NewOutline()
+    for k in range(24):
+        o.Append(pcbnew.FromMM(x + r * math.cos(k * math.pi / 12)), pcbnew.FromMM(y + r * math.sin(k * math.pi / 12)))
+    b.Add(z)
+
+
 class Board:
     def __init__(self, name, force):
         self.name = name
@@ -180,6 +205,8 @@ class Board:
         fp.Reference().SetVisible(False)
         fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
         self._put(fp, x, y, angle, False)
+        if "MountingHole" in fpid[1]:
+            screw_seat(self.b, x, y)
         return fp
 
     def pad_xy(self, ref, pad):
