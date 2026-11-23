@@ -1,10 +1,40 @@
 # Next
 
-State 2026-11-23 (after the cells / hub-joint session: numpad's cells 20 mm from the antenna, hub joint decided, hub boards not touched yet; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the hub session: joint D built, Pico 13 mm east, hub-conn / hub-core / usb-port routed again, antenna check clean everywhere; screw seats open on dial, hub-radio, left, right, numpad, port-module), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Hub session (2026-11-23): joint D on the boards, Pico moved, converter stays
+- **Decisions (user, options UI, drawn on the real boards in FreeCAD: `mech/hub/joint_place.py`, document `hub_tower`,
+  objects `Q_*`)**: posts / notches / hub-conn's own holes as drawn; **Pico 13 mm east** (`PICO_XY` (3, 6); 9 mm was
+  my estimate and gives 17.8 mm at the west-rear screw); **hub-conn's converter stays**: `tools/antenna_clear.py` had
+  taken the standoff's 8 mm for the board spacing (17.5 mm), so L1 is 24.1 mm and U16 30.1 mm from the antenna, not
+  14.6 / 20.6 (corrected: `core_top = g.GAP + PCB_T`). Asked on the way: a u.FL antenna: the Pico 2 W has no socket;
+  on the pods the MDBT50Q-U stays the written fallback, nothing changed.
+- **Geometry (`hub_geom.py`)**: `CORE_XY` (-43.5, -20.3), (-43.5, 17.5), (43.5, -20.3), (43.5, 22.0) = posts = core
+  screws M2 x 14; `CONN_XY` (+-50.5, -42.5), (+-50.5, 46) = hub-conn's M2 x 6; `MOUNT_XY` is the battery board's only;
+  `NOTCH_CLR` 0.5; `STANDOFF` and `HUB_SCREWS` are gone; `UP_MOUNT_XY` 9 mm either side of the receptacle, `UP_X`
+  (-47, -8) (usb-port 39 mm wide). **The posts were shown at y -18.5 / 17.5 / -18.5 / 18.5 as "no part moves": I had
+  checked courtyards only.** At routing three notches lay in scripted inner copper, so three posts moved 1.8-3.5 mm,
+  C39 (220 uF, +5V) 2 mm forward, port C's +5V feed on In2 passes west of its notch (`rail_5v`), PACK5's step is at
+  x 137.5; `Hub.outline(notches=)` draws the slots and a rule area `NOTCH` (all copper layers) round each.
+- **Tower**: `build_tower.py` connector section has the four posts (6.5 mm, bridge to the side wall, insert at the
+  seam) and bosses under `CONN_XY`; every pin-seam lip has the gaps of `MOUNT_XY + CONN_XY + CORE_XY` (12, were 4:
+  one battery-module print fits everywhere). Core, tower, stack section rebuilt: **0 clashes (28 solids)**.
+- **Boards**: hub-core (try 1 / 2), usb-port (VBUS_CONN's In2 diagonal is 1.5 mm wide at `turn_x` 66.2, between the
+  moved west hole and the VBUS_LOCAL bus), hub-conn (second run, try 2 of 4): **ERC 0, DRC 0 errors, parity 0, 0
+  open**; `screw_clear.py`: hub-conn 6 holes, hub-core 4, usb-port 2, all clean; `antenna_clear.py`: **0 parts too
+  near** (hub and the three pod shells). `tools/all.sh --fab`: everything ok except `screw-seats` (boards below),
+  `build/fab/` written. `sim_switchover.py` run (schematic unchanged). Warnings left on hub-conn: `track_dangling`
+  on the +5V trunk (its last 3.4 mm east of port C's feed end in nothing since the feed moved: shorten to
+  `ports[-1] + 9.2` in `rail_5v` at the next routing), 1 `hole_to_hole` (vias /REFR_C and /CHG_HI 0.469 mm, limit
+  0.5; were 3 such warnings), 1 `silk_edge_clearance`.
+- **KiCad's GUI was open on hub-conn during the routing**: reload the board there (do not save the old one over it).
+- **Screw seats still open** (`build/all/screw-seats.log`): dial H901 / H902 (holes move, decided), hub-radio H1,
+  left H5 / H7, right H5 / H6 / H8 / H9, numpad H3 / H5 / H6, port-module H1; and the dial's footprint for the one
+  screwdriver. Not looked at: the hub pod's own antenna against the hub's parts (the check covers the Pico's only).
 
 ## Cells and hub joint session (2026-11-23): two decisions, no board changed
 - **Numpad cells: moved, no exception (user, options UI, shown in FreeCAD)**. Cell 3 is the side column's rearmost
@@ -290,7 +320,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   (record only, no longer matches the board), `sim_crowbar.py` (record).
 - `mech/hub/build_hub.py` stack section (`freecadcmd`, report `build/mech/hub/hub-section.txt`); `build_core.py` core section
   (`HUB_HEIGHT`, `HUB_SUPPORT`, `HUB_OPTIONS`; out `build/mech/hub/core/`); `build_tower.py` tower + seam test pair
-  (`HUB_SCREWS`, `HUB_MAGNETS`; out `build/mech/hub/tower/`); geometry only in `mech/hub/hub_geom.py`. Run after changes
+  (`HUB_MAGNETS`; out `build/mech/hub/tower/`); geometry only in `mech/hub/hub_geom.py`. Run after changes
   to hub_geom; read `report.txt` for the clash count (reports 0 clashes at last run).
 - `mech/case/build_case.py`: `CASE_MODULE=left|right|numpad [CASE_VARIANT=pod] freecadcmd mech/case/build_case.py 2>&1 |
   grep -a "numpad:\|pod variant\|column\|rear cell\|lids:\|cover:\|dial:\|power board:\|CLASH\|clash\|valid\|xception"`; one

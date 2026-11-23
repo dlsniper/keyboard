@@ -22,9 +22,16 @@ T_PCB = 1.6
 GAP = 17.5                  # [user] board to board everywhere: ESQ stack (core/connector) and battery seams
 PITCH = GAP + T_PCB         # 19.1
 HOLE_X = 43.5               # [rev8] M2 holes 3.5 mm from the side edges
-MOUNT_XY = [(sx * HOLE_X, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]      # [rev8] connector layer, battery
+MOUNT_XY = [(sx * HOLE_X, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]      # [rev8] battery board (hub-conn too until 2026-11-23)
 CORE_FRONT_Y = -30.0        # [rev8][user] core board front edge: was room for the NKK UB bodies (board 94 x 77)
-CORE_XY = MOUNT_XY          # [user 2026-11-14] core screws above the screws of the boards below (were at y -26.5 / 26)
+# Joint D (user 2026-11-23, spec 3d): the core screws (M2 x 14) end in inserts at the top of four posts of the connector
+# section, which rise through edge notches in hub-conn to the core seam; hub-conn has four M2 x 6 of its own. Order
+# as MOUNT_XY: west front, west rear, east front, east rear. Shown to the user at y -18.5 / 17.5 / -18.5 / 18.5; three moved
+# at routing for hub-conn's inner copper (+5V trunk on In2 at y -14.5, PACK5's lane at y 15.5): tools/route_hub.py.
+CORE_XY = [(-HOLE_X, -20.3), (-HOLE_X, 17.5), (HOLE_X, -20.3), (HOLE_X, 22.0)]     # posts = core screws [user 2026-11-23, options UI, drawn in FreeCAD: mech/hub/joint_place.py]
+CONN_HOLE_X = 50.5          # hub-conn's own screws, 3.5 mm from its side edges
+CONN_XY = [(-CONN_HOLE_X, -42.5), (-CONN_HOLE_X, 46.0), (CONN_HOLE_X, -42.5), (CONN_HOLE_X, 46.0)]   # [user 2026-11-23] near the corners
+NOTCH_CLR = 0.5             # hub-conn's notch round a post and its bridge to the wall
 
 # --- stack connector, core <-> connector layer (frozen 2x25) ---------------------------------------------------------
 # [user] Samtec ESQ-125 stack-through as rev 8: the same part on both boards, body on the TOP side, the core's tails
@@ -66,17 +73,18 @@ JUSB_XY = (-39.0, 31.0)         # host port cable header (JST GH 11), turned 90 
 # In the rear strip of the connector layer, behind the stack connector: lies flat on two M2 x 3 mm threaded standoffs
 # that stand on hub-conn, receptacle (GCT USB4085, horizontal, through-hole) through the rear wall, its 11-pin cable
 # header at the front edge facing forward. The cable goes to hub-conn's header at JUSB_XY; both plugs are in the open.
-UP_X = (-47.0, -9.0)            # board outline, x (38 mm)
+UP_X = (-47.0, -8.0)            # board outline, x (39 mm; 1 mm more to the east for the hole 9 mm from the receptacle, 2026-11-23)
 UP_Y = (46.49, 61.49)           # board outline, y (15 mm); rear edge 2.51 mm inside the wall face, 0.51 mm from the wall
 UP_STANDOFF = 3.0               # hub-conn top to the port board's underside (the receptacle's pin ends are below)
 UP_REC_X = -20.0                # receptacle centre line
-UP_MOUNT_XY = [(UP_REC_X - 8.0, 57.5), (UP_REC_X + 8.0, 57.5)]     # standoffs left and right of the receptacle
+UP_MOUNT_XY = [(UP_REC_X - 9.0, 57.5), (UP_REC_X + 9.0, 57.5)]     # standoffs left and right of the receptacle (9 mm since 2026-11-23: 7.0 mm screw seat clear of the shell pads)
 UP_GH_XY = (-37.5, 49.6)        # cable header (JST GH 11) origin, mating face to the front
 USB4085 = (8.94, 9.17, 3.46)    # shell width, depth, height; pin A1 is 8.61 mm behind the mouth (KiCad footprint) [check] GCT drawing
 USB4085_OVER = 2.51             # shell beyond the board edge: the mouth is flush with the wall's outer face
 
 # --- core layer ------------------------------------------------------------------------------------------------------
-PICO_XY = (-10.0, 6.0)          # Pico 2 W centre, long axis along X, USB end towards +X (antenna end towards -X wall)
+PICO_XY = (3.0, 6.0)            # Pico 2 W centre, long axis along X, USB end towards +X (antenna end towards -X wall); 13 mm east since
+                                # 2026-11-23 (user): the west core screws are 21 mm from its antenna
 PICO = (51.0, 21.0, 1.0)
 PICO_UNDER = 11.04              # Pico underside above the core board: 8.5 mm socket + 2.54 mm header spacer [check] on the real parts
 # [user] long discrete spring pins, Pico on standard sockets: Mill-Max 0929-7-15-20-75-14-11-0 (catalogue p. 25,
@@ -144,7 +152,6 @@ PIN_SHELVES = {"diag": (("east", 0.0), ("rear", -43.5)),                    # on
 PIN_FORCE = 0.85                # N per spring pin at half stroke (Preci-Dip 813 datasheet; the Mill-Max 827 had 0.59)
 MAGNET_PULL = 10.0              # N per pair through 2 x SKIN [estimate, grade unknown]: the seam test piece measures it
 PORT_CUT = (13.0, 7.0)          # module-port openings in the front wall: USB-C plug overmold (12.35 x 6.5 max) + play [check] on the cable
-STANDOFF = (4.0, 8.0, 6.0)      # M2 hex standoff, male / female: across flats, body (= hub-conn top to the core seam), stud
 BASE_FLOOR = 2.0                # [rev8]
 FOOT = (13.3, 1.0, 3.5)         # [rev8] 3M Bumpon SJ5012: recess diameter, recess depth, foot height
 FOOT_IN = 10.0                  # foot centres from the outer faces

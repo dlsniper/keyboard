@@ -160,13 +160,13 @@ def chain(c):
             if not min(ends[n]) < x - 0.55 and x + 0.55 < max(ends[n]):
                 sys.exit(f"exit of PACK{n} is off its lane")
             c.via(net, x - 0.55, y); c.via(net, x + 0.55, y)
-            s = 1 if (ex if n != 5 else 138.5) > x else -1          # two more along the lane, where the trunk runs over it
+            s = 1 if (ex if n != 5 else 137.5) > x else -1          # two more along the lane, where the trunk runs over it
             for d in (1.65, 2.75):
                 if min(ends[n]) + 0.4 <= x + s * d <= max(ends[n]) - 0.4:
                     c.via(net, x + s * d, y)
                 else:
                     print(f"PACK{n}: no lane under an exit via at {x + s * d:.2f}")
-            path = [(x, y), (ex, y), (ex, ey + 1.1)] if n != 5 else [(x, y), (138.5, y), (138.5, 84.5), (ex, 84.5), (ex, ey + 1.1)]
+            path = [(x, y), (ex, y), (ex, ey + 1.1)] if n != 5 else [(x, y), (137.5, y), (137.5, 84.5), (ex, 84.5), (ex, ey + 1.1)]
             c.track(net, path, TRUNK_W, I2)                     # PACK5 steps round the mounting hole
         for dy in (0.0, 1.1):                                   # four entry vias (robustness review 6)
             c.via(net, ex - 0.55, ey + dy); c.via(net, ex + 0.55, ey + dy)
@@ -362,7 +362,12 @@ def rail_5v(c):
         if ux < px + 10:
             sys.exit(f"port {p}: the source switch's input pins do not face east")
         bx = px + 13.2
-        c.track("+5V", [(px + 12.2, ty), (px + 12.2, uy + 0.6)], 3.0, I2)
+        notch = [100 - ny for nx, ny in ph.g.CORE_XY if 100 + nx - 5.5 < px + 12.2 + 1.5 and ty < 100 - ny < uy]
+        if notch:                                   # port C: the feed passes west of the east-front post's notch, then back under the switch
+            turn = notch[0] + ph.g.BOSS_D / 2 + ph.g.NOTCH_CLR + 2.2
+            c.track("+5V", [(px + 9.2, ty), (px + 9.2, turn), (px + 12.2, turn + 3.0), (px + 12.2, uy + 0.6)], 3.0, I2)
+        else:
+            c.track("+5V", [(px + 12.2, ty), (px + 12.2, uy + 0.6)], 3.0, I2)
         for x, y in ((bx, uy - 0.55), (bx, uy + 0.55), (px + 12.2, uy)):       # EN and FLT, the pins above and below, leave east past them
             c.via("+5V", x, y)
         c.track("+5V", [(bx, uy - 0.55), (bx, uy + 0.55)], 0.8)
@@ -696,8 +701,11 @@ def usb_port_copper(b):
     # VBUS_CONN on inner 2
     band_y = MM(c.fps[u].GetPosition().y) - 2.9                 # through the IN vias
     front = c.pad(j, "A9")[1] + 2.19                            # along the front of the pin rows: 0.54 mm to their pads
-    turn_x = 67.0
-    c.track("VBUS_CONN", [(L(0.95, 0)[0], band_y), (turn_x, band_y), (turn_x + (front - band_y), front), (c.pad(j, "A4")[0], front)], 2.0, I2)
+    turn_x = 66.2                                               # the diagonal (1.5 mm wide) passes 0.8 mm from the west hole (9 mm from the
+    end_x = turn_x + (front - band_y)                           # receptacle since 2026-11-23) and 0.55 mm from the VBUS_LOCAL bus's east end
+    c.track("VBUS_CONN", [(L(0.95, 0)[0], band_y), (turn_x, band_y)], 2.0, I2)
+    c.track("VBUS_CONN", [(turn_x, band_y), (end_x, front)], 1.5, I2)
+    c.track("VBUS_CONN", [(end_x, front), (c.pad(j, "A4")[0], front)], 2.0, I2)
     for a, bb in (("A9", "B4"), ("A4", "B9")):
         if abs(c.pad(j, a)[0] - c.pad(j, bb)[0]) > 0.01 or c.fps[j].FindPadByNumber(a).GetNetname().lstrip("/") != "VBUS_CONN":
             sys.exit("usb-port: receptacle VBUS pins are not in pairs")

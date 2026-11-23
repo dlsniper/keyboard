@@ -1,6 +1,6 @@
 """Hub tower under the core section: connector section, battery module, base, seam test pair (M3 session 6).
 
-  HUB_SCREWS=standoff|long HUB_MAGNETS=diag|sides|three /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd mech/hub/build_tower.py
+  HUB_MAGNETS=diag|sides|three /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd mech/hub/build_tower.py
   HUB_OPTIONS=1 ... (or exec in the GUI): document "hub_tower_options", the variants side by side
   output: build/mech/hub/tower/ (STL as printed, report.txt; read its last line, freecadcmd exits 0 on an exception);
   GUI document "hub_tower" (whole tower, the core section and the radio lid from build_core.py)
@@ -8,17 +8,17 @@
 Numbers: mech/hub/hub_geom.py. Helpers and the core section come from build_core.py (imported, its main() does not run).
 
 Seams. Pin seams (base / battery module / connector section; the chain's 16 spring pins push them apart): the lower side has
-build_core's band and lip with the key, the upper side the board's four insert bosses (the lip has gaps for their bridges).
+build_core's band and lip with the key, the upper side the board's four insert bosses (the lip has gaps for their bridges:
+one lip for every seam, so it has the gaps of the battery board's bosses, of hub-conn's bosses and of the four posts).
 Magnets (HUB_MAGNETS, g.PIN_SHELVES): the lid's rear-wall pair does not hold here (hold() prints why), so
   diag   one shelf mid-way on the east wall, one in the rear-west corner: only the east one overhangs the battery board
   sides  rev 8: mid-way on both side walls; both overhang the board, which then goes in under one of them
   three  east wall and both rear corners
 Screwed seam core / connector: the lip is the inner half of the wall (hub-conn is 108 mm in a 110 mm tower: nothing may
-stand inside the wall above it). How the core's screws meet hub-conn's screws, which are right under them (HUB_SCREWS):
-  standoff  hub-conn is held by four M2 hex standoffs (stud down into the inserts); the core's bosses stand on them and
-            the core's screws end in them. hub-conn stays down when the core is pulled off the 2x25 stack connector.
-  long      four M2 x 25 through core board, boss, a loose printed sleeve and hub-conn into the inserts; with the screws
-            out nothing holds hub-conn
+stand inside the wall above it). Joint D (user, 2026-11-23): four posts of the connector section rise at g.CORE_XY from
+under hub-conn through edge notches in the board to the seam, with an insert at the top; the core's bosses stand on them
+and the core's screws (M2 x 14) end in them. hub-conn is held by four M2 x 6 of its own at g.CONN_XY (insert bosses under
+it) and stays down when the core is pulled off the 2x25 stack connector. No standoffs, no second screw length.
 hub-conn goes in from the top with the host port board on it: the rear wall has a slot, open to the seam, for the
 receptacle (the core section closes it).
 """
@@ -93,6 +93,15 @@ def band_lip(z, gaps):
     return band.fuse(lip)
 
 
+def bridge(x, y, z0, z1, over, w=g.BOSS_D):
+    """Box from a boss axis to the side wall (over: how far into the wall)."""
+    sx = 1 if x > 0 else -1
+    return box(min(x, sx * (XI + over)), max(x, sx * (XI + over)), y - w / 2, y + w / 2, z0, z1)
+
+
+LIP_GAPS = g.MOUNT_XY + g.CONN_XY + g.CORE_XY
+
+
 def pin_lower(z, shelves, zfloor=None, gaps=()):
     """Lower side of a pin seam at z. Returns (solid, pockets to cut, magnets)."""
     gaps, add, pockets, magnets = list(gaps), [], [], []
@@ -104,13 +113,12 @@ def pin_lower(z, shelves, zfloor=None, gaps=()):
         zp = z - g.SKIN - M[2] - 0.4
         pockets.append(wb(wall, c - M[0] / 2 - g.POCKET_CLR, c + M[0] / 2 + g.POCKET_CLR, 0.4, SHELF_D + 1, zp, z - g.SKIN))
         magnets.append(wb(wall, c - M[0] / 2, c + M[0] / 2, 0.7, 0.7 + M[1], z - g.SKIN - M[2], z - g.SKIN))
-    for x, y in g.MOUNT_XY:                                                        # the board bosses' bridges to the wall
-        sx = 1 if x > 0 else -1
-        gaps.append(box(min(x, sx * (XI + 1)), max(x, sx * (XI + 1)), y - g.BOSS_D / 2 - 0.3, y + g.BOSS_D / 2 + 0.3, z, z + 5))
+    for x, y in LIP_GAPS:                                                          # the board bosses' and posts' bridges to the wall
+        gaps.append(bridge(x, y, z, z + 5, 1, g.BOSS_D + 0.6))
     return fuse([band_lip(z, gaps)] + add), pockets, magnets
 
 
-def pin_upper(z, shelves, zb):
+def pin_upper(z, shelves, zb, holes=g.MOUNT_XY):
     """Upper side of a pin seam at z, board bottom at zb. Returns (solid, cuts, magnets)."""
     c = g.LIP_CLR
     cuts = [box(g.KEY_X - g.KEY_W / 2 - g.KEY_CLR, g.KEY_X + g.KEY_W / 2 + g.KEY_CLR, YF + c - g.KEY_D - g.KEY_CLR, YF + 0.1, z - 1, z + g.LIP_H + g.KEY_CLR)]
@@ -119,10 +127,9 @@ def pin_upper(z, shelves, zb):
         add.append(wb(wall, cc - SHELF_L / 2, cc + SHELF_L / 2, 0, SHELF_D, z, z + SHELF_T))
         cuts.append(wb(wall, cc - M[0] / 2 - g.POCKET_CLR, cc + M[0] / 2 + g.POCKET_CLR, 0.4, SHELF_D + 1, z + g.SKIN, z + g.SKIN + M[2] + 0.4))
         magnets.append(wb(wall, cc - M[0] / 2, cc + M[0] / 2, 0.7, 0.7 + M[1], z + g.SKIN, z + g.SKIN + M[2]))
-    for x, y in g.MOUNT_XY:
-        sx = 1 if x > 0 else -1
+    for x, y in holes:
         add.append(cyl(g.BOSS_D, x, y, z, zb))
-        add.append(box(min(x, sx * (XI + 0.5)), max(x, sx * (XI + 0.5)), y - g.BOSS_D / 2, y + g.BOSS_D / 2, z, zb))
+        add.append(bridge(x, y, z, zb, 0.5))
         cuts.append(cyl(g.INSERT[0], x, y, zb - g.INSERT[1] - 0.01, zb + 0.01))
     return fuse(add), cuts, magnets
 
@@ -133,10 +140,13 @@ def finish(s, cuts):
     return s.removeSplitter()
 
 
-def pcb(x0, x1, y0, y1, z):
+def pcb(x0, x1, y0, y1, z, holes=g.MOUNT_XY, notches=()):
     s = box(x0, x1, y0, y1, z, z + g.T_PCB)
-    for x, y in g.MOUNT_XY:
+    for x, y in holes:
         s = s.cut(cyl(2.2, x, y, z - 1, z + 3))
+    for x, y in notches:
+        w = g.BOSS_D + 2 * g.NOTCH_CLR
+        s = s.cut(cyl(w, x, y, z - 1, z + 3)).cut(bridge(x, y, z - 1, z + 3, 1, w))
     return s
 
 
@@ -175,10 +185,13 @@ def module(i, shelves):
     return s, refs
 
 
-def connector(shelves, screws):
+def connector(shelves):
     zb, z1 = LV["conn"], LV["core"] - g.SPLIT
     z0, zt = zb - g.SKIRT, zb + g.T_PCB
-    up, cuts, magnets = pin_upper(z0, shelves, zb)
+    up, cuts, magnets = pin_upper(z0, shelves, zb, g.CONN_XY)
+    for x, y in g.CORE_XY:                                                         # posts through hub-conn's notches, insert at the seam
+        up = up.fuse(cyl(g.BOSS_D, x, y, z0, z1)).fuse(bridge(x, y, z0, z1, 0.5))
+        cuts.append(cyl(g.INSERT[0], x, y, z1 - g.INSERT[1], z1 + 0.01))
     lip = box(-XI - g.RAB_T, XI + g.RAB_T, YF - g.RAB_T, YR + g.RAB_T, z1, z1 + g.RAB_H).cut(box(-XI, XI, YF, YR, z1 - 1, z1 + 3))
     lip = lip.cut(box(g.KEY_X - g.KEY_W / 2 - g.KEY_CLR, g.KEY_X + g.KEY_W / 2 + g.KEY_CLR, YF - 2, YF + 1, z1, z1 + 3))
     zc = zt + g.USBC[2] / 2
@@ -192,7 +205,7 @@ def connector(shelves, screws):
     jx, jy = g.JUSB_XY
     px, py = g.CHAIN_PADS_XY
     parts, refs = {"connector-section": s}, {}
-    refs["board"] = (pcb(-g.CONN_X, g.CONN_X, g.CONN_FRONT, g.CONN_REAR, zb), "board")
+    refs["board"] = (pcb(-g.CONN_X, g.CONN_X, g.CONN_FRONT, g.CONN_REAR, zb, g.CONN_XY, g.CORE_XY), "board")
     refs["parts"] = (Part.makeCompound(
         [box(sx_ - 32.0, sx_ + 32.0, sy_ - g.ESQ_W / 2, sy_ + g.ESQ_W / 2, zt, zt + g.ESQ_BODY_H), box(sx_ - 31.75, sx_ + 31.75, sy_ - 1.6, sy_ + 1.6, zt - g.ESQ_TAIL, zb),
          cyl(g.CAN[0], 30, 0, zt, zt + g.CAN[1]), box(jx - 3.2, jx + 3.2, jy - 9.1, jy + 9.1, zt, zt + 4.05)]
@@ -201,12 +214,9 @@ def connector(shelves, screws):
         [box(g.UP_X[0], g.UP_X[1], g.UP_Y[0], g.UP_Y[1], zu, zu + g.T_PCB), box(rx - rw / 2, rx + rw / 2, g.REAR_Y - rd, g.REAR_Y, zu + g.T_PCB, zu + g.T_PCB + rh)]
         + [cyl(4.0, x, y, zt, zu) for x, y in g.UP_MOUNT_XY]), "pod")
     refs["magnets"] = (Part.makeCompound(magnets), "magnet")
-    if screws == "standoff":
-        refs["standoffs"] = (Part.makeCompound([bc.hexagon(g.STANDOFF[0], x, y, zt, zt + g.STANDOFF[1]).fuse(cyl(2.0, x, y, zt - g.STANDOFF[2], zt)) for x, y in g.MOUNT_XY]), "pin")
-    else:
-        x, y = g.MOUNT_XY[0]
-        parts["sleeve"] = cyl(g.BOSS_D, x, y, zt, z1).cut(cyl(g.M2_CLEAR, x, y, zt - 1, z1 + 1))
-        refs["sleeves"] = (Part.makeCompound([cyl(g.BOSS_D, x, y, zt, z1).cut(cyl(g.M2_CLEAR, x, y, zt - 1, z1 + 1)) for x, y in g.MOUNT_XY[1:]]), "loose")
+    refs["screws"] = (Part.makeCompound([cyl(2.0, x, y, zt - 6.0, zt).fuse(cyl(3.8, x, y, zt, zt + 2.0)) for x, y in g.CONN_XY]          # hub-conn: M2 x 6
+                                        + [cyl(2.0, x, y, LV["core"] + g.T_PCB - 14.0, LV["core"] + g.T_PCB).fuse(cyl(3.8, x, y, LV["core"] + g.T_PCB, LV["core"] + g.T_PCB + 2.0))
+                                           for x, y in g.CORE_XY]), "pin")                                                               # core: M2 x 14
     return parts, refs
 
 
@@ -246,7 +256,7 @@ def show(doc, name, shape, col, dx=0.0):
         o.ViewObject.Transparency = {"shell": 35, "lid": 70}.get(col, 0)
 
 
-def tower(screws, magnets):
+def tower(magnets):
     """Everything from the base to the lid. Returns items {name: (shape, colour, is_ref)} and the printed parts."""
     shelves = g.PIN_SHELVES[magnets]
     items, prints = {}, {}
@@ -259,7 +269,7 @@ def tower(screws, magnets):
         items[f"battery{i}-module"] = (s, "shell", False)
         prints["battery-module"] = s
         items.update({f"battery{i}_{k}": (v[0], v[1], True) for k, v in refs.items()})
-    parts, refs = connector(shelves, screws)
+    parts, refs = connector(shelves)
     prints.update(parts)
     items.update({k: (v, "loose" if k == "sleeve" else "shell", False) for k, v in parts.items()})
     items.update({f"conn_{k}": (v[0], v[1], True) for k, v in refs.items()})
@@ -273,7 +283,7 @@ def main():
     report = []
     os.makedirs(OUT, exist_ok=True)
     options = bool(os.environ.get("HUB_OPTIONS"))
-    screws, magnets = os.environ.get("HUB_SCREWS", "standoff"), os.environ.get("HUB_MAGNETS", "diag")
+    magnets = os.environ.get("HUB_MAGNETS", "diag")
     for name, sh in list(g.PIN_SHELVES.items()) + [("as the lid (rear wall only)", tuple(("rear", x) for x in g.SHELF_X))]:
         h = hold(sh)
         report.append(f"hold, magnets {name}: " + ", ".join(f"{k} edge {v:.2f}" for k, v in h.items()) + f"  (least {min(h.values()):.2f}; under 1 the seam opens; "
@@ -288,22 +298,12 @@ def main():
             show(doc, pre + "module", s, "shell", 150.0 * i)
             for k, v in refs.items():
                 show(doc, pre + k, v[0], v[1], 150.0 * i)
-        core = bc.build()[0]["core-section"]
-        for i, name in enumerate(("standoff", "long")):
-            parts, refs = connector(g.PIN_SHELVES[magnets], name)
-            pre, dx = f"S{i + 1}_{name}__", 150.0 * (i + len(g.PIN_SHELVES))
-            show(doc, pre + "core_section", core, "lid", dx)
-            show(doc, pre + "core_board", box(-47, 47, g.CORE_FRONT_Y, 47, LV["core"], LV["core"] + g.T_PCB), "board", dx)
-            for k, v in parts.items():
-                show(doc, pre + k, v, "loose" if k == "sleeve" else "shell", dx)
-            for k, v in refs.items():
-                show(doc, pre + k, v[0], v[1], dx)
         doc.recompute()
     else:
         if App.listDocuments().get("hub_tower"):
             App.closeDocument("hub_tower")
         doc = App.newDocument("hub_tower")
-        items, prints = tower(screws, magnets)
+        items, prints = tower(magnets)
         for k, (s, col, _) in items.items():
             show(doc, k, s, col)
         tp, tm = test_pair(g.PIN_SHELVES[magnets])
@@ -317,14 +317,12 @@ def main():
         zb = LV["battery1"]
         east = max((XI - SHELF_D for w, _ in g.PIN_SHELVES[magnets] if w == "east"), default=XI)
         west = max((XI - SHELF_D for w, _ in g.PIN_SHELVES[magnets] if w == "west"), default=XI)
-        report.append(f"screws {screws}, magnets {magnets}, {N_BATT} battery modules: base 0 .. {g.BASE_H:.1f}, battery module {g.PITCH:.1f} mm, "
+        report.append(f"joint D, magnets {magnets}, {N_BATT} battery modules: base 0 .. {g.BASE_H:.1f}, battery module {g.PITCH:.1f} mm, "
                       f"connector section {LV['conn'] - g.SKIRT:.1f} .. {LV['core'] - g.SPLIT:.1f} ({LV['core'] - g.SPLIT - LV['conn'] + g.SKIRT:.1f} mm)")
         report.append(f"battery board (94 mm) between the shelves: opening {east + west:.1f} mm; goes in {max(0.0, 47 - east) + 0.3:.1f} mm off centre"
                       + (", under the west shelf first" if west < 47 else "") + f"; holder to the west shelf when shifted: {(-g.HOLDER[0] / 2 + g.HOLDER_XY[0]) - (47 - east + 0.3) + west:.2f} mm" * (west < 47))
-        if screws == "standoff":
-            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + 3:.0f} into M2 x {g.STANDOFF[1]:.0f} + {g.STANDOFF[2]:.0f} standoffs (stud {g.STANDOFF[2] - g.T_PCB:.1f} mm in the insert); battery boards M2 x 6")
-        else:
-            report.append(f"core screws: M2 x {g.T_PCB + g.SPLIT + g.STANDOFF[1] + g.T_PCB + 4:.0f} (M2 x 25) through core board, boss, sleeve and hub-conn; battery boards M2 x 6")
+        report.append(f"core screws: M2 x 14 through core board and boss into the posts at {g.CORE_XY} ({14 - g.T_PCB - g.SPLIT:.1f} mm in the insert); "
+                      f"hub-conn M2 x 6 at {g.CONN_XY}; battery boards M2 x 6")
         report.append(f"host receptacle top {LV['conn'] + g.T_PCB + g.UP_STANDOFF + g.T_PCB + g.USB4085[2] - (LV['core'] - g.SPLIT):+.2f} mm against the core seam; "
                       f"stack tails end {g.ESQ_TAIL - g.T_PCB - g.SKIRT:.2f} mm under the connector section's seam (base floor is {g.BASE_H - g.BASE_FLOOR:.1f} mm under it)")
         for k, s in list(prints.items()) + list(tp.items()):

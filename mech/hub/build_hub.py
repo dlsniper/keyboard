@@ -87,7 +87,7 @@ for i in range(1, N_BATT + 1):
 
 # ---- connector layer ------------------------------------------------------------------------------------------------
 z = lv["conn"]
-board("conn", z, g.MOUNT_XY, y0=g.CONN_FRONT, x1=g.CONN_X, y1=g.CONN_REAR)
+board("conn", z, g.CONN_XY, y0=g.CONN_FRONT, x1=g.CONN_X, y1=g.CONN_REAR)
 esq("conn", z)
 # host port board in the rear strip, on two standoffs; cable header at its front edge, hub-conn's header at JUSB_XY
 zu = z + top + g.UP_STANDOFF
@@ -107,7 +107,7 @@ checks.append(("usb-port: board rear edge to the rear wall", (g.REAR_Y - g.WALL)
 checks.append(("usb-port: board rear edge to the receptacle mouth flush with the wall's outer face: left of the 0.05 mm allowed",
                0.05 - abs(g.REAR_Y - g.UP_Y[1] - g.USB4085_OVER), None))
 checks.append(("usb-port: plug top to the core board's expansion header pins (z, 3 mm pins)", (g.GAP - 3.0) - (g.UP_STANDOFF + top + 3.8), None))
-checks.append(("usb-port: standoff to the receptacle's shell lug (x)", 8.0 - 2.31 - (4.325 + 0.45), None))
+checks.append(("usb-port: standoff to the receptacle's shell lug (x)", g.UP_MOUNT_XY[1][0] - g.UP_REC_X - 2.31 - (4.325 + 0.45), None))
 for p, x in zip("ABC", g.PORT_X):
     add(f"conn_port_{p}", box(x - g.USBC[0] / 2, x + g.USBC[0] / 2, -g.BOARD / 2 - g.USBC_NOSE, -g.BOARD / 2 - g.USBC_NOSE + g.USBC[1],
                               z + top, z + top + g.USBC[2]), "part")

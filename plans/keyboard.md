@@ -1188,12 +1188,19 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
 - **Hub converter (user)**: the TPS552892 and its inductor on hub-conn are to **move away from under the Pico's
   antenna** (not chosen: rule only and measure at M4; turn the Pico). Measured to the parts' tops the inductor
   (7 mm high) is 14.6 mm from the antenna and the converter 20.6 mm; the inductor needs 13.7 mm or more in plan
-  from the antenna area (x 64.5 .. 71.0, y 85.1 .. 102.9 in the hub board frame). Not done yet (next.md).
+  from the antenna area (x 64.5 .. 71.0, y 85.1 .. 102.9 in the hub board frame). **Withdrawn (user, 2026-11-23, hub
+  session, options UI): the converter stays.** Those numbers were wrong: `tools/antenna_clear.py` took the standoff's
+  8 mm (hub-conn to the core seam) for the board spacing, which is 17.5 mm. The Pico's antenna is 31.1 mm above
+  hub-conn: inductor 24.1 mm, converter 30.1 mm, both pass where they are (check corrected). Not chosen: move anyway.
 - **Later the same day (user, options UI), not done yet**: the dial's two holes move until the 7.0 mm circle is
   free (not chosen: exception at 4.3 mm for the button head, larger board); usb-port's holes go from 8 to 9 mm
   either side of the receptacle, with hub-conn's H5 / H6 (not chosen: exception at 5.2 mm); **the Pico moves about
   9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
-  chosen: nylon hardware there, signed exception). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
+  chosen: nylon hardware there, signed exception). **Done in the hub session (2026-11-23): the Pico is 13 mm east,
+  `PICO_XY` (3, 6)** (user, options UI: 9 mm was my estimate and leaves the west-rear screw at 17.8 mm; 11.6 mm is the
+  least, 13 gives 21 mm; not chosen: 12 mm, Pico stays with the west screws at y -23 / +34.2, Pico stays with a signed
+  exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one); usb-port's holes are at 9 mm and its
+  board is 39 mm wide (1 mm more to the east, edge web 1.9 mm). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
   1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
   change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No
@@ -1211,8 +1218,17 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   not under the core's screws. Not chosen: M2 x 25 through a pillar of the core section, with or without two screws
   of hub-conn's own (second screw length, pillars 8 mm under the seam; without own screws hub-conn comes up with the
   core on the stack connector); threaded spacers soldered on hub-conn (the solder joints carry clamp and torque).
-  Not applied yet: the places of posts, notches and hub-conn's holes are to be drawn on the real boards and shown
-  before placement (the core screws' places are free now and can be put 20 mm from the Pico's antenna).
+  **Places (user, 2026-11-23, options UI, drawn on the real boards: `mech/hub/joint_place.py`)**: posts = core screws
+  at x -43.5, y -20.3 / +17.5 and x +43.5, y -20.3 / +22.0 (`CORE_XY`: the gaps in hub-conn's edge strips that take a
+  7.5 x 14.25 mm notch; the west-rear notch is 0.65 mm from the J_USB header's courtyard). Shown to the user at
+  y -18.5 / +17.5 / -18.5 / +18.5 as "no part moves"; that check had looked at courtyards only, and at routing three
+  notches lay in hub-conn's scripted inner copper (+5V trunk and port C's feed on In2, PACK5's lane), so three posts
+  moved 1.8-3.5 mm, the 220 uF can on +5V 2 mm forward, port C's feed passes west of its notch and PACK5's step is
+  1 mm further west; each notch has a rule area `NOTCH` (no tracks, no vias, all layers);
+  hub-conn's own screws near its corners at (+-50.5, -42.5) and (+-50.5, +46) (`CONN_XY`: beside the usb-port board,
+  clear of the rear-west magnet shelf, the rear pair 5 mm from the stack connector). The battery board keeps
+  `MOUNT_XY`. Every pin seam's lip has the gaps of all three hole sets (12, were 4), so one battery-module print fits
+  under either. Not chosen: own screws beside the posts, posts at y +-20 (J_USB header and the 220 uF can move).
 
 ## 4. Firmware
 

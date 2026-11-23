@@ -144,7 +144,8 @@ def main():
     verbose = "-v" in sys.argv
     import hub_geom as g
     core, conn, port = load("hub-core"), load("hub-conn"), load("usb-port")
-    core_top = g.STANDOFF[1] + PCB_T                          # hub-conn's top face is z = 0
+    core_top = g.GAP + PCB_T                                  # hub-conn's top face is z = 0 (until 2026-11-23 this read the standoff's 8 mm,
+                                                              # which is the seam, not the core board: hub-conn's parts came out 9.5 mm too near)
     ant = pico_antenna(core)
     ant_z = core_top + g.PICO_UNDER + 1.0                     # top of the Pico's board
     print(f"hub: Pico antenna x {ant[0]:.1f} .. {ant[2]:.1f}, y {ant[1]:.1f} .. {ant[3]:.1f}, {ant_z:.1f} mm above hub-conn")

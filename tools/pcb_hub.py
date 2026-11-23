@@ -149,10 +149,36 @@ class Hub(pk.Board):
         self.mech(pk.HOLE_FP, "H", x, y)
         self.taken.append((x - 3.5, y - 3.5, x + 3.5, y + 3.5))       # screw seat (pk.SCREW_KEEP)
 
-    def outline(self, y_front, x1=g.BOARD / 2, y_rear=g.BOARD / 2):
-        c = [K(-x1, y_front), K(x1, y_front), K(x1, y_rear), K(-x1, y_rear)]
-        for a, b in zip(c, c[1:] + c[:1]):
-            self.line(a, b)
+    def outline(self, y_front, x1=g.BOARD / 2, y_rear=g.BOARD / 2, notches=()):
+        """Rectangle; notches (hub x, y of a post's axis): slots from the side edge with a round end (joint D)."""
+        self.line(K(-x1, y_front), K(x1, y_front))
+        self.line(K(x1, y_rear), K(-x1, y_rear))
+        r = g.BOSS_D / 2 + g.NOTCH_CLR
+        for sx in (-1, 1):
+            y = y_front
+            for nx, ny in sorted((n for n in notches if n[0] * sx > 0), key=lambda n: n[1]):
+                self.line(K(sx * x1, y), K(sx * x1, ny - r))
+                self.line(K(sx * x1, ny - r), K(nx, ny - r))
+                self.arc(K(nx, ny - r), K(nx - sx * r, ny), K(nx, ny + r))
+                self.line(K(nx, ny + r), K(sx * x1, ny + r))
+                box = (100 + min(nx - sx * r, sx * x1) - 0.35, 100 - ny - r - 0.35, 100 + max(nx - sx * r, sx * x1) + 0.35, 100 - ny + r + 0.35)
+                self.taken.append((box[0] - 0.15, box[1] - 0.15, box[2] + 0.15, box[3] + 0.15))
+                z = pcbnew.ZONE(self.b)                 # the autorouter and the finishing pass know the outline as a rectangle
+                z.SetIsRuleArea(True)
+                ls = pcbnew.LSET()
+                for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+                    ls.AddLayer(layer)
+                z.SetLayerSet(ls)
+                z.SetZoneName("NOTCH")
+                z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False)
+                z.SetDoNotAllowZoneFills(False); z.SetDoNotAllowFootprints(False)
+                o = z.Outline()
+                o.NewOutline()
+                for qx, qy in ((box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])):
+                    o.Append(pcbnew.FromMM(qx), pcbnew.FromMM(qy))
+                self.b.Add(z)
+                y = ny + r
+            self.line(K(sx * x1, y), K(sx * x1, y_rear))
 
     def pack(self, refs, zone):
         """Bottom-left fill of `refs` (largest first) into zone = hub (x0, x1, y0, y1), from the rear towards the front."""
@@ -376,8 +402,8 @@ def port(bd, p, px):
 def hub_conn(force):
     bd = Hub("hub-conn", force)
     bd.b.SetCopperLayerCount(4)
-    bd.outline(g.CONN_FRONT, g.CONN_X, g.CONN_REAR)       # 108 x 108 since the tower grew (user, 2026-11-14); parts stay where they were
-    for x, y in g.MOUNT_XY + g.UP_MOUNT_XY:               # the last two carry the host port board's standoffs
+    bd.outline(g.CONN_FRONT, g.CONN_X, g.CONN_REAR, g.CORE_XY)     # 108 x 108 since the tower grew (user, 2026-11-14); four notches for the posts (joint D)
+    for x, y in g.CONN_XY + g.UP_MOUNT_XY:                # the last two carry the host port board's standoffs
         bd.hole(x, y)
     bd.fix(bd.by_value("STACK"), *g.STACK_XY, angle=90)
     bd.fix(bd.by_value("J_USB"), *g.JUSB_XY, angle=90, by="box")
@@ -427,8 +453,8 @@ def hub_conn(force):
     bd.put(c32, 74.3, 70.9, 180)
     bd.put(bd.sel("Q", "VBUS_IN", "SYS"), 79.0, 74.0, 270)
     bd.put(bd.sel("Q", "QB_G", "SYS"), 83.5, 81.5, 0)
-    bd.put(c45, 59.5, 128.0, 180)
-    bd.taken += [(78.2, 67.4, 81.0, 92.2), (84.8, 79.8, 88.6, 83.2), (60.8, 124.9, 65.2, 126.6),
+    bd.put(c45, 59.5, 130.0, 180)                         # 2 mm forward of where it was: the west-front notch ends at y 124.05
+    bd.taken += [(78.2, 67.4, 81.0, 92.2), (84.8, 79.8, 88.6, 83.2), (60.8, 126.9, 65.2, 128.6),
                  (53.5, 61.5, 57.5, 76.5)]                                                # SYS trunk, VBUS_IN vias; VBAT; C45 vias; VBUS_IN bar
     for col, n in enumerate(COL_PACK):
         stage(bd, col, n)
