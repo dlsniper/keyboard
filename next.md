@@ -220,7 +220,11 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Download Raytac "Footprint & Design Guide" for MDBT50Q (https://www.raytac.com, Download page; no direct link found) to
   `build/ds/raytac/`.
 - Pick the order options at D7 (surface finish, mask colour, quantities, inner copper) after M4 step 2.
-- Decide if the pod's USB-C should move off the rear edge (review item 5, antenna band; currently stays).
+- **Decided 2026-11-23 (user): move the pod's USB-C if that is better for the antenna.** Not done yet: it waits for
+  Raytac's guide (the real keep-out figure; download from the MDBT50Q-P1MV2 product page, with that part's spec, to
+  `build/ds/raytac/`) and for Freerouting (`pod` is placed and routed again; the user is fixing the jar's access in
+  a separate session). The position is a choice with shell consequences (cover opening, tray notch, lead plug J2,
+  hub carrier): show the candidates in FreeCAD and ask through the options UI. Nothing was changed on 2026-11-23.
 
 ## Open: before ordering PCBs
 - hub-conn: TPS552892 FB divider path and COMP change calculated, not simulated; FB is about 8 mm long.
