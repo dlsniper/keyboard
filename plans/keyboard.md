@@ -496,7 +496,7 @@ and are checked against their datasheets when the schematics are written.
     again: DRC 0, parity 0, band 0 mm2 of copper, 0 foreign pads. Cover: 13 x 7 mm opening in its west wall (mouth
     7.9 mm inside on numpad / left, 4.1 mm on right), no rear opening, no notch in the rail's rear wall. Plug: over the
     rear cell lid (numpad, left), out of the split-side face (right), towards the tower's centre (hub). Not chosen:
-    leave it, top-entry receptacle. Not fixed by this: pod-power under the antenna (11.4 mm board to board).
+    leave it, top-entry receptacle. Not fixed by this: pod-power under the antenna (11.4 mm board to board; measured and signed off the same day, 3d).
   - **Tray and rail are one print** (107.6 x 181.4 x 19 mm; wired tray unchanged, 88.6 x 154.4). Feet at the four
     corners of the larger rectangle; the tilt bars run on under the side leg and are computed from the new rear feet.
     A wired module that goes wireless gets a new tray.
@@ -1172,7 +1172,13 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   on every layer; the Pico's antenna end free), **no switching converter, inductor, crystal / clock part or steel
   hardware within 20 mm of an antenna, measured in 3D across the boards of one shell**, unless it is listed in
   `EXCEPTIONS` of `tools/antenna_clear.py` with its reason; only the user signs an exception off. Not chosen:
-  maker's keep-out only, 30 mm. Signed: the pod's Y1 (the crystal belongs at the module's pins 17 / 18).
+  maker's keep-out only, 30 mm. Signed: the pod's Y1 (the crystal belongs at the module's pins 17 / 18);
+  **pod-power's U1, U2, L1, L2 and its screws H1, H2 in the three pod shells (user, 2026-11-23)**: 11.7 mm at worst
+  (left: L1), the antenna stands over another third of the board in each shell and height alone is 11-12 mm, so no
+  place on the one board passes everywhere; range is measured at bring-up, fallback MDBT50Q-U. Not chosen: converters
+  on the underside, both converter layouts drawn anew in the front strip (15-16 mm at best), the board out from under
+  the pod. The check covers the pod shells (pod-power and the AA cells) from `build/case/<module>-pod/report.txt`.
+  Open: numpad's two rear cells at 17.4 / 19.8 mm.
 - **Hub converter (user)**: the TPS552892 and its inductor on hub-conn are to **move away from under the Pico's
   antenna** (not chosen: rule only and measure at M4; turn the Pico). Measured to the parts' tops the inductor
   (7 mm high) is 14.6 mm from the antenna and the converter 20.6 mm; the inductor needs 13.7 mm or more in plan
@@ -1181,7 +1187,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   free (not chosen: exception at 4.3 mm for the button head, larger board); usb-port's holes go from 8 to 9 mm
   either side of the receptacle, with hub-conn's H5 / H6 (not chosen: exception at 5.2 mm); **the Pico moves about
   9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
-  chosen: nylon hardware there, signed exception). No exception to the screw rule exists on any board.
+  chosen: nylon hardware there, signed exception). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
   1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
   change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No
