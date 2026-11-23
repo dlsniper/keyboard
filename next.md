@@ -1,10 +1,34 @@
 # Next
 
-State 2026-11-23 (after the pod-power session: its screw seats fixed, its place under the pod's antenna measured and signed off; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the cells / hub-joint session: numpad's cells 20 mm from the antenna, hub joint decided, hub boards not touched yet; screw-seat and antenna audit open on other boards), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Cells and hub joint session (2026-11-23): two decisions, no board changed
+- **Numpad cells: moved, no exception (user, options UI, shown in FreeCAD)**. Cell 3 is the side column's rearmost
+  cell (19.8 mm, at its rear end face), cell 4 the rear cell (17.4 mm, east end); the rear cell lay against the west
+  end wall with the tray 1.49 mm in front, so "move the lane" was not possible. Done: `RAIL_OUT = 3.0`
+  (`mech/case/build_case.py`: on the numpad the rear leg's west end stands 3.0 mm past the tray, shoulder 3 mm in
+  front of the tray's rear face; `rail_out` in `pod_case.py` moves the end wall, the fit pieces follow) and
+  `COL_FWD = 0.3` (numpad's side column 0.3 mm forward, front wall 1.7 mm there; the pocket is cut to it since
+  `inside` stops 2.0 mm from the outline). Three pod shells rebuilt: numpad 110.6 x 181.4 mm, rear lid 50.9 mm,
+  spring wall 3.55 mm from the board's notch (no longer in it), **cells 20.1 / 20.2 mm, 0 clashes** (39 / 49 / 67
+  pairs); left and right unchanged. `antenna_clear.py`: the pod shells are clean, **3 parts left, all on the hub**.
+  My recommendation was to sign both; not chosen. Not done: `tools/all.sh` (no board changed, fab outputs as before).
+- **Hub joint: D, posts through notches (user, options UI; five candidates drawn at one corner, document
+  `hub_joint_options`, script `mech/hub/joint_options.py`, run in the GUI)**: text in spec 3d. Consequences for the
+  hub session: `build_tower.py` connector section gets four posts from under hub-conn to the seam (6.5 mm, bridge
+  to the side wall, insert at the top) and `HUB_SCREWS=standoff|long` goes; hub-conn gets four edge notches and
+  four holes of its own at NEW places with insert bosses under them (`MOUNT_XY` is shared with the battery board:
+  give hub-conn its own constant); core screws M2 x 14 at `CORE_XY`, which no longer has to equal `MOUNT_XY`.
+  **Before placing: draw posts, notches and holes on the real hub-conn / hub-core in FreeCAD and ask** (where the
+  notches go, and whether the Pico still moves 9 mm east now that the core's west screws can move instead: decided
+  as "Pico moves" until the user says otherwise). Then the order stands: Pico, usb-port holes 9 mm, converter away
+  from the antenna, route, power-path checks, sims.
+- FreeCAD: `numpad_case` is the rebuilt shell (reopened); the red / blue markers of the question are gone with the
+  old document.
 
 ## pod-power session (2026-11-23): under the pod's antenna, screw seats
 - **Measured** (antenna area on the pod's top face, a 0.8 .. 13.2, t 46.83 .. 51.83, to the parts' tops; plan / height /
@@ -37,9 +61,7 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
 - **`tools/antenna_clear.py` covers the pod shells now**: pod-power under the pod and the AA cells, from the line
   `antenna frame:` that `mech/case/pod_case.py` writes to `build/case/<module>-pod/report.txt` (`POD_ANT` in
   `build_case.py`, compared with the pod board): **build the pod shells before `tools/all.sh`**.
-- **Open, new: numpad's rear cells** (steel cans) are 17.4 and 19.8 mm from the antenna (`numpad-pod: AA cell 3 / 4`
-  TOO NEAR; left 36.2, right 36.5 pass): not signed, not changed; to put to the user (exception, or the rear cell lane
-  2.6 mm away).
+- Numpad's cells 3 / 4 (19.8 / 17.4 mm): moved the same day, section above.
 - Shells: the three pod shells rebuilt, 0 clashes (numpad 39, left 49, right 67 pairs); the FreeCAD documents that
   were open show the old trays plus my markers (`ant_area`, `ant_keep20`, `pp_switchers`, not saved): open the files
   again. `tools/all.sh --fab`: all boards ok, `build/fab/pod-power` written; `screw-seats` FAIL on the other boards of

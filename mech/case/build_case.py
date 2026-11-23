@@ -72,6 +72,8 @@ RAIL_SIDE, RAIL_REAR, RAIL_H = 19.0, 27.0, 19.0    # battery rail: outer side le
 RAIL_WALL, RAIL_FLOOR = 2.0, 2.0
 AA_D, AA_LMAX, AA_LMIN = 14.5, 50.5, 49.2
 POCKET_W = 15.0
+RAIL_OUT, COL_FWD = 3.0, 0.3   # numpad only (user, 2026-11-23, antenna rule 20 mm to the steel cells): rear leg's west end out past the tray;
+                               # side column forward (its front wall is 1.7 mm there, not 2.0)
 PLATE = (11.2, 12.0, 0.51)     # Keystone 5201 (coil spring, 10.5 mm high) / 5223 (button, dome 1.4): build/ds/contacts/
 SLOT, RIB, WINDOW, BACK = 0.6, 0.7, 7.0, 1.0       # plate slot, retaining rib in front of it, opening for the spring, wall behind
 SPRING_COL, SPRING_ONE, DOME = 3.75, 4.5, 1.4      # spring height with cells of full length: column (a spring at each end), rear cell
@@ -267,6 +269,10 @@ def build(name):
         if side != 2:                             # left / right (user, 2026-11-14): behind the tray the rail ends square to the rear edge, not
             Rq[2] = Tq[2] + ut * RAIL_REAR        # along the leaning split line (the pod's rear corner would meet that line); two wireless
             Rpts = [Rq[0], Rq[1], Rq[2], Tq[2], Rq[3]]    # halves pushed together stay about 7 mm apart
+        rail_out = RAIL_OUT if side == 2 else 0.0
+        if rail_out:                              # numpad (user, 2026-11-23): the rear leg's west end stands out past the tray, so the rear
+            q = Tq[1] - ut * 3.0                  # cell is 20 mm from the pod's antenna; the shoulder begins 3 mm in front of the tray's rear face
+            Rpts = [Rq[0], q, q - ua * rail_out, Rq[1] - ua * rail_out, Rq[2], Rq[3]]
         R = poly(Rpts).makeOffset2D(-5.7, join=2).makeOffset2D(5.7)
         feet = []
         for i in range(4):

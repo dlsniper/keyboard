@@ -97,7 +97,7 @@ def build(c, parts, refs, fits):
     sb_ = lambda u0, u1, v0, v1, z0, z1: sbox(v0, v1, u0, u1, z0, z1)
 
     # ---- the rear leg's end walls (outer faces) as lines; which end the bay is at
-    lo_l, hi_l = (Rq[1], Rq[0] - Rq[1]), (Rq[2], ut)         # (the bay-side end is square to the rear edge on every module)
+    lo_l, hi_l = (Rq[1] - ua * g.rail_out, Rq[0] - Rq[1]), (Rq[2], ut)         # (the bay-side end is square to the rear edge on every module)
     if A(Rq[1]) > A(Rq[2]):
         lo_l, hi_l = hi_l, lo_l
     bay_hi = A(Rq[1]) + A(Rq[2]) < 0                          # the bay (a = 0) lies nearer the +a end: numpad, left
@@ -122,7 +122,8 @@ def build(c, parts, refs, fits):
     o0, o1 = g.RAIL_SIDE - W - g.POCKET_W, g.RAIL_SIDE - W    # pocket, outwards from the tray's outer face
     oc = (o0 + o1) / 2
     front = (Rq[0], Rq[3] - Rq[0])
-    yf = max(s_on(o0 - G, *front), s_on(o1 + G, *front)) + W  # column: front plate's back face (s)
+    fw = W - (g.COL_FWD if near else 0.0)                     # front wall (numpad: thinner, the column stands COL_FWD nearer the front)
+    yf = max(s_on(o0 - G, *front), s_on(o1 + G, *front)) + fw # column: front plate's back face (s)
     yr = yf + L3                                              # rear plate's back face
     cells = [Part.makeCylinder(g.AA_D / 2, AA, S(oc, yf + SLOT + g.SPRING_COL + i * AA) + V(0, 0, zc), us) for i in range(3)]
     sm = yf + SLOT + g.SPRING_COL + 1.5 * AA                  # middle of the middle cell
@@ -193,7 +194,10 @@ def build(c, parts, refs, fits):
     sharp = g.poly(g.Rpts)                                        # cavities keep square corners (the board and the lids are square there)
     inside = g.prism(sharp.makeOffset2D(-W, join=2), 0, 99).cut(g.prism(g.outer_f, -1, 100))
     body = g.tray0.fuse(g.prism(R.cut(g.outer_f), 0, TOP))
-    body = body.cut(fuse(cav).common(inside)).fuse(fuse(hold))
+    body = body.cut(fuse(cav).common(inside))
+    if fw < W:                                                # the column's pocket begins at the thinner front wall ('inside' stops W from the outline)
+        body = body.cut(sbox(o0, o1, yf, yf + (W - fw) + 0.01, RF, 99))
+    body = body.fuse(fuse(hold))
     bosses = [Pb(*h) for h in g.PB_HOLES]
     posts = [Pb(*p) for p in g.PB_POSTS]
     body = body.fuse(fuse([g.cyl(p, g.BOSS_D, RF - 0.1, g.PB_Z) for p in bosses] + [g.cyl(p, 3.0, RF - 0.1, g.PB_Z) for p in posts]))
@@ -324,10 +328,10 @@ def build(c, parts, refs, fits):
         px0, bxa = RX1 - W - g.POCKET_W, b0.x + bx0
         box = lambda x0, x1, y0, y1, z0, z1: Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
         fits.update({"fit-rail-front": body.common(box(px0 - 4.5, RX1 + 1, Y0 - 1, Y0 + 34, -1, 40)),
-                     "fit-rail-rear": body.common(box(X0 - 1, X0 + 28, Y1 - 3, RY1 + 1, -1, 40)),
+                     "fit-rail-rear": body.common(box(X0 - 1 - g.rail_out, X0 + 28, Y1 - 3, RY1 + 1, -1, 40)),
                      "fit-power": body.common(box(bxa - 9, RX1 + 1, Y1 - 3, RY1 + 1, -1, 40)),
                      "fit-lid-side": lid_side.common(box(px0 - 4.5, RX1 + 1, Y0 - 1, Y0 + 34, -1, 40)),
-                     "fit-lid-rear": lid_rear.common(box(X0 - 1, X0 + 28, Y1 - 3, RY1 + 1, -1, 40))})
+                     "fit-lid-rear": lid_rear.common(box(X0 - 1 - g.rail_out, X0 + 28, Y1 - 3, RY1 + 1, -1, 40))})
     else:                                                     # the side column with its walls: print with lid-side (tongue, barbs, tab)
         fits["fit-rail-lift"] = body.common(sbox(-1.5, FAR, -FAR, s_end + 3.0, -1, 40)).removeSplitter()
         if not bay_hi:                                        # right: the rear leg's top over the lid's whole length: print with lid-rear
@@ -347,7 +351,7 @@ def build(c, parts, refs, fits):
            f"(pod underside {g.Z_PORT:.2f}); power board {g.PB_Z:.1f}-{zb:.1f}, can top {zb + 5.8:.1f}; "
            f"{3 + n_rear} cells (3 side + {n_rear} rear)",
            f"column: springs {g.SPRING_COL:.2f} mm each with three {AA} mm cells, {col_min / 2:.2f} mm each with three {g.AA_LMIN} mm cells "
-           f"(5201: 10.5 mm free); front wall at s = {yf - W:.2f}",
+           f"(5201: 10.5 mm free); front wall at s = {yf - fw:.2f}, {fw:.1f} mm",
            (f"rear cell: spring {g.SPRING_ONE:.2f} to {g.SPRING_ONE + AA - g.AA_LMIN:.2f} mm; its wall {notch_a - e:.2f} mm from the board's notch; "
             f"lane {ly0 - T_TR:.2f} mm behind the tray") if bay_hi else
            (f"rear cells: three in a row east of the board, springs as the column; {A(Tq[1]) - (r1 + BACK):.1f} mm to the side leg; "

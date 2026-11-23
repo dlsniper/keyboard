@@ -1178,7 +1178,13 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   place on the one board passes everywhere; range is measured at bring-up, fallback MDBT50Q-U. Not chosen: converters
   on the underside, both converter layouts drawn anew in the front strip (15-16 mm at best), the board out from under
   the pod. The check covers the pod shells (pod-power and the AA cells) from `build/case/<module>-pod/report.txt`.
-  Open: numpad's two rear cells at 17.4 / 19.8 mm.
+  **Numpad's cells (user, 2026-11-23, options UI: move both, no exception)**: the side column's rearmost cell was 19.8 mm
+  and the rear cell 17.4 mm from the antenna. The rear cell lay against the west end wall, so the rear leg's west end
+  stands **3.0 mm out past the tray** on the numpad (`RAIL_OUT`; module 110.6 mm wide at the rear leg, shoulder 3 mm in
+  front of the tray's rear face, rear lid 50.9 mm; the spring wall no longer sits in the board's notch: 3.55 mm from
+  it), and the side column stands **0.3 mm nearer the front** (`COL_FWD`: its front wall is 1.7 mm on the numpad, the
+  outline does not change there). Now 20.1 / 20.2 mm. Not chosen: exceptions for both (my recommendation), column only,
+  another layout for the fourth cell.
 - **Hub converter (user)**: the TPS552892 and its inductor on hub-conn are to **move away from under the Pico's
   antenna** (not chosen: rule only and measure at M4; turn the Pico). Measured to the parts' tops the inductor
   (7 mm high) is 14.6 mm from the antenna and the converter 20.6 mm; the inductor needs 13.7 mm or more in plan
@@ -1197,6 +1203,16 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   inserts beside hub-conn (108 mm in 110 mm) without notching the board or moving hub-core's holes, so it is to be
   drawn again in FreeCAD and put to the user, together with the hub rework above. Not turned by a driver and kept:
   heat-set inserts (set once), the dial's nuts (held by `dial-frame`).
+- **Hub joint without standoffs (user, 2026-11-23, options UI, drawn in FreeCAD: `mech/hub/joint_options.py`): posts
+  through notches.** The connector section's four insert posts rise through four edge notches in hub-conn (about
+  7.5 x 15 mm each for a 6.5 mm post at 11.5 mm from the wall) up to the core seam; the core screws (M2 x 14 through
+  core board and core boss, 2.9 mm in the insert) end in them, so the seam is plastic on plastic and its height no
+  longer depends on a standoff. hub-conn is held by four M2 x 6 of its own in inserts under it, at holes that are
+  not under the core's screws. Not chosen: M2 x 25 through a pillar of the core section, with or without two screws
+  of hub-conn's own (second screw length, pillars 8 mm under the seam; without own screws hub-conn comes up with the
+  core on the stack connector); threaded spacers soldered on hub-conn (the solder joints carry clamp and torque).
+  Not applied yet: the places of posts, notches and hub-conn's holes are to be drawn on the real boards and shown
+  before placement (the core screws' places are free now and can be put 20 mm from the Pico's antenna).
 
 ## 4. Firmware
 
