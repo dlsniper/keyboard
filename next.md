@@ -68,8 +68,9 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   `mech/case/pod_preview.py` still draws the old port; dead code `fanout()` / `RIPUP` in `route_hub.py`.
 - KiCad may hold old views of every board: reload, do not save. `plate-left.kicad_pro` is KiCad's rewrite again
   (not committed).
-- **Next**: fit prints (`plans/prompt-m3-session-7.md`; add `fit-rail-lift`, `fit-rail-rear-full`,
-  `fit-plate-strip`, the seam test pair with the groove). The user has not looked at the edited hub-conn in KiCad
+- **Next**: fit prints. `plans/prompt-m3-session-7.md` now has result lines for `fit-plate`, `fit-plate-strip`,
+  `fit-rail-lift` + `lid-side`, `fit-rail-rear-full` + `lid-rear` and the seam pair's groove (2026-11-23; the
+  session started without a print report, so no geometry changed). The user has not looked at the edited hub-conn in KiCad
   (Konnect was down; reload, do not save an old view).
 
 ## Design state
@@ -208,7 +209,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 ## Owed by the user
 - A JLC instant quote (`right`, a plate, `hub-conn`); prices of generic buttons are moot (no buttons).
 - Fit prints (3D, FDM ASA, never resin): `fit-plate` first; numpad `fit-bay`, `fit-front`, `cover` (upside down), `spacers`,
-  `sleeves`; `numpad-pod/` `fit-rail-front` + `fit-lid-side`, `fit-rail-rear` + `fit-lid-rear`, `fit-power`; `right`
+  `sleeves`; `numpad-pod/` `fit-rail-front` + `fit-lid-side`, `fit-rail-rear` + `fit-lid-rear`, `fit-power`; `left-pod/` or `right-pod/`
+  `fit-rail-lift` + `lid-side`; `right-pod/` `fit-rail-rear-full` + `lid-rear`; a `fit-plate-strip`; `right`
   `dial-hood` + `dial-frame`; a `tent5` and `palm` of left; hub seam test pair, then core section + lid. Report on
   `plans/prompt-m3-session-7.md`.
 - Measure the K860 for the tent angle (phone level zeroed on desk along A-S-D-F-G; ruler space-bar front edge to palm-rest

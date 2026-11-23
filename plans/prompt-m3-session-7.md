@@ -6,9 +6,10 @@ first; delete the lines of pieces you did not print.
 ```
 Keyboard project, rev 9.1, branch rev9-go. Read next.md (last session block), plans/keyboard.md (§2a and §2b "Open",
 §3a "Core section shell" and "Tower under the core") and plans/roadmap.md, nothing else to start.
-M3 session 7: fit prints. My results are below (numpad pieces, a tent base, the left palm rest, the hub's seam
-test pair with the weight it carried, the core section or a lid): change slots, grooves, snap, spring heights, palm rest
-height, the joint, the lid's hold, the seam magnets' pattern and skin, and the standoff seam from them. Change only
+M3 session 7: fit prints. My results are below (printed plate piece and strip, numpad pieces, the lift-off side lid,
+right's full rear lid, a tent base, the left palm rest, the hub's seam test pair with the weight it carried, the core
+section or a lid): change cut-outs and print scale, slots, grooves, snap, spring arms, spring heights, palm rest
+height, the joint, the lid's hold, the seam magnets' pattern, skin and groove, and the standoff seam from them. Change only
 what a result covers. If the test pair shows a module is hard to pull off or to grip, show grip options in FreeCAD
 and through the options UI with pros and cons, critique my choices first.
 No board changes without asking; say which boards are placed and routed again before changing any.
@@ -17,6 +18,15 @@ work stays with you; delegate only lookups.
 No leftover background processes. End by updating next.md, committing, and giving me the prompt for the next session.
 
 Results:
+
+Printed plate (build/case/<name>/, printed as exported: skin on the bed)
+- <name>-fit-plate (one switch, one stabiliser)
+  - switch in the 14.1 mm cut-out (loose / right / too tight), latches hold in the 15.6 mm pocket:
+  - stabiliser in its pockets, wire in the notch:
+- <name>-fit-plate-strip (full length between the two farthest screw holes; say which: left / right / numpad)
+  - hole centre to hole centre, measured (must be: left 200.95, right 272.87, numpad 154.01 mm):
+  - curl: gap under each end with the strip on a flat table:
+  - warped off the bed or cracked between layers (yes / no), brim or enclosure used:
 
 Numpad pieces (build/case/numpad-pod/)
 - numpad-fit-rail-front + numpad-fit-lid-side
@@ -36,15 +46,33 @@ Numpad pieces (build/case/numpad-pod/)
   - fit over the pod:
   - USB-C opening, lead hood:
 
+Lift-off side lid of left / right (build/case/left-pod/ or right-pod/; say which)
+- <name>-fit-rail-lift + <name>-lid-side (the whole lid, not a cut piece)
+  - tongue under the front wall, lid drops into the rebate (flush / proud / rattles):
+  - the two spring arms: barbs click under the roofed pieces, force to press in (0.6 N an arm estimated):
+  - lift at the 7 mm finger notch at the rear: comes off / too hard / an arm bent or broke:
+  - lid stays on when the piece is turned over and shaken, with three cells in:
+  - tab in the thumb notch (fits / gap / binds); thumb gets under the middle cell with the lid off:
+  - Keystone plates in the 0.6 mm slots, force to push a cell in:
+
+Rear lid of right, full length (build/case/right-pod/)
+- right-fit-rail-rear-full + right-lid-rear (223 mm sliding lid, 0.2 mm play)
+  - lid slides the whole length (free / binds, where):
+  - lid bows or lifts in the middle, rattles:
+  - snap ridge at the end holds / releases:
+  - thumb notch behind the middle rear cell: cell comes out:
+
 Pose parts of left
 - tent5 base: the four M2 screws line up, inserts sit, rocks (yes / no):
 - palm rest: 26 mm high (too high / right / too low), 100 mm deep, tongue joint flexes or creaks:
 
 Hub
-- seam test pair (two rings)
-  - weight carried before the seam opened:
+- seam test pair (two rings: build/mech/hub/tower/seam-test-lower + seam-test-upper, the files of 2026-11-21
+  with the 0.6 mm chamfer on both walls, which makes a V groove round the seam)
+  - weight carried before the seam opened (must be more than 1.4 kg):
   - spring pins push it open at an edge (which):
-  - hard to pull off or to grip:
+  - groove: a fingernail catches in it (all four sides / where not), printed clean or closed by elephant foot:
+  - hard to pull off or to grip, with the groove:
   - 0.6 mm skin over the magnets intact, magnets stay seated:
 - core section / lid (if printed)
   - lid holds on the rear-wall magnets:
