@@ -39,6 +39,12 @@ left to a session of its own (KiCad was open, the pod session was routing).
   BOOTSEL end, spring-pin test pads on hub-conn, shell openings, carrier and lid magnets to check); not chosen:
   nylon hardware at the west corners, signed exception. The antenna area moves with it: place hub-conn's
   converter against the NEW antenna position (do (3) before the converter move).
+- **One screwdriver (user, options UI, 2026-11-23; spec 3d), not applied yet**: all screws M2 socket head, 1.5 mm
+  hex. To do: dial footprint `MountingHole_2.2mm_M2_ISO7380` -> the plain M2 hole (`tools/sch_dial.py`), check the
+  2.0 mm head of the dial's front screw under `dial-hood`; **replace the hub's four hex standoffs** by a
+  screws-only joint: draw the candidates in FreeCAD and ask the user (options UI) BEFORE hub-conn and hub-core are
+  placed again, since the answer may move their holes (order for the hub session: standoff joint, Pico 9 mm east,
+  usb-port holes, converter, then route).
 - Pod: the other session (USB-C to the pod's west edge, Raytac band over the full width) routes the pod again with
   the 7.0 mm circles; it owns `hardware/pod`, `tools/pcb_pod.py`, the pod shells.
 - **Next (own session, KiCad closed)**: hub-conn: converter + inductor to the east half (`pcb_hub.py`, the

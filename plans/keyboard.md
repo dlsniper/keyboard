@@ -1181,6 +1181,15 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   either side of the receptacle, with hub-conn's H5 / H6 (not chosen: exception at 5.2 mm); **the Pico moves about
   9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
   chosen: nylon hardware there, signed exception). No exception to the screw rule exists on any board.
+- **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
+  1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
+  change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No
+  other thread size or head type may enter the design. **The hub's four male / female hex standoffs (4 mm across
+  flats) are to be replaced** by a joint in which only screws are turned (not chosen: a printed 4 mm socket in the
+  kit, finger-tight and written down); this reopens "Core screws" in 3a: the earlier study found no room for
+  inserts beside hub-conn (108 mm in 110 mm) without notching the board or moving hub-core's holes, so it is to be
+  drawn again in FreeCAD and put to the user, together with the hub rework above. Not turned by a driver and kept:
+  heat-set inserts (set once), the dial's nuts (held by `dial-frame`).
 
 ## 4. Firmware
 
