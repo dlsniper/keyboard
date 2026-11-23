@@ -42,7 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import silk_keys  # noqa: E402
 from pcb_keys import PITCH, REAR, ROOT, frame, meet, rot  # noqa: E402
 
-JAR = Path.home() / "Documents/KiCad/10.0/3rdparty/plugins/app_freerouting_kicad-plugin/jar/freerouting-2.5.0.jar"
+JAR = Path.home() / ".kicad-mcp/freerouting.jar"
 CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 ZONE_CLEARANCE, ZONE_MIN = 0.25, 0.25
 
