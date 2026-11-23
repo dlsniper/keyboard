@@ -63,7 +63,9 @@ CAP_VIA = (0.38, 1.06)               # GND via of the 100 n: east and north of i
 BUS_X = 1.8                          # +5V bus: mm inside the outer board edge
 FEED_T = REAR - 2.5                  # +5V feed from the rail switch: along the rear edge of the strip (`left`: switch mid-strip)
 FEED_NEAR = 16.9                     # ... or just behind the bulk capacitor where the switch is at the bus end (`right`, `numpad`)
-FEED_LANE = {"left": FEED_T}
+FEED_LANE = {"left": REAR - 1.8}      # left: 0.7 mm further back than FEED_T (user, 2026-11-23): the 1.0 mm lane clears the 7.0 mm
+                                     # screw seats of the strip holes at t 19.0 (copper 1.3 mm from the rear board edge)
+SEAT_R = 3.53 + 0.13                 # screw seat: the SCREW rule area's corner radius (tools/pcb_keys.py) + margin
 COL_LANES = (-9.1, -9.7, -10.3, -10.9, -11.5, -12.1, -8.5, -7.9, -7.3)   # long sideways column runs, y in the lower key's frame
 COL_MID = (-8.0, 8.0)                # column passing through a key of another column: x in that key's frame
 # A tall key half a pitch south of its west neighbour a: where each line turns (a's frame) and comes down (the tall key's frame)
@@ -431,8 +433,16 @@ class Router:
         self.track(net, [at(sd, ft), at(sd, t6), at(s6, t6)], W_BUS)
         self.track(net, [at(s6, t6), at(*outs[-1])], 0.5)
         self.track(net, [at(sc, ft), at(sc, tc)], W_BUS)
+        seats = [(sx(f.GetPosition()), st(f)[1]) for f in self.b.GetFootprints()
+                 if "MountingHole" in f.GetFPID().GetUniStringLibItemName()]
         for s2, t2, sr in small:
-            self.track(net, [at(s2, t2), at(sr, t2), at(sr, ft)], 0.5)
+            riser = [at(s2, t2), at(sr, t2)]
+            for hs, ht in seats:                                # a riser that passes a strip hole's seat steps away from it
+                if abs(sr - hs) < SEAT_R + 0.25 and t2 < ht < ft + SEAT_R:      # (user, 2026-11-23: left H7, 0.85 mm)
+                    to = hs + sgn(sr - hs) * (SEAT_R + 0.25)
+                    riser += [at(sr, ht - 3.4), at(to, ht - 3.4 + abs(to - sr))]
+                    sr = to
+            self.track(net, riser + [at(sr, ft)], 0.5)
 
     def at(self, s, t):
         """Strip frame (as tools/pcb_keys.py place_strip): s from the outer board edge, t rearwards from the cap line."""

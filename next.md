@@ -1,10 +1,39 @@
 # Next
 
-State 2026-11-23 (after the screw-seat session for the small boards: dial, hub-radio and port-module are clean; screw seats open on left, right, numpad only; antenna check clean everywhere), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the screw-seat session for left: left is clean; screw seats open on right and numpad only; antenna check clean everywhere), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Screw-seat session, left (2026-11-23): H5 / H7, no hole moved
+- **Measured first**: in both 7.0 mm circles only back-side +5V_LED copper from `route_keys.py`'s fixed pattern: the
+  1.0 mm feed lane at strip t 22.5 (3.5 mm behind the holes at t 19.0: copper 3.00 mm from the centre) and, at H7
+  only, the 0.5 mm riser from C2 (the rail's 10 uF) to the lane, 3.06 mm east of the hole (copper 2.81). No part,
+  pad or via within 5.4 mm; rear board edge and plate edge 6.0 mm from both holes; the tray has no ledge under the
+  rear edge. The limit is **3.53 mm, not 3.50**: the `SCREW` rule area is a 24-gon drawn round the circle.
+- **User (options UI; picture `build/review/left-screw-seats.svg`, my own SVG, not an MCP view)**: **whole lane 0.7 mm
+  back** (`FEED_LANE["left"]` = `REAR - 1.8` = 23.2; copper 1.3 mm from the rear edge; not chosen: bumps at the two
+  holes as the task text had it, holes 0.6 mm forward); **the riser steps 0.85 mm east behind R2** (`SEAT_R`; code
+  is general: any small-capacitor riser that passes a strip hole's seat steps away; not chosen: H7 1.0 mm west,
+  signed exception). Holes, plate holes, bosses, spacers: unchanged.
+- `tools/route_board.sh left` clean on try 1 (`PASSES=20`). The autorouter left a dangling spur on /SPARE at J2
+  pin 1 (F.Cu, three segments, 1.95 mm in all; I asked about it as "one 0.41 mm segment", the user chose delete, and
+  the other two segments of the same spur went with it): removed by a pcbnew one-liner. **ERC 0, DRC 0 errors, 0
+  warnings, parity 0, 0 open; `screw_clear.py left`: 0 inside (H5 3.70, H7 3.66)**. `pcb_plate.py left` (DRC 0, same
+  holes), `case_dump.py left`, left and left-pod shells rebuilt: **0 clashes** (29 / 49 pairs). `tools/all.sh --fab`:
+  all ok except **`screw-seats` on right (H5, H6, H8, H9) and numpad (H3, H5, H6)**; `build/fab/left` written again.
+- **What left taught, for right and numpad**: (1) measure before asking: the worklist's numbers name only the
+  nearest item. (2) On right and numpad the lane is `FEED_NEAR` 16.9, IN FRONT of the holes (2.1 mm: copper 1.60 /
+  2.60 under the head): it has to be at t <= 14.97 or >= 23.03 at the holes, so either the rear lane as on left
+  (check what the switch-at-the-bus-end layout then crosses) or holes moved; ask. (3) right's /INT, /COL7, /DIAL_A
+  tracks and vias in H6 / H8 / H9 are autorouter work from before the `SCREW` areas existed: a new routing clears
+  them without a decision, unless a pad is the cause (H9: check J_DIAL and the dial's pull-ups). (4) the riser step
+  is already in the pattern for all three boards. (5) after routing, read the DRC warnings: a dangling spur is
+  several segments, measure the whole spur before asking.
+- **Not done**: right, numpad (session of their own); hub-conn's +5V trunk stub (`ports[-1] + 9.2` in `rail_5v`, at
+  its next routing only: hub-conn was not routed today; its three old warnings stand).
+- `hardware/hub-conn/hub-conn.kicad_pro`: still modified by KiCad's GUI, still uncommitted (the user's to keep or drop).
 
 ## Screw-seat session, small boards (2026-11-23): dial, hub-radio, port-module
 - **Dial (user, options UI; picture was an SVG of the board, not an MCP view)**: "move both holes 1.4 mm" was not

@@ -1217,6 +1217,11 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   (`CAR_Y` 54.5, carrier outline y 31.5 .. 51.5 in `tools/pcb_pod.py` and `mech/hub/hub_geom.py`; J1 courtyard now
   3.54 mm; not chosen: a signed exception, the expansion header moved on hub-core). **port-module H1**: placed and
   routed again with the `SCREW` areas, nothing moved.
+- **Left done (2026-11-23; user, options UI)**: H5 / H7 had only the +5V_LED feed lane (copper 3.00 mm) and, at
+  H7, the riser of the rail's 10 uF (2.81 mm) in their seats. **No hole moves: the lane runs 0.7 mm further back over
+  its whole length** (strip t 23.2, copper 1.3 mm from the rear board edge; not chosen: bumps at the two holes, holes
+  0.6 mm forward) **and the riser steps 0.85 mm away from H7** (not chosen: H7 1.0 mm west, signed exception). Both
+  in `tools/route_keys.py`'s fixed pattern. Open: right (H5, H6, H8, H9), numpad (H3, H5, H6).
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
   1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
   change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No
