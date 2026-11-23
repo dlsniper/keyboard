@@ -56,7 +56,7 @@ BOARDS = {
                  ["Inner copper 1 oz (user, 2026-11-14): both VBUS paths run on inner 2.",
                   "KTS1693 (WLCSP-20, 0.4 mm pitch): 0.22 mm lands with 0.18 mm between them; ask for the finer process if the standard one does not hold it.",
                   "USB4085 receptacle: 0.45 mm hole to hole between its pin rows (rule exception in the board file)."]),
-    "dial": (2, None, "1", "As drawn (rev 8 board, reused).", []),
+    "dial": (2, None, "1", "20 x 35.4 mm (rev 9.1: 1.4 mm longer at the front than the rev 8 board; rev 8 boards do not fit the plate's holes).", []),
     "pod": (4, None, "4 (one per key module, one for the hub)",
             "All SMD parts and the USB-C receptacle (SMD; its four shell legs go through plated slots and are reflowed) on the TOP side; the 2x6 socket J1 on the BOTTOM side, by hand.",
             ["Radio module Raytac MDBT50Q-P1MV2 (printed antenna; cost session D, was the -1MV2 with a chip antenna, same pads): no copper on any layer under its antenna end (rule area in the board file); keep it so in panelisation (no rails with copper along the rear edge).",

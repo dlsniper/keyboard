@@ -128,8 +128,8 @@ SHELF_X = (-8.0, 38.0)
 LID_RIM, LID_ROOF = 4.0, 2.0    # flat lid: rim (takes the magnet shelf) and roof
 BOSS_D, M2_CLEAR = 6.5, 2.4     # [rev8]
 # radio: hub-radio carrier on the expansion header, the pod on its bay header (tools/pcb_pod.py CAR_*, POD_*)
-CAR_OUT = [(-52.0, 32.5), (-24.5, 32.5), (-24.5, 38.0), (-26.6, 38.0), (-26.6, 52.5), (-52.0, 52.5)]
-CAR_XY = (-39.5, 55.5)          # bay frame (a, t) -> hub (CAR_XY[0] - a, CAR_XY[1] - t)
+CAR_OUT = [(-52.0, 31.5), (-24.5, 31.5), (-24.5, 37.0), (-26.6, 37.0), (-26.6, 51.5), (-52.0, 51.5)]      # 1.0 mm to the front, 2026-11-23 (H1's screw seat)
+CAR_XY = (-39.5, 54.5)          # bay frame (a, t) -> hub (CAR_XY[0] - a, CAR_XY[1] - t)
 BAY_GAP = 11.04                 # board top to the underside of the board plugged on it: 2.54 header body + 8.5 socket
 BAY_SCREWS = ((-11.5, 20.0), (9.0, 20.0))
 POD_A, POD_T = 15.0, (1.5, 52.19)           # pod board: half width, front / rear edge in the bay frame

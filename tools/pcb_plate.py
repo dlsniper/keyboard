@@ -41,11 +41,11 @@ BAY_CLEAR = 1.5          # plate edge to the port board, sideways
 BAY_T0 = 0.5             # the notch's front edge, behind the F-row cap line (the port board starts at 1.5)
 PORT = (-15.0, 15.0, 1.5, 25.0)      # the port board in the bay frame (tools/pcb_port.py)
 FIELD_T = 0.5            # --field-only: rear edge this far behind the cap line
-# Dial (user, 2026-11-14): the dial board (hardware/dial, 20 x 34 mm) lies ON the plate, long end to the rear, held by
+# Dial (user, 2026-11-14): the dial board (hardware/dial, 20 x 35.4 mm since 2026-11-23: 1.4 mm more at the front for H901's screw seat) lies ON the plate, long end to the rear, held by
 # two M2 screws into nuts under the plate. Opening for the encoder's pins and lugs, in the key's frame (x, y to the
 # front): pads A/B/C at y = -7.5, S1/S2 at y = +7, lugs at x = +-6.6. Holes = the dial board's H901 / H902.
 DIAL = (-8.5, 8.5, -8.7, 8.05)
-DIAL_HOLES = ((0.0, 10.4), (7.0, -18.3))
+DIAL_HOLES = ((0.0, 11.75), (7.0, -18.3))
 SLOT_W = 3.6             # slot over the spare-pin header
 WEB_MIN = 1.2            # least FR4 between two cut-outs
 EDGE_MIN = 1.5           # least FR4 between a cut-out and the outline

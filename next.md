@@ -1,10 +1,43 @@
 # Next
 
-State 2026-11-23 (after the hub session: joint D built, Pico 13 mm east, hub-conn / hub-core / usb-port routed again, antenna check clean everywhere; screw seats open on dial, hub-radio, left, right, numpad, port-module), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the screw-seat session for the small boards: dial, hub-radio and port-module are clean; screw seats open on left, right, numpad only; antenna check clean everywhere), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Screw-seat session, small boards (2026-11-23): dial, hub-radio, port-module
+- **Dial (user, options UI; picture was an SVG of the board, not an MCP view)**: "move both holes 1.4 mm" was not
+  possible (front hole 2.3 mm from the board's edge, rear hole 0.5 mm of web left; the 1.4 mm was my estimate, made
+  without the edges). Done: **board 20 x 35.4 mm (1.4 mm more at the front), H901 at KiCad (110, 100.95)**; **H902
+  stays, J901 1.5 mm east** (x 112.0); footprints `MountingHole_2.2mm_M2`. The board has no placer: it was edited by a
+  one-off pcbnew script (edge, zones, the two footprints with `SCREW` rule areas, J901) and the tracks round J901 were
+  drawn by hand in it: D901 turned 180 degrees, /ENC_B under on B.Cu through two vias, a GND via at (114.6, 126.59)
+  (Freerouting on this board ran along the edges and left GND to the pour: not used). Schematic: footprint name
+  edited as text (`tools/sch_dial.py` has it too; **running sch_dial.py --force writes new UUIDs and breaks parity:
+  do not**). ERC 0, DRC 0 errors, 0 warnings, parity 0, 0 open; `screw_clear.py dial`: 0 inside.
+  Mech: `DIAL_HOLES` front (0, 11.75) (`tools/pcb_plate.py`; plate-right written again, DRC 0, front-hole web 2.6 mm);
+  `mech/case/build_case.py`: dial board -14.1 .. 21.3, `dial-frame` 1.4 mm longer at the front, its pocket in the
+  printed plate too (first build clashed there, 74 mm3), plug 1.5 mm west, the front screw's head (3.8 x 2.0) is in the
+  dial reference. **Front screw: not under the hood** (the hood starts behind the encoder); head top 3.6 mm above the
+  plate, 1.2 mm in plan behind PgUp's cap (skirt 6.5 mm up); a knob over 19.7 mm wide needs 2.0 mm under its skirt.
+  right and right-pod shells rebuilt: **0 clashes** (44 / 67 pairs).
+- **hub-radio H1 (user, options UI)**: hole = the pod's east bay screw, part = J1 (socket on hub-core's expansion
+  header): neither moves on that board, so **pod + carrier 1.0 mm to the front** (`CAR_Y` 54.5, `CAR_OUT` y 31.5 ..
+  51.5 in `tools/pcb_pod.py` AND `mech/hub/hub_geom.py`, C1 follows; `mech/case/pod_preview.py` still draws the old
+  place). Placed and routed again (try 1): ERC 0, DRC 0, parity 0, 0 open; H1 3.54 mm. Core section rebuilt: 0
+  clashes (nut pocket (-48.5, 34.5), sleeve (-28.0, 34.5), pod y 2.31 .. 53.0).
+- **`freecadcmd mech/hub/build_core.py` does nothing** (its guard skips `main()` under freecadcmd's module name; the
+  STLs in `build/mech/hub/core/` were from 10:21, older than the hub session's geometry): use
+  `freecadcmd mech/hub/run_core.py` (new, exec wrapper). Rebuilt with it today: 0 clashes with the current `hub_geom`.
+- **port-module H1**: placed and routed again with the `SCREW` areas (try 1): 0 errors, 0 parity, 0 open, no
+  warnings, 2 holes clean; esd-stub longest 0.4 mm (limit 2.0).
+- `tools/all.sh --fab`: every board 0 errors / 0 parity / 0 open, formats, kicad-check, esd-stub, antenna (0 too near) and
+  fab ok, `build/fab/` written; **`screw-seats` FAIL on left (H5, H7), right (H5, H6, H8, H9) and numpad (H3, H5, H6) only**.
+- **Not done**: the key boards (left H5 / H7 first: ask through the options UI before any hole moves; the +5V_LED
+  bus detour in `route_keys.py`), hub-conn's +5V trunk stub (`ports[-1] + 9.2` in `rail_5v`, at its next routing only).
+- `hardware/hub-conn/hub-conn.kicad_pro` is modified in the working tree by KiCad's GUI (keys reordered when it was
+  closed), not by this session: left uncommitted for the user to keep or drop.
 
 ## Hub session (2026-11-23): joint D on the boards, Pico moved, converter stays
 - **Decisions (user, options UI, drawn on the real boards in FreeCAD: `mech/hub/joint_place.py`, document `hub_tower`,
@@ -318,8 +351,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - `python3 tools/fab.py [board ...]` gerbers/CPL/BOM/notes in `build/fab/<board>/` (skips boards with DRC/open/parity errors).
 - Sims (ngspice, decks in `build/sim/`): `tools/sim_switchover.py` (Schottky default, `input=lm74610` for old), `sim_priority.py`
   (record only, no longer matches the board), `sim_crowbar.py` (record).
-- `mech/hub/build_hub.py` stack section (`freecadcmd`, report `build/mech/hub/hub-section.txt`); `build_core.py` core section
-  (`HUB_HEIGHT`, `HUB_SUPPORT`, `HUB_OPTIONS`; out `build/mech/hub/core/`); `build_tower.py` tower + seam test pair
+- `mech/hub/build_hub.py` stack section (`freecadcmd`, report `build/mech/hub/hub-section.txt`); `run_core.py` core section (runs `build_core.py`, which does nothing when given to freecadcmd directly;
+  `HUB_HEIGHT`, `HUB_SUPPORT`, `HUB_OPTIONS`; out `build/mech/hub/core/`); `build_tower.py` tower + seam test pair
   (`HUB_MAGNETS`; out `build/mech/hub/tower/`); geometry only in `mech/hub/hub_geom.py`. Run after changes
   to hub_geom; read `report.txt` for the clash count (reports 0 clashes at last run).
 - `mech/case/build_case.py`: `CASE_MODULE=left|right|numpad [CASE_VARIANT=pod] freecadcmd mech/case/build_case.py 2>&1 |

@@ -61,8 +61,10 @@ LEAD_T = 31.5                         # lead connector J2 (was 33.0: moved for t
 BAND = 3.8                            # Raytac: no ground this deep from the antenna edge, whole board width, every layer
 PW = (48.0, 22.0)                     # power board
 # carrier in the hub: bay frame turned by 180 degrees, hub x = CAR_X - a, hub y = CAR_Y - t
-CAR_X, CAR_Y = -39.5, 55.5
-CAR_OUT = [(-52.0, 32.5), (-24.5, 32.5), (-24.5, 38.0), (-26.6, 38.0), (-26.6, 52.5), (-52.0, 52.5)]   # hub x, y
+# 2026-11-23 (user, options UI): pod and carrier 1.0 mm to the front (CAR_Y was 55.5, the outline 32.5 .. 52.5), so that
+# the east bay screw H1 has its 7.0 mm seat free of J1 (the socket on hub-core's expansion header, courtyard at 3.54 mm)
+CAR_X, CAR_Y = -39.5, 54.5
+CAR_OUT = [(-52.0, 31.5), (-24.5, 31.5), (-24.5, 37.0), (-26.6, 37.0), (-26.6, 51.5), (-52.0, 51.5)]   # hub x, y
 
 
 def P(a, t):
@@ -307,7 +309,7 @@ def hub_radio(force):
         bd.mech(pk.HOLE_FP, "H", *H(a, t))
     mate(bd, bd.by_value("EXPANSION"), hub_core_expansion(), back=True)
     mate(bd, bd.by_value("BAY"), {n: H(*at) for n, at in pp.header_bay().items()}, back=False)
-    bd.place(pick(bd, "C", "10u"), *ph.K(-38.25, 35.5), 0)
+    bd.place(pick(bd, "C", "10u"), *ph.K(-38.25, 34.5), 0)
     g = ph.g
     pod_x = (CAR_X - HALF, CAR_X + HALF)
     pod_y = (CAR_Y - POD_REAR, CAR_Y - POD_FRONT)

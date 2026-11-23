@@ -193,7 +193,7 @@ def build(height="lid", support="shelf", radio=True):
     if radio:
         out = list(g.CAR_OUT)
         if support == "tab":
-            out = [(-52.0, 32.5), (-50.5, 32.5), (-50.5, 16.0), (-39.5, 16.0), (-39.5, 32.5)] + out[1:]
+            out = [(-52.0, 31.5), (-50.5, 31.5), (-50.5, 16.0), (-39.5, 16.0), (-39.5, 31.5)] + out[1:]
         car = prism_xy(out, Z_CAR, Z_CAR + g.T_PCB)
         hx0, hx1 = H(7.7, 0)[0], H(-7.7, 0)[0]
         hy0, hy1 = H(0, 9.6)[1], H(0, 4.4)[1]

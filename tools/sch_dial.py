@@ -49,8 +49,8 @@ PARTS = [
      {"1": "SW_ROW", "2": "ENC_A", "3": "GND", "4": "ENC_B", "5": "SW_COL"},
      {"MPN": "JST SM05B-GHS-TB"}),
     # M2 mounting holes, no copper: in the schematic so PCB parity has nothing board-only (symbol is in_bom no)
-    ("H901", "Mechanical:MountingHole", "MountingHole", "MountingHole:MountingHole_2.2mm_M2_ISO7380", (60, 6), {}, {}),
-    ("H902", "Mechanical:MountingHole", "MountingHole", "MountingHole:MountingHole_2.2mm_M2_ISO7380", (66, 6), {}, {}),
+    ("H901", "Mechanical:MountingHole", "MountingHole", "MountingHole:MountingHole_2.2mm_M2", (60, 6), {}, {}),
+    ("H902", "Mechanical:MountingHole", "MountingHole", "MountingHole:MountingHole_2.2mm_M2", (66, 6), {}, {}),
 ]
 DNP = {"U901"}
 # GND comes only from the passive connector pin

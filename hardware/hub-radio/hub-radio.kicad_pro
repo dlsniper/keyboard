@@ -138,6 +138,10 @@
       },
       {
         "netclass": "Power",
+        "pattern": "/+5V_LED"
+      },
+      {
+        "netclass": "Power",
         "pattern": "/SW_3V3"
       },
       {

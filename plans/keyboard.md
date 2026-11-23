@@ -268,7 +268,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   and plate, so **the dial board lies on top of the plate, long end to the rear**, held by **two M2 screws through
   two new holes in `plate-right`** (the dial board's H901 / H902; front M2 x 6 (2026-11-21: an M2 x 5 held 1.4 of the nut's 1.6 mm), rear M2 x 10 through the hood) into
   nuts held by a printed frame between key board and plate (`dial-frame`). The plate's dial opening became
-  17.0 x 16.75 mm (encoder pins and lugs; least web 1.25 mm to the front hole); `plate-right` re-run by
+  17.0 x 16.75 mm (encoder pins and lugs; least web 1.25 mm to the front hole; 2.6 mm since 2026-11-23, when the dial board grew 1.4 mm to the front and its front hole moved 1.35 mm, section 3d); `plate-right` re-run by
   `tools/pcb_plate.py` (DRC 0, fab output again); **the key board is not changed**. A printed hood (`dial-hood`,
   top 22.0, cap tops about 30.5) covers the board's rear end, its plug and the wires; the five wires go to the rear
   wall, down a 7.0 x 1.4 mm notch in its inner face and forward under the key board to J3 (on its underside,
@@ -1201,6 +1201,22 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   least, 13 gives 21 mm; not chosen: 12 mm, Pico stays with the west screws at y -23 / +34.2, Pico stays with a signed
   exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one); usb-port's holes are at 9 mm and its
   board is 39 mm wide (1 mm more to the east, edge web 1.9 mm). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
+- **Small boards done (screw-seat session, 2026-11-23; user, options UI)**. **Dial**: the decided "move both holes
+  about 1.4 mm" could not be done: the front hole would have broken the board's front edge (2.3 mm away; my estimate,
+  made without looking at the edge) and the rear hole would have had 0.5 mm of FR4 to the west edge. Chosen instead:
+  **the board is 1.4 mm longer at the front (20 x 35.4 mm), H901 1.35 mm forward** (KiCad (110, 100.95); `DIAL_HOLES`
+  front (0, 11.75); not chosen: a signed exception at 2.21 mm, 0.5 mm forward with a notched encoder courtyard and
+  0.7 mm of web); **H902 stays and J901 moves 1.5 mm east** (x 112.0; not chosen: hole 0.7 west + J901 0.8 east, hole
+  1.4 west alone). Both holes are the plain `MountingHole_2.2mm_M2` now (socket head). D901 turned by 180 degrees and
+  /ENC_B crosses under on B.Cu through two vias (mine, to route J901's new place without a track in H902's seat).
+  The front screw is not under the hood (the hood starts behind the encoder): its head stands open in front of the
+  knob, top 3.6 mm above the plate, 1.2 mm in plan behind PgUp's cap, whose skirt starts 6.5 mm up; a knob wider than
+  19.7 mm stands over it and needs 2.0 mm under its skirt (the encoder body is 6.5 mm high).
+  **hub-radio H1**: the hole is the pod's east bay screw and the part in its seat was J1, the socket on hub-core's
+  expansion header (courtyard 2.72 mm, body 3.39 mm): **pod and carrier stand 1.0 mm further to the front in the hub**
+  (`CAR_Y` 54.5, carrier outline y 31.5 .. 51.5 in `tools/pcb_pod.py` and `mech/hub/hub_geom.py`; J1 courtyard now
+  3.54 mm; not chosen: a signed exception, the expansion header moved on hub-core). **port-module H1**: placed and
+  routed again with the `SCREW` areas, nothing moved.
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
   1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
   change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No

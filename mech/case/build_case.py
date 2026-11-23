@@ -341,15 +341,16 @@ def build(name):
         dbx = lambda x0, x1, y0, y1, z0, z1: Part.makeBox(x1 - x0, y1 - y0, z1 - z0, D + V(x0, y0, z0))
         dh = [c(h) for h in d["plate"]["dial_holes"]]          # front (H901), rear (H902)
         zt = Z_PTOP + 1.6
-        dboard = dbx(-10, 10, -12.7, 21.3, Z_PTOP, zt)
+        dboard = dbx(-10, 10, -14.1, 21.3, Z_PTOP, zt)          # 20 x 35.4 mm (2026-11-23: 1.4 mm more at the front, H901's screw seat)
         for h in dh:
             dboard = dboard.cut(cyl(h, 2.2, Z_PTOP - 1, zt + 1))
         pins = [dbx(-3.4, 3.4, 6.6, 8.4, Z_PTOP - 2.0, Z_PTOP), dbx(-3.4, 3.4, -7.9, -6.1, Z_PTOP - 2.0, Z_PTOP),
                 dbx(-8.0, -5.2, -1.8, 1.8, Z_PTOP - 2.0, Z_PTOP), dbx(5.2, 8.0, -1.8, 1.8, Z_PTOP - 2.0, Z_PTOP)]
         dref = Part.makeCompound([dboard, dbx(-6.25, 6.25, -6.7, 6.7, zt, zt + 6.5), cyl(D, 6.0, zt + 6.5, zt + 15.0),
-                                  dbx(-5.9, 4.9, 16.0, 21.0, zt, zt + 4.25)] + pins)      # encoder, 15 mm shaft, plug J901
+                                  dbx(-7.4, 3.4, 16.0, 21.0, zt, zt + 4.25),
+                                  cyl(dh[0], 3.8, zt, zt + 2.0)] + pins)      # encoder, 15 mm shaft, plug J901 (1.5 mm west of centre line - 0.5), front screw's socket head
         zf0, zf1 = Z_BTOP, Z_PLATE - 0.2
-        frame = dbx(-11.3, 11.3, -13.4, 21.4, zf0, zf1).cut(dbx(-8.7, 8.7, -8.2, 8.9, zf0 - 1, zf1 + 1))
+        frame = dbx(-11.3, 11.3, -14.8, 21.4, zf0, zf1).cut(dbx(-8.7, 8.7, -8.2, 8.9, zf0 - 1, zf1 + 1))
         for h in dh:                              # nut pockets from the plate side (M2 nut: 4.0 across flats, 1.6 high)
             hexp = Part.Face(Part.makePolygon([h + V(2.37 * math.cos(math.radians(60 * i)), 2.37 * math.sin(math.radians(60 * i)), zf1 - 1.8)
                                                for i in range(7)])).extrude(V(0, 0, 3))
@@ -370,7 +371,7 @@ def build(name):
     thru += [cyl(h, PRINT_HOLE, Z_BTOP - 1, Z_PTOP + 1) for h in all_holes]
     ribs = prism(pout, Z_BTOP + RIB_GAP, zs).cut([prism(poly([c(p) for p in q]), Z_BTOP - 1, zs) for q in pp["pocket"]])
     if dial:                                      # the dial frame keeps its place between board and skin
-        ribs = ribs.cut(dbx(-11.6, 11.6, -13.7, 21.7, 0, zs))
+        ribs = ribs.cut(dbx(-11.6, 11.6, -15.1, 21.7, 0, zs))
     pplate = prism(pout, zs, Z_PTOP).fuse([ribs] + [cyl(h, PRINT_BOSS, Z_BTOP, zs) for h in plate_holes]).cut(thru).removeSplitter()
     turned = pplate.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
     FLAT["plate-print"] = turned                  # top face on the bed, ribs up, no supports
