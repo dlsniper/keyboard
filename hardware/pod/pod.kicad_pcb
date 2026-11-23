@@ -1958,7 +1958,7 @@
 			)
 		)
 		(embedded_fonts no)
-		(model "${KICAD10_3DMODEL_DIR}/RF_Module.3dshapes/Raytac_MDBT50Q.step"
+		(model "${KIPRJMOD}/../lib/3d/MDBT50Q-P_261110.stp"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -1966,7 +1966,7 @@
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz 90 0 0)
 			)
 		)
 	)
@@ -2537,7 +2537,7 @@
 				)
 			)
 		)
-		(property "Value" "33"
+		(property "Value" "27"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "f79ea6da-bd8d-445a-8c3c-95524c18d627")
@@ -6680,7 +6680,7 @@
 				)
 			)
 		)
-		(property "Value" "33"
+		(property "Value" "27"
 			(at 0 1.43 0)
 			(layer "F.Fab")
 			(uuid "6dbb205f-0e39-4305-8e39-78bfe5ff9616")

@@ -149,8 +149,8 @@ def build_pod():
     s.r("100k", "LED_3V3", "GND", st.next())
     s.r("100", "LED_Y", "LED_DIN", st.next())
     s.r("1k", "STATUS", "STATUS_A", st.next())
-    s.r("33", "USB_DP_C", "USB_DP", st.next())          # cost session D: 33 R (JLC basic, already on the board) for 27 R
-    s.r("33", "USB_DN_C", "USB_DN", st.next())
+    s.r("27", "USB_DP_C", "USB_DP", st.next())          # 27 R as Raytac's reference circuit (spec Ver.L p. 40, R30 / R31); user 2026-11-23 (was 33 R from cost session D)
+    s.r("27", "USB_DN_C", "USB_DN", st.next())
     s.r("2.2", "VBUS_USB", "VBUS_NRF", st.next())
     s.r("5.1k", "CC1", "GND", st.next())
     s.r("5.1k", "CC2", "GND", st.next())
@@ -172,7 +172,7 @@ def build_pod():
         "LED data: 74AHCT1G125 on the 5 V pins (VIH 2 V), enable tied low, 100 R at its output (the key board has 220 R before LED1), 100 k pull-down at its input.\n"
         "Bay pin 6 (SPARE) reads low on the hub carrier and floats on a key board: internal pull-up, read once at start; 1 k in series, so a driven pin cannot short into the carrier's GND.\n"
         "USB-C J3 is the module's own USB for flashing and a console: VBUS feeds only the nRF52840's USB regulator pin (2.2 R + 10 uF), never the 3.3 V rail,\n"
-        "so the pod must be powered (lead or hub) to be flashed. J3 is GCT USB4105 (SMD, its mouth at the board edge). 33 R in D+ / D- (Raytac's reference circuit: 27 R); Rd 5.1 k on CC1 / CC2; USBLC6-2 at the receptacle.\n"
+        "so the pod must be powered (lead or hub) to be flashed. J3 is GCT USB4105 (SMD, its mouth at the board edge). 27 R in D+ / D- (Raytac's reference circuit); Rd 5.1 k on CC1 / CC2; USBLC6-2 at the receptacle.\n"
         "J4: 2x5 1.27 mm Cortex debug pinout (1 VTref, 2 SWDIO, 4 SWDCLK, 6 SWO = P1.00, 10 nRESET). Y1 with 12 pF as Raytac's reference circuit (crystal CL 9 pF).\n"
         "The two M2 holes are board features (placement script), as on the port board. Pin map for the firmware: firmware/pod-pinmap.json.")]
     return s, 215, 135
@@ -355,7 +355,7 @@ def verify_pod():
     c.eq("crystal load", (parts_on(c, "Y1", 1, "C"), parts_on(c, "Y1", 2, "C")), ([("12p", "GND")], [("12p", "GND")]))
     for a, b, d in (("A6", "B6", "USB_DP"), ("A7", "B7", "USB_DN")):
         c.eq(f"{d} receptacle pins", (c.net("J3", a), c.net("J3", b)), (d + "_C", d + "_C"))
-        c.eq(f"{d} series R", parts_on(c, "J3", a, "R"), [("33", d)])
+        c.eq(f"{d} series R", parts_on(c, "J3", a, "R"), [("27", d)])
     c.eq("D+ / D- at the module", (c.net("U1", PIN_OF["D+"]), c.net("U1", PIN_OF["D-"])), ("USB_DP", "USB_DN"))
     c.eq("CC Rd", (parts_on(c, "J3", "A5", "R"), parts_on(c, "J3", "B5", "R")), ([("5.1k", "GND")], [("5.1k", "GND")]))
     c.eq("VBUS only to the USB regulator pin", sorted(r for r, _ in c.nodes["VBUS_NRF"]), ["C4", "R10", "U1"])

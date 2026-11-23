@@ -589,7 +589,8 @@ and are checked against their datasheets when the schematics are written.
     front, the 100 nF at the TPS2553 0.2 mm east. Outline, holes, connectors, switch unchanged.
   - **Values (JLC's library read 2026-11-16)**: pack divider **1 M / 330 k** (pack volts = pin volts x 4.0303,
     `firmware/pod-pinmap.json`; 10 V gives 2.48 V); cut-off divider **1 M / 200 k, JP1 adds 1.5 M in parallel**
-    (exactly 1.0 V on / 0.9 V off per cell for 6 and 4 cells); USB series resistors **33 R** (27 R is not basic).
+    (exactly 1.0 V on / 0.9 V off per cell for 6 and 4 cells); USB series resistors 33 R (27 R is not basic);
+    **back to 27 R on 2026-11-23** (user, options UI: Raytac's reference circuit for this module, spec Ver.L p. 40).
     **27.4 k on MODE/S-CONF stays** (user; the mode table has no basic value for this setting). The dividers draw
     about 11 uA at 7.2 V (were 6). Not basic and left: 1.5 M ("preferred"), the 9 pF crystal, the green LED, the
     10 V Zener, USBLC6-2, 74AHCT1G125, both JST GH parts (genuine; take the cheaper of JLC's listings).

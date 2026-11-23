@@ -24,8 +24,11 @@ RAIL_SIDE, RAIL_REAR, RAIL_H = 19.0, 27.0, 19.0     # side leg: AA 14.5 + 2 x 2.
 AA_D, AA_L, AA_PITCH = 14.5, 50.5, 52.0
 POWER_BOARD = (48.0, 22.0, 1.6)
 POD = (30.0, 50.7, 1.6)             # a -15 .. 15, t 1.5 .. 52.2 in the bay frame
-MODULE = (10.6, 15.6, 2.05)         # MDBT50Q-1MV2, antenna end on the pod's rear edge, 2.7 mm from its east edge
-USB_C = (8.94, 9.8, 3.2)            # GCT USB4085, mouth 2.51 mm beyond the pod's rear edge = the rail's rear face
+MODULE = (10.6, 15.6, 2.05)         # MDBT50Q-P1MV2 box (fallback only), antenna end at the pod's rear edge, 2.7 mm from its east edge
+USB_C = (8.94, 7.35, 3.2)           # GCT USB4105: along the edge, depth from the mouth, height; mouth on the WEST edge (user, 2026-11-23)
+USB_T = 42.9                        # its centre along t (tools/pcb_pod.py USB_T); the pod starts at t 1.5
+MODULE_STEP = "hardware/lib/3d/MDBT50Q-P_261110.stp"   # Raytac's model of the -P1MV2 (design guide 261110); box if missing
+MOD_IN = 0.3                        # body centre 7.8 + 0.3 mm inside the rear edge (tools/pcb_pod.py MOD_T)
 CAN = (6.3, 5.8)                    # the power board's 47 uF can, the tallest part under the pod
 
 
@@ -77,9 +80,18 @@ def preview(doc):
     rear = front + POD[1]
     add(doc, "POD_board", box(cx - 15, cx + 15, front, rear, z - POD[2], z), (0.95, 0.75, 0.1))
     m = MODULE
-    add(doc, "POD_radio_module", box(cx + 7.0 - m[0] / 2, cx + 7.0 + m[0] / 2, rear - m[1], rear, z, z + m[2]), (0.9, 0.9, 0.2))
+    my = rear - 7.8 - MOD_IN
+    try:   # Raytac STEP: x across, y up (0 .. 2.0), antenna end at -z; turned so the antenna points to the rear (+y)
+        mod = Part.read(MODULE_STEP)
+        mod.rotate(V(0, 0, 0), V(1, 0, 0), 90)
+        mod.translate(V(cx + 7.0, my, z))
+    except Exception as e:
+        App.Console.PrintWarning(f"pod preview: {MODULE_STEP} not read ({e}), module drawn as a box\n")
+        mod = box(cx + 7.0 - m[0] / 2, cx + 7.0 + m[0] / 2, my - m[1] / 2, my + m[1] / 2, z, z + m[2])
+    add(doc, "POD_radio_module", mod, (0.9, 0.9, 0.2))
     u = USB_C
-    add(doc, "POD_service_usb_c", box(cx - 9.0 - u[0] / 2, cx - 9.0 + u[0] / 2, rear + 2.51 - u[1], rear + 2.51, z, z + u[2]), (0.7, 0.7, 0.75))
+    uy = front + USB_T - 1.5
+    add(doc, "POD_service_usb_c", box(cx - 15.0, cx - 15.0 + u[1], uy - u[0] / 2, uy + u[0] / 2, z, z + u[2]), (0.7, 0.7, 0.75))
     add(doc, "POD_lead_connector", box(cx - 11.7, cx - 5.3, front + 25.5, front + 37.5, z, z + 2.0), (0.9, 0.9, 0.9))
     for n in ("tilt4", "tilt7", "cover", "port"):
         if doc.getObject(n):

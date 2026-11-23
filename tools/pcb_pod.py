@@ -155,6 +155,7 @@ def pod(force):
         bd.errors.append("the key boards' bays do not match this board")
     u1 = bd.by_value("MDBT50Q")
     bd.place(u1, *P(MOD_A, MOD_T), 0)
+    raytac_model(u1)
     pads = bd.pads(u1)
     if not (pads["1"][1] < pads["15"][1] and abs((100 - POD_REAR) - (P(MOD_A, MOD_T)[1] - 7.8 - MOD_IN)) < 0.02):
         bd.errors.append("module: the antenna end is not on the rear edge")
@@ -314,6 +315,21 @@ def hub_radio(force):
     if not (inner[0] < pod_x[0] and pod_x[1] < inner[1] and inner[2] < pod_y[0] and pod_y[1] < inner[3]):
         bd.errors.append("the pod does not fit inside the tower")
     return bd
+
+
+MOD_STEP = "${KIPRJMOD}/../lib/3d/MDBT50Q-P_261110.stp"   # Raytac's -P1MV2 model (design guide 261110; user, 2026-11-23)
+
+
+def raytac_model(fp):
+    """Raytac's STEP in place of KiCad's chip-antenna model: x across, y up, antenna end at -z, origin at the body centre."""
+    m = pcbnew.FP_3DMODEL()
+    m.m_Filename = MOD_STEP
+    m.m_Rotation = pcbnew.VECTOR3D(MOD_STEP_ROT, 0, 0)
+    fp.Models().clear()
+    fp.Models().push_back(m)
+
+
+MOD_STEP_ROT = 90.0                   # about x: Raytac's y (height) up out of the board, the antenna to the rear edge
 
 
 BUILD = {"pod": pod, "pod-power": pod_power, "hub-radio": hub_radio}

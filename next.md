@@ -78,9 +78,12 @@ at the rear, a top-entry receptacle.
   (the audit's worklist above), not on the pod.
 - **Known, not fixed by the move**: pod-power (4 layers, two converters) lies under the antenna in every shell, 11.4 mm
   board to board; range is measured at bring-up, fallback MDBT50Q-U.
-- **Open on the pod, decided by the user in a parallel session (keyboard-cc), not applied here**: USB series resistors
-  33 R -> 27 R (Raytac's reference circuit), Raytac's STEP (`MDBT50Q-P_261110.stp`) as U1's 3D model. Both can be
-  applied to the routed board in place (value field; model line + one line in `pcb_pod.py`).
+- **Applied 2026-11-23 (user, options UI, session keyboard-cc), routed board edited in place, no re-route**: USB series
+  resistors R8 / R9 33 R -> 27 R (Raytac's reference circuit, spec Ver.L p. 40 R30 / R31, checked on the page; Nordic's
+  own reference has none), `sch_pod.py` value + check; U1's 3D model is Raytac's `hardware/lib/3d/MDBT50Q-P_261110.stp`
+  (`pcb_pod.py` `raytac_model()`, rotated 90 about x, antenna to the rear edge: checked in a render and in FreeCAD).
+  DRC 0, parity 0, `pcb_pod.py --check` clean, fab rewritten. `mech/case/pod_preview.py` reads the same STEP and draws
+  J3 on the west edge (it still had the rear-edge USB4085).
 
 ## Pre-order review session (2026-11-21): supersedes the sections below where they differ
 Four read-only subagent reviews (hub electronics, key boards + pods, case + tower, tooling), then fixes. User
@@ -311,13 +314,16 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - hub-conn: 3 `hole_to_hole` warnings, port-module 1, pod-power 1, usb-port 2 `silk_edge_clearance`; hidden references on
   hub-conn, port-module, usb-port, pod (10 on pod-power); SK6812MINI-E footprint right only on B.Cu; PEC11R lug span 13.2 vs
   13.4 mm; SMF4L9.0CA datasheet not downloaded; sheets never opened in KiCad (hub-conn A0).
-- pod: 27 R in D+/D- (Raytac reference circuit, read from an image); pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
+- pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
+- Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
+  sheet `guide-261110/.../Reflow-MDBT50Q (EN).pdf`: peak 230-255 C, 30-90 s above 220 C, 60-120 s from 150 to 200 C,
+  rise 1-4 C/s.
 - Settled 2026-11-23 from Raytac's design guide (`build/ds/raytac/guide-261110/`): Y1 12 pF is right for a CL 9 pF crystal
   (Raytac crystal sheet: CL 9 -> 12 pF, CL 7 -> 9 pF; Nordic 2 CL - C_pin - C_pcb gives about 12-13): order Y1 with
   CL 9 pF, never 7 or 12.5. `RF_Module:Raytac_MDBT50Q`: all 61 pads match the "solder pad layout v4" sheet to 0.000 mm,
   0.6 x 0.4 in the right orientation, origin at the body centre. Body 10.5 x 15.5 x 2.0 mm, +0.2 / -0.15 (drawing
   MDBT50Q-P v1.1); `pcb_pod.py` (10.6 x 15.6, 0.3 inside the rear edge) and `pod_preview.py` (2.05 high) are within it;
-  worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge. Raytac STEP `MDBT50Q-P_261110.stp` available if wanted.
+  worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge.
 - pod-power sense lines at 0.2 mm (FB pin 5, VOS pin 3): left as routed; tidy fix is moving the 22 uF if re-placed.
 - Open review items on pod: 10 (D+ 3.6 mm stub, stays), 8/9 carrier support at hub shell, 14 fuse 0.85 A at 50 C worst case.
 - hub-conn AUX_5V copper is a thin autorouted line (Qi module not designed; fuse + Schottky footprints unfitted).
