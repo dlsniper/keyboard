@@ -552,15 +552,16 @@ def pec11r_switch():
 
     Origin on the shaft axis, component side. A-C-B row 7.5 mm below the axis at
     2.5 mm pitch; switch pins 1-2 7.0 mm above the axis, 5.0 mm apart; all
-    1.0 +0.1 mm holes. Mounting lugs: 1.8 x 2.6 (+0.2) mm slots at +/-6.6 mm on
-    the axis line. Body 12.5 x 13.4 mm.
+    1.0 +0.1 mm holes. Mounting lugs: 1.8 x 2.6 (+0.2) mm slots at +/-5.7 mm on
+    the axis line: the layout's 13.2 mm is drawn to the slots' outer edges (and
+    scales so), centres 11.4 mm; +/-6.6 until 2026-11-23. Body 12.5 x 13.4 mm.
     Pad names follow Device:RotaryEncoder_Switch (A, B, C, S1, S2).
     """
     body = ""
     for name, x, y in (("A", -2.5, 7.5), ("C", 0.0, 7.5), ("B", 2.5, 7.5), ("S1", -2.5, -7.0), ("S2", 2.5, -7.0)):
         body += (f'\t(pad {q(name)} thru_hole circle (at {n(x)} {n(y)}) (size 1.8 1.8) (drill 1.1)'
                  f' (layers "*.Cu" "*.Mask"))\n')
-    for x in (-6.6, 6.6):
+    for x in (-5.7, 5.7):
         body += (f'\t(pad "MP" thru_hole oval (at {n(x)} 0) (size 2.8 3.6) (drill oval 2.0 2.8)'
                  f' (layers "*.Cu" "*.Mask"))\n')
     body += rect("F.Fab", -6.25, -6.7, 6.25, 6.7, 0.1)
@@ -703,27 +704,33 @@ def picostar_yjc3():
 def bc4aapc():
     """MPD BC4AAPC 4xAA series holder, PC pins: drawing BC4AAPC rev F (2020-02-14) PCB layout.
 
-    Four 1.17 mm holes, origin on pad 1: pad 1 is 3.00 mm from one outside edge, pad 2
-    55.00 mm away (3.30 mm from the other edge), pads 3 and 4 are 26.10 mm across,
-    8.10 mm and 24.70 mm from that second edge. Body 61.3 mm (this axis) x 57.2 mm.
-    NOT IN THE DRAWING, to check on a real holder before the battery board is laid out:
-    which pins are + and - (taken here as pad 1 = +, pad 2 = -, read off the cell
-    symbols and springs in the top view; pads 3 and 4 are left unconnected), and where
-    the body sits along X (drawn with pads 3 and 4 on the centre line, 28.6 mm in).
+    Two 1.17 mm pin holes 16.60 mm apart, origin on pad 1: pad 1 is 8.10 mm from one
+    outside edge, pad 2 24.70 mm. The layout's other pair (55.00 mm apart, 3.00 and
+    3.30 mm from the outside edges, 26.10 mm from the pins) is the holder's two 2.9 mm
+    screw holes of the top view (same 55.00 and 3.00), drawn 28.5 mm from the body's
+    end: plain 2.2 mm holes here (M2, use optional). The pins are then 2.4 mm from that
+    end. Body 57.2 mm (X, along the cells) x 61.3 mm (read 2026-11-23; before, the
+    screw-hole pair carried the nets and the body was drawn 26.2 mm off).
+    NOT IN THE DRAWING, to check on a real holder before the battery board is ordered:
+    which pin is + (taken here as pad 1 = +, the pin 8.10 mm from the edge: the button
+    end of the outer cell in the top view; pad 2 = -, the spring of the next cell), and
+    that the pins are on the side of the screw holes the layout shows.
     """
     body = ""
-    for name, x, y, shape in (("1", 0, 0, "rect"), ("2", 0, 55.0, "circle"), ("3", 26.1, 50.2, "circle"), ("4", 26.1, 33.6, "circle")):
+    for name, x, y, shape in (("1", 0, 0, "rect"), ("2", 0, -16.6, "circle")):
         body += (f'\t(pad {q(name)} thru_hole {shape} (at {n(x)} {n(y)}) (size 2.17 2.17) (drill 1.17)'
                  f' (layers "*.Cu" "*.Mask"))\n')
-    x1, y1, x2, y2 = -2.5, -3.0, 54.7, 58.3
+    for y in (-50.2, 4.8):
+        body += f'\t(pad "" np_thru_hole circle (at -26.1 {n(y)}) (size 2.2 2.2) (drill 2.2) (layers "*.Cu" "*.Mask"))\n'
+    x1, y1, x2, y2 = -54.8, -53.2, 2.4, 8.1
     body += rect("F.Fab", x1, y1, x2, y2, 0.1)
     body += rect("F.SilkS", x1 - 0.12, y1 - 0.12, x2 + 0.12, y2 + 0.12, 0.12)
     body += rect("F.CrtYd", x1 - 1.5, y1 - 0.5, x2 + 1.5, y2 + 0.5, 0.05)
-    for text, y in (("+?", 0.0), ("-?", 55.0)):
-        body += (f'\t(fp_text user {q(text)} (at 3 {n(y)} 0) (layer "F.SilkS")'
+    for text, y in (("+?", 0.0), ("-?", -16.6)):
+        body += (f'\t(fp_text user {q(text)} (at -3 {n(y)} 0) (layer "F.SilkS")'
                  f' (effects (font (size 1.5 1.5) (thickness 0.15))))\n')
     return footprint("BatteryHolder_MPD_BC4AAPC_4xAA",
-                     "MPD BC4AAPC 4xAA series holder, PC pins (drawing rev F). Polarity and body position along X are not in the drawing: check on the part",
+                     "MPD BC4AAPC 4xAA series holder, PC pins (drawing rev F), two pins and two screw holes. Polarity is not in the drawing: check on the part",
                      "battery holder AA 4xAA MPD BC4AAPC", "through_hole", body, y1 - 1.5, y2 + 1.5)
 
 

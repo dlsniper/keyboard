@@ -1,10 +1,64 @@
 # Next
 
-State 2026-11-23 (after the hub-conn session: **every board passes `screw-seats` and `antenna`, `tools/all.sh --fab` is all ok, hub-conn has 0 warnings**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-23 (after the footprint session, group A: **two footprints were wrong and are fixed (BC4AAPC, PEC11R); every board passes, `tools/all.sh --fab` is all ok**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Footprint session, group A (2026-11-23): makers' drawings; BC4AAPC and PEC11R fixed
+Drawings and page PNGs: `build/ds/group-a/<part>/` (git-ignored). Two Sonnet subagents fetched and compared; every
+verdict below was read again on the PNG by the main session (two of the agents' verdicts were wrong, marked).
+- **Amphenol 12401548E4-2A: matches** (drawing rev X7, 04/24/15; Amphenol's site refuses, DigiKey's copy, the same file as
+  `build/ds/amphenol_12401548e4-2a.pdf`). All pads, holes, slots 0.00 mm off; not mirrored (A1 left with the mouth
+  towards the viewer; the round peg hole is on the A1 side, the oval one on the A12 side, in drawing and footprint).
+  Origin = 4.36 mm in front of datum C (peg holes), mouth 5.23 mm in front of the origin. **The drawing shows no board
+  edge**: `RECEPTACLE_EDGE` 4.7 is ours (shell 0.53 mm past the edge, edge 1.16 mm beyond the front stake pads). Tails
+  below the seating plane: signal 0.80, stakes 0.90, pegs 0.40 mm: **in a 1.6 mm board no tail comes through** (ask
+  JLCPCB with the 0.4 / 0.65 mm holes).
+- **GCT USB4085: matches** (gct.co, rev B 28/02/23, same file as before). Edge 1.74 mm beyond the lower stakes = the
+  footprint's F.Fab line at y 6.10; mouth 8.61 from A1: **2.51 mm overhang is right** (also 2.52 scaled off the layout);
+  shell 8.94 x 9.17 x 3.46. Footprint signal pads 0.70 against 0.65 (KiCad's, left). Tails 1.60, stakes 2.10 mm.
+- **MPD BC4AAPC: was wrong, fixed** (rev F 02/14/20, same file). The layout's 55.00 mm pair (3.00 / 3.30 from the outside
+  edges) is the holder's two 2.9 mm screw holes of the top view (same 55.00 and 3.00), 28.5 mm from the body's end; the
+  1.17 mm note points at the other pair (16.60 apart, 26.1 from the holes), end view and photo show two pins. The old
+  footprint had /CELL+ and GND on the screw-hole pair, the pins unconnected, the body 26.2 mm off (the agent had
+  "geometry matches"). **User (options UI): pins + two plain 2.2 mm holes** (not chosen: pins only, leave until
+  measured). `bc4aapc()`: origin pad 1 (+?, 8.10 from the edge), pad 2 16.6 away, body 2.4 mm beyond the pins.
+  battery placed and routed again (`route_hub.sh battery`, try 1; body where it was, by box): pins (121.2, 137.55) /CELL+
+  and (121.2, 120.95) GND, holes (95.1, 87.35 / 142.35). **Still on a real holder: which pin is +, and that the pins
+  are on the side of the holes the layout shows** (cell symbols: button end of the outer cell = pad 1).
+- **Pico 2 W TP2 / TP3 / TP6: match** (datasheet release 3, 19/11/2026; TP text unchanged from release 2). TP2 = D-,
+  TP3 = D+, TP6 = BOOTSEL; Figure 5 coordinates against `RaspberryPi_Pico_W_SMD`: 0.00 mm on all six, 1.5 mm pads,
+  TP2-TP3 2.0 mm; Figure 4 (top view): TP3 on the pin-1 side, as in the footprint. No Pico 2 W board files are published.
+- **PEC11R: was wrong, fixed** (bourns.com, rev D 04/26, same file). The layout draws 13.2 to the slots' OUTER edges and
+  is to scale (13.1 against its own 5.0): centres 11.4 mm, as Bourns PEC12R / PEL12D and Alps EC11 in KiCad (11.2); ours
+  had the centres at 13.2 (the agent had "cannot be told"). 13.4 is the body, not a lug figure. **User (options UI):
+  centres 11.4** (not chosen: one wide slot, leave). `pec11r_switch()` +-5.7; dial: both lug pads 0.9 mm inward and the
+  four GND track ends with them (pcbnew one-off, dial has no builder). Calliper check on a real encoder still worth it
+  (the top view shows tabs outside the 12.5 mm body).
+- **SK6812MINI-E: matches on B.Cu** (Opsco rev 04, 2019-12-30, from akizukidenshi.com; opscoled.com has no file). KiCad's
+  pad numbers are not the datasheet's (datasheet 1 VDD, 2 DOUT, 3 GND, 4 DIN; KiCad 1 VSS, 2 DIN, 3 VDD, 4 DOUT) but
+  every pad is at the right leg: GND at the chamfered leg, DIN beside it (the agent's "VDD / GND swapped" was a false
+  alarm: it compared numbers, not places). Pads 1.35 long against 1.8 (0.45 shorter at the cut-out end, KiCad's, left).
+- **SMF4L9.0CA: pads match the 2021 sheet** (rev GD 09/23/21 from static.chipdip.ru; littelfuse.com refuses, the 2025
+  rev JC the generator cites was not reached). 0.98 x 1.25 at 3.22: 0.00. Row: VR 9.0 V, VBR 10.00-11.10 V at 1 mA,
+  IR 5 uA, VC 15.4 V at 26.4 A, 400 W, -55..150 C. Docstring says body 2.70-3.10, the sheet 2.90-3.10 (no geometry).
+- **Cherry stabiliser cut-out: differs, not changed** (Cherry "MX Series" sheet 052-MX-KS/981062, 2000, from
+  cdn.sparkfun.com; nothing on cherry.de). Cherry: 6.65 x 12.29 +-0.10, notch 3.05 x 1.17, R 0.3 max, spacing 23.88,
+  square 14.0. Ours 7.0 x 12.7, notch 3.5 x 1.23: +0.35 wide, +0.41 long, notch +0.45; spacing and square match. The
+  split about the switch line is unclear in the drawing (0.26 in = 6.60 on the notch side by reading, the other way by
+  scale). **User (options UI): measure a stabiliser first** (not chosen: Cherry length with 7.0 width, keep). No plate
+  order before it.
+- **C36's reference (user, options UI): hide by rule** (not chosen: leave, hide only C36). `silk_keys.py` `FAR` 5.0: on
+  hub / port / pod boards a reference more than 5 mm (box to box) from its part does not count as placed. Four share the
+  6.5 mm diagonal spot: hub-conn hidden now C30 C36 R57 R63 (R9 moved nearer), with C34 C38 Q4 R8 U16. A limit of 3 mm
+  would have hidden 14. Other boards get the rule at their next silk run.
+- **Result**: `tools/all.sh --fab` all checks passed (every board 0 errors, 0 parity, 0 open; warnings only pod-power 13
+  silk, usb-port 2 `silk_edge_clearance`; port-module 0). `battery.kicad_pro` gained the script's net-class patterns.
+- **Not asked, to look at**: `hub_geom.HOLDER` is (61.3, 57.2) = 61.3 along X, the battery board has the holder 57.2
+  along X and 61.3 along Y (courtyard 60.3 x 62.4): the hub models draw the holder turned 90 degrees ([rev8] figures);
+  the holder's two screw holes have no boss or nut in the battery module print; hub mech not run again (body unmoved).
 
 ## hub-conn session (2026-11-23): routed again, 0 warnings; next: footprints against drawings
 - **Measured first** (old board): `track_dangling` = the script's +5V trunk on In2, 3.4 mm past port C's feed (x 137.2 to
@@ -33,7 +87,7 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
 - **Order for "Open: before ordering PCBs" (user, options UI)**: A footprints against the makers' drawings (next
   session), then B TPS552892 FB / COMP simulation, C remaining warnings and tidy-ups, D fab questions (sourcing, at
   build time), E measurements on real parts (user).
-- `hardware/hub-conn/hub-conn.kicad_pro`: still modified by KiCad's GUI (key order only), still uncommitted.
+- `hardware/hub-conn/hub-conn.kicad_pro`: still modified by KiCad's GUI (key order only), still uncommitted (also after the footprint session).
 
 ## Screw-seat session, right and numpad (2026-11-23): last two boards, all checks pass
 - **Measured first** (strip frame: s from the outer edge, t rearwards from the cap line; limit 3.53 mm): all seven
@@ -507,20 +561,22 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 
 ## Open: before ordering PCBs
 - hub-conn: TPS552892 FB divider path and COMP change calculated, not simulated; FB is about 8 mm long.
-- hub-conn / battery: BC4AAPC holder pad 1 = +, pad 2 = - read off cell symbols, body offset unknown: check on a real holder.
-- Amphenol 12401548E4-2A: handedness, tail length, receptacle origin 4.7 mm from edge (`RECEPTACLE_EDGE`) are guesses; 0.4 mm
-  holes in 0.65 mm pads (0.1 mm annular ring): ask JLCPCB.
-- Pico 2 W TP2/TP3/TP6 pad identity from KiCad's footprint; TP2/TP3 0.17 mm between pin bodies; buzz before first power.
-- usb-port: USB4085 mouth 2.51 mm beyond edge from KiCad footprint (check GCT drawing); KTS1693 0.22 mm lands / 0.18 mm gaps
+- battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
+  read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
+- Amphenol 12401548E4-2A: footprint and handedness match the drawing (2026-11-23); the 4.7 mm edge is ours (no edge in the
+  drawing; check the plug's reach on the first board); 0.80 mm tails in a 1.6 mm board and 0.4 mm holes in 0.65 mm pads
+  (0.1 mm annular ring): ask JLCPCB.
+- Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
+- usb-port: USB4085 matches GCT's drawing, 2.51 mm right (2026-11-23); KTS1693 0.22 mm lands / 0.18 mm gaps
   vs JLCPCB limits; CSD25483F4 0.15 mm lands; target discs underside need two-sided assembly.
 - Fab: JLC "preferred" parts carrying no fee (from memory); C8598 basic status; GCT USB4105-GF-A JLC number not looked up;
   TPS3840PL36 not listed at JLC; rotation offsets for JLC's placer not applied (check in their viewer).
 - Riser DW-08-15-T-D-358: enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- hub-conn: 0 warnings (2026-11-23); port-module 1 `hole_to_hole`, pod-power 13 silk warnings (7 edge, 4 overlap, 2 over copper), usb-port 2 `silk_edge_clearance`; hidden references on
-  hub-conn, port-module, usb-port, pod (10 on pod-power); SK6812MINI-E footprint right only on B.Cu; PEC11R lug span 13.2 vs
-  13.4 mm; SMF4L9.0CA datasheet not downloaded; sheets never opened in KiCad (hub-conn A0).
+- hub-conn, port-module: 0 warnings (2026-11-23); pod-power 13 silk warnings (7 edge, 4 overlap, 2 over copper), usb-port 2 `silk_edge_clearance`; hidden references on
+  hub-conn (9), port-module, usb-port, pod (10 on pod-power); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
+  centres 11.4 mm since 2026-11-23 (calliper on a real one); SMF4L sheet: 2021 copy only; sheets never opened in KiCad (hub-conn A0).
 - pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
 - Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
   sheet `guide-261110/.../Reflow-MDBT50Q (EN).pdf`: peak 230-255 C, 30-90 s above 220 C, 60-120 s from 150 to 200 C,
@@ -536,7 +592,9 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - hub-conn AUX_5V copper is a thin autorouted line (Qi module not designed; fuse + Schottky footprints unfitted).
 - Unused symbols LM74610QDGK and SQ4184EY stay in the library; hub-conn BOM still lists J3 as "no part" row.
 - Inner copper of pod / pod-power (0.5 oz) and usb-port weight were not asked; `right` draws up to 1.87 A on port-module.
-- Plates: stabiliser cut-out 7 x 12.7 mm with 3.5 x 1.2 wire notch from memory of Cherry drawing; check on first plate.
+- Plates: stabiliser cut-out 7 x 12.7 mm, 3.5 x 1.2 notch against Cherry's 6.65 x 12.29, 3.05 x 1.17 (2026-11-23): measure a
+  real stabiliser (clip length, split about the switch line) before the plate order (user).
+- `hub_geom.HOLDER` draws the holder turned 90 degrees against the battery board (61.3 along X; board: 57.2 along X).
 
 ## Open: before or at fit prints
 - Printed plate: latch pocket 15.6 mm, stabiliser pockets (from memory); switch bodies and stabilisers not modelled; stiffness

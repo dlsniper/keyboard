@@ -3,12 +3,12 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "MPD BC4AAPC 4xAA series holder, PC pins (drawing rev F). Polarity and body position along X are not in the drawing: check on the part")
+	(descr "MPD BC4AAPC 4xAA series holder, PC pins (drawing rev F), two pins and two screw holes. Polarity is not in the drawing: check on the part")
 	(tags "battery holder AA 4xAA MPD BC4AAPC")
 	(property "Reference" "REF**"
-		(at 0 -4.5 0)
+		(at 0 -54.7 0)
 		(layer "F.SilkS")
-		(uuid "e66fb85d-3549-4473-82e9-a82d480a68c9")
+		(uuid "554f5984-fa75-4e1d-9f16-302f8034cbbb")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -17,9 +17,9 @@
 		)
 	)
 	(property "Value" "BatteryHolder_MPD_BC4AAPC_4xAA"
-		(at 0 59.8 0)
+		(at 0 9.6 0)
 		(layer "F.Fab")
-		(uuid "a3343dcc-cbeb-435d-983c-26d2d6645330")
+		(uuid "895d7956-a997-4e5c-a2b4-5df9599de331")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -31,7 +31,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "8fb56493-3a5d-4c30-9022-e76cb96049d1")
+		(uuid "072d7210-e2d6-4ae5-aa4b-9d16f33bba5b")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -42,7 +42,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "51a4d379-ebfa-4b19-a9c1-bfc83008f9a2")
+		(uuid "7253cfd7-ace6-4a15-9c4d-9d0bfd85113f")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -52,59 +52,73 @@
 	(attr through_hole)
 	(duplicate_pad_numbers_are_jumpers no)
 	(fp_rect
-		(start -2.62 -3.12)
-		(end 54.82 58.42)
+		(start -54.92 -53.32)
+		(end 2.52 8.22)
 		(stroke
 			(width 0.12)
 			(type solid)
 		)
 		(fill no)
 		(layer "F.SilkS")
-		(uuid "b5d7fe46-bf19-4555-bf27-0cd20a98b0ed")
+		(uuid "37f92e8c-3513-424c-9d98-36f5b41e795c")
 	)
 	(fp_rect
-		(start -4 -3.5)
-		(end 56.2 58.8)
+		(start -56.3 -53.7)
+		(end 3.9 8.6)
 		(stroke
 			(width 0.05)
 			(type solid)
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "ad4cad73-2c54-4c70-96fc-777bcc57b6b6")
+		(uuid "f6c6bed9-7afa-4472-bba3-bfbad62282e7")
 	)
 	(fp_rect
-		(start -2.5 -3)
-		(end 54.7 58.3)
+		(start -54.8 -53.2)
+		(end 2.4 8.1)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(fill no)
 		(layer "F.Fab")
-		(uuid "4b415382-13e0-4c5c-9207-bf358a7bf2bc")
-	)
-	(fp_text user "+?"
-		(at 3 0 0)
-		(layer "F.SilkS")
-		(uuid "4f75b5cb-ae0d-4c6c-973d-cb11fbf176bd")
-		(effects
-			(font
-				(size 1.5 1.5)
-				(thickness 0.15)
-			)
-		)
+		(uuid "88e6ed9b-a810-4dee-9527-580198b9bf1d")
 	)
 	(fp_text user "-?"
-		(at 3 55 0)
+		(at -3 -16.6 0)
 		(layer "F.SilkS")
-		(uuid "0da27310-7885-42a6-8ceb-c02018ddf063")
+		(uuid "acd76a76-28c7-4fbd-9858-8377780fdcf6")
 		(effects
 			(font
 				(size 1.5 1.5)
 				(thickness 0.15)
 			)
 		)
+	)
+	(fp_text user "+?"
+		(at -3 0 0)
+		(layer "F.SilkS")
+		(uuid "34ae3098-fbd9-4e94-8623-a8f833730294")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "" np_thru_hole circle
+		(at -26.1 -50.2)
+		(size 2.2 2.2)
+		(drill 2.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "090ed55f-971c-4a0a-afe6-af1e1234caea")
+	)
+	(pad "" np_thru_hole circle
+		(at -26.1 4.8)
+		(size 2.2 2.2)
+		(drill 2.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "305abfc9-652f-4ab6-97eb-0178c122904e")
 	)
 	(pad "1" thru_hole rect
 		(at 0 0)
@@ -112,31 +126,15 @@
 		(drill 1.17)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "7f242e1b-54e3-4ca4-8b98-80322be724fe")
+		(uuid "468cfb59-2275-4003-9a80-b2902cb4d95c")
 	)
 	(pad "2" thru_hole circle
-		(at 0 55)
+		(at 0 -16.6)
 		(size 2.17 2.17)
 		(drill 1.17)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "a48ab0d3-0f1f-4fc6-86f9-4ed631221a25")
-	)
-	(pad "3" thru_hole circle
-		(at 26.1 50.2)
-		(size 2.17 2.17)
-		(drill 1.17)
-		(layers "*.Cu" "*.Mask")
-		(remove_unused_layers no)
-		(uuid "18bc26f9-1a62-4e3a-860e-37d5361ed57c")
-	)
-	(pad "4" thru_hole circle
-		(at 26.1 33.6)
-		(size 2.17 2.17)
-		(drill 1.17)
-		(layers "*.Cu" "*.Mask")
-		(remove_unused_layers no)
-		(uuid "30fccc0d-1381-4c0a-bd72-a8da8a5f8361")
+		(uuid "c370be7a-1663-4746-837e-ff9c01a003b5")
 	)
 	(embedded_fonts no)
 )

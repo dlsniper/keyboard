@@ -24,6 +24,9 @@ from pcb_keys import ROOT, frame, inside  # noqa: E402
 SIZE, THICK = 1.0, 0.15              # JLCPCB: 1 mm high, 0.15 mm stroke reads safely
 PAD_GAP, SILK_GAP, EDGE_GAP = 0.2, 0.12, 0.5
 STEPS = (0.3, 0.9, 1.6, 2.4, 3.4, 4.6)
+FAR = 5.0                            # hub / port / pod boards: a reference further than this from its part (gap, text box to
+                                     # body box) reads as a neighbour's name: the last step's diagonal spots (6.5 mm; hub-conn
+                                     # C36, 11 mm centre to centre) do not count, no nearer spot = no room = hidden (user, 2026-11-23)
 
 T = pcbnew.ToMM
 mm = pcbnew.FromMM
@@ -33,11 +36,16 @@ def box(bb, grow=0.0):
     return T(bb.GetLeft()) - grow, T(bb.GetTop()) - grow, T(bb.GetRight()) + grow, T(bb.GetBottom()) + grow
 
 
+def away(a, b):
+    """Gap between two boxes (0 when they touch or overlap)."""
+    return math.hypot(max(b[0] - a[2], a[0] - b[2], 0.0), max(b[1] - a[3], a[1] - b[3], 0.0))
+
+
 def hit(a, b, gap=0.0):
     return a[0] < b[2] + gap and b[0] < a[2] + gap and a[1] < b[3] + gap and b[1] < a[3] + gap
 
 
-def tidy(b, lines, cuts=False):
+def tidy(b, lines, cuts=False, far=None):
     """Returns (moved, stuck): references moved, and those for which no free spot was found. cuts: the board's
     outline is not its box (hub-conn's post notches): a text must also lie inside the real outline, EDGE_GAP from it."""
     outline = pcbnew.SHAPE_POLY_SET()
@@ -98,7 +106,7 @@ def tidy(b, lines, cuts=False):
         bb = fp.Reference().GetBoundingBox()               # the box of a turned text is larger than its ink
         turn = fp.GetOrientationDegrees() % 90
         bb = box(bb, -0.2 - T(max(bb.GetWidth(), bb.GetHeight())) * math.sin(math.radians(min(turn, 90 - turn))) / 2)
-        if free(fp, bb, False):
+        if free(fp, bb, False) and not (far and away(box(fp.Reference().GetBoundingBox()), box(fp.GetBoundingBox(False))) > far):
             placed[fp.GetReference()] = (bb, fp.Reference().GetLayer())
         else:
             waiting.append(fp)
@@ -118,7 +126,7 @@ def tidy(b, lines, cuts=False):
                     x, y = cx + ox * (hx + tx + d), cy + oy * (hy + ty + d)
                     ref.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
                     tb = box(ref.GetBoundingBox())
-                    if free(fp, tb):
+                    if free(fp, tb) and not (far and away(tb, body) > far):
                         placed[fp.GetReference()] = (tb, ref.GetLayer())
                         done = True
                         break
@@ -154,7 +162,7 @@ def main():
     else:                                                # hub and port boards: rectangles, the outline's box will do
         e = b.GetBoardEdgesBoundingBox()
         lines = {"w": ((-1, 0), -T(e.GetLeft())), "e": ((1, 0), T(e.GetRight())), "n": ((0, -1), -T(e.GetTop())), "s": ((0, 1), T(e.GetBottom()))}
-    moved, stuck = tidy(b, lines, cuts=not keys)
+    moved, stuck = tidy(b, lines, cuts=not keys, far=None if keys else FAR)
     if not keys:                                         # dense boards: a reference with no free spot is hidden (the fab
         for fp in b.GetFootprints():                     # layer and the assembly files still name the part)
             if fp.GetReference() in stuck:
