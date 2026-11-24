@@ -1,10 +1,42 @@
 # Next
 
-State 2026-11-24 (after the holder session: **battery holder turned on the battery board, battery seam 17.5 -> 21.0 mm, insert bosses under the holder's screw holes, riser DW-08-09-T-D-496; every board passes, `tools/all.sh --fab` is all ok, tower 0 clashes**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after the tidy session, group C: **every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; `tools/all.sh --fab` is all ok**; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Tidy session, group C (2026-11-24): 0 warnings everywhere, hidden references accepted
+- **pod-power 13 -> 0, usb-port 2 -> 0 warnings**, by rules, no part moved, nothing routed:
+  - `silk_keys.py`: the "SW references are part of the key pattern" exception holds on key boards only (pod-power's SW1 is
+    the slide switch; its reference lay on JP1 and R11: 6 warnings); on hub / port / pod boards a reference is also tried
+    slid along each side (`SPOTS`); `--again` shows the hidden references (not the mounting holes') for another try.
+    pod-power's R6, L1, C11 references lay over the notch edge since the outline changed; found no spot, now hidden.
+  - `pcb_hub.py` `DRU_EDGE`, appended to all nine hub-family `.kicad_dru`: silk of a `J*` footprint may reach the board
+    edge (JST S2B-XH on pod-power, USB4085 on usb-port hang over it; the fab cuts the lines). Against the edge only.
+    Tried first and dropped: moving those lines to the fab layer (gives `lib_footprint_mismatch`).
+- **Hidden references: all may stay hidden (user, options UI**; not chosen: 0.8 mm text where 1.0 fails; ICs / connectors /
+  switch must show): hub-conn 9 (C30 C34 C36 C38 Q4 R8 R57 R63 U16), port-module 3 (C3 R3 U1), usb-port 6 (C501 C502
+  D501 R501 R502 U502), pod 4 (R3 R4 R8 Y1), pod-power 17 (C7 C11 C20 J2 JP1 L1 L2 R4 R5 R6 R10 R11 SW1 TP1 TP3 U1 U3;
+  JP1, TP1, TP3 keep their labels on the back). In return `fab.py` writes `<board>-assembly-top.pdf` / `-bottom.pdf`
+  (fab layer, every reference inside its part, no values, bottom mirrored; 1:1 vector, zoom in) for every board with parts.
+  Seen, not changed: on pod-power the C10 reference sits inside the 47 uF can's outline (the tidy tests silk shapes,
+  not bodies).
+- **pod-power 22 uF (C3): user chose to move it (C3 south of U1, R6 turned), it does not fit, nothing moved**: C3's
+  courtyard there (y 112.95-115.35) overlaps the inductor's (to y 114.05, from x 141.06); the only clear spot (centre
+  x <= 138.7) pushes R6, TP3 (0.5 mm) and C9, with pads at the 0.3 mm edge minimum. VOS stays as routed (0.2 mm, 8.5 mm,
+  between the inductor's lands, tied to the capacitor). Still open for the user: VOS by a via onto the +3V3 feed on the
+  back, 0.7 mm from pin 3 (no part moves; reads about 2 mV of load drop; a scripted track and a new route), or leave.
+- **`.kicad_pro` reordering fixed** (user: restore and fix the cause): KiCad saves net classes Default first, then by name,
+  keys in alphabetical order, with an empty `tuning_profile`; the scripts wrote them otherwise, so opening and saving in
+  KiCad changed the file. `pcb_keys.as_kicad()` (used by `write_rules` and `pcb_hub.py`) writes KiCad's form; the six
+  files still in the old form (hub-conn, hub-radio, numpad, pod, pod-power, port-module) rewritten: hub-conn's is byte
+  for byte what KiCad had saved. No value changed.
+- Unused symbols LM74610QDGK and SQ4184EY removed from `gen_kicad.py` and the library (no schematic used them; the sims
+  keep their models). hub-conn's BOM has no J3 row (PogoTarget footprints are "no part" in `fab.py`): the note was stale.
+- `mech/hub/joint_place.py` checked, no change: it reads only `conn` and `core` of `levels(2)`, and `levels()` adds
+  `BATT_PITCH` (22.6) per battery module, so it follows the 21.0 mm seam; `build_tower.py` uses `levels(N_BATT)` alike.
+- `tools/all.sh --fab`: all checks passed.
 
 ## Holder session (2026-11-24): holder turned, battery seam 21.0 mm, bosses, riser -496
 - **Holder turned** (`pcb_hub.py`: `angle=90`, cells along Y, 61.3 along X as `hub_geom.HOLDER`; pins at the rear end):
@@ -33,7 +65,7 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
 - **`firmware/RULES.md`** (user, options UI): new row "LED current changes ramp" (2 ms or more); the USB_PRESENT row
   now ramps over 2 ms too (not chosen: keep that one at once, do not add yet).
 - Not touched: magnets and hold figures (unchanged: least 1.22 with `diag`), `mech/hub/joint_place.py` (reads
-  `levels(2)`), fit prints. `hardware/hub-conn/hub-conn.kicad_pro`: still the old uncommitted KiCad reordering, not mine.
+  `levels(2)`; checked in the tidy session), fit prints.
 
 ## Converter session, group B (2026-11-24): TPS552892 loop simulated; COMP 15k; holder and bosses decided (done in the holder session above)
 - **Model**: TI publishes only an encrypted PSpice transient model (https://www.ti.com/lit/zip/SLVME05, saved
@@ -647,8 +679,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- hub-conn, port-module: 0 warnings (2026-11-23); pod-power 13 silk warnings (7 edge, 4 overlap, 2 over copper), usb-port 2 `silk_edge_clearance`; hidden references on
-  hub-conn (9), port-module, usb-port, pod (10 on pod-power); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
+- All boards 0 warnings (2026-11-24); hidden references accepted (39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
   centres 11.4 mm since 2026-11-23 (calliper on a real one); SMF4L sheet: 2021 copy only; sheets never opened in KiCad (hub-conn A0).
 - pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
 - Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
@@ -660,10 +691,9 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   0.6 x 0.4 in the right orientation, origin at the body centre. Body 10.5 x 15.5 x 2.0 mm, +0.2 / -0.15 (drawing
   MDBT50Q-P v1.1); `pcb_pod.py` (10.6 x 15.6, 0.3 inside the rear edge) and `pod_preview.py` (2.05 high) are within it;
   worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge.
-- pod-power sense lines at 0.2 mm (FB pin 5, VOS pin 3): left as routed; tidy fix is moving the 22 uF if re-placed.
+- pod-power VOS (0.2 mm, 8.5 mm, under the inductor): moving the 22 uF does not fit (2026-11-24); open: via onto the back's +3V3 feed, or leave.
 - Open review items on pod: 10 (D+ 3.6 mm stub, stays), 8/9 carrier support at hub shell, 14 fuse 0.85 A at 50 C worst case.
 - hub-conn AUX_5V copper is a thin autorouted line (Qi module not designed; fuse + Schottky footprints unfitted).
-- Unused symbols LM74610QDGK and SQ4184EY stay in the library; hub-conn BOM still lists J3 as "no part" row.
 - Inner copper of pod / pod-power (0.5 oz) and usb-port weight were not asked; `right` draws up to 1.87 A on port-module.
 - Plates: stabiliser cut-out 7 x 12.7 mm, 3.5 x 1.2 notch against Cherry's 6.65 x 12.29, 3.05 x 1.17 (2026-11-23): measure a
   real stabiliser (clip length, split about the switch line) before the plate order (user).

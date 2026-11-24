@@ -507,12 +507,19 @@ DRU = """(version 1)
 """
 
 
+def as_kicad(classes):
+    """Net classes as KiCad itself saves them (Default first, the rest by name; keys in alphabetical order, with its empty
+    "tuning_profile"): written any other way, opening and saving a project in KiCad changes the .kicad_pro without
+    changing a value (hub-conn, 2026-11-24)."""
+    return [dict(sorted({"tuning_profile": "", **c}.items())) for c in sorted(classes, key=lambda c: (c["name"] != "Default", c["name"]))]
+
+
 def write_rules(name):
     (HW / name / f"{name}.kicad_dru").write_text(DRU)
     p = HW / name / f"{name}.kicad_pro"
     pro = json.loads(p.read_text())
     pro.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {}).update(RULES)
-    pro.setdefault("net_settings", {})["classes"] = [DEFAULT_CLASS, POWER_CLASS, GND_CLASS]
+    pro.setdefault("net_settings", {})["classes"] = as_kicad([DEFAULT_CLASS, POWER_CLASS, GND_CLASS])
     pro["net_settings"]["netclass_patterns"] = [{"netclass": c, "pattern": n} for n, c in CLASS_OF.items()]
     p.write_text(json.dumps(pro, indent=2) + "\n")
 

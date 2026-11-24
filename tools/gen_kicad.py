@@ -365,16 +365,6 @@ SYMBOLS = [
         width=30.48,
     ),
     # ---- hub (rev 9.1, tools/sch_hub.py) ------------------------------------------------------------
-    # TI LM74610-Q1 SNOSCZ1B, section 5 (DGK, VSSOP-8). Floating: no ground pin.
-    symbol(
-        "LM74610QDGK", "U", "Package_SO:VSSOP-8_3x3mm_P0.65mm",
-        "https://www.ti.com/lit/ds/symlink/lm74610-q1.pdf",
-        "Zero-Iq ideal-diode controller for one external N-FET, reverse polarity to -45 V, VSSOP-8",
-        "ideal diode controller OR-ing reverse polarity",
-        left=[("4", "ANODE", "passive"), ("1", "VCAPL", "passive"), ("3", "NC3", "passive")],
-        right=[("8", "CATHODE", "passive"), ("7", "VCAPH", "passive"), ("6", "GATE", "passive"),
-               ("2", "PULLDN", "passive"), ("5", "NC5", "passive")],
-    ),
     # TI TPS552892 SLVSH28A, Table 5-1 (RYQ, 21-pin VQFN-HR 3 x 5 mm, no exposed pad pin). Footprint at M2.
     symbol(
         "TPS552892RYQ", "U", "keyboard:TI_VQFN-HR-21_5x3mm_RYQ0021A",
@@ -429,16 +419,6 @@ SYMBOLS = [
         "dual N-MOSFET small signal",
         left=[("2", "G1", "passive"), ("5", "G2", "passive")],
         right=[("6", "D1", "passive"), ("1", "S1", "passive"), ("3", "D2", "passive"), ("4", "S2", "passive")],
-    ),
-    # Vishay SQ4184EY (SO-8, datasheet drawing): S 1-3, G 4, D 5-8. In the LM74610-Q1 datasheet's FET table.
-    symbol(
-        "SQ4184EY", "Q", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-        "https://www.vishay.com/docs/65946/sq4184ey.pdf",
-        "N-channel MOSFET, 40 V, VGS +/-20 V, 5.6 mOhm max at 4.5 V, SO-8",
-        "N-MOSFET SO-8 ideal diode",
-        left=[("4", "G", "passive")],
-        right=[("5", "D", "passive"), ("6", "D", "passive"), ("7", "D", "passive"), ("8", "D", "passive"),
-               ("1", "S", "passive"), ("2", "S", "passive"), ("3", "S", "passive")],
     ),
     # TI CSD25483F4 SLPS449 (FemtoFET, 1.0 x 0.6 mm LGA): 1 G, 2 S, 3 D, to be confirmed in the M1 review
     symbol(

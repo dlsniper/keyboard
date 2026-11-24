@@ -11,3 +11,6 @@
   (constraint annular_width (min 0.1mm))
   (constraint hole_to_hole (min 0.2mm))
   (constraint edge_clearance (min 0.2mm)))
+(rule "connector silk may reach the board edge"
+  (condition "A.Type == 'Graphic' && A.memberOfFootprint('J*') && B.Layer == 'Edge.Cuts'")
+  (constraint silk_clearance (min -1mm)))

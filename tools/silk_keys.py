@@ -9,6 +9,7 @@ Then: tools/pcb_check.sh left   (no silk_overlap, no silk_over_copper)
 First it draws the board's labels again (tools/silk_labels.py: name and revision, pin-1 marks, setting and test-pad
 labels), so the tidy treats them as obstacles. `--pcb FILE` works on another file of that board (a copy);
 `--labels-only` leaves the references alone (the dial board, drawn by hand: tools/silk_keys.py dial --labels-only).
+`--again` (hub, port and pod boards) shows the hidden references first, so each gets another try at a free spot.
 """
 import math
 import os
@@ -27,6 +28,11 @@ STEPS = (0.3, 0.9, 1.6, 2.4, 3.4, 4.6)
 FAR = 5.0                            # hub / port / pod boards: a reference further than this from its part (gap, text box to
                                      # body box) reads as a neighbour's name: the last step's diagonal spots (6.5 mm; hub-conn
                                      # C36, 11 mm centre to centre) do not count, no nearer spot = no room = hidden (user, 2026-11-23)
+
+# where a reference is tried: (x side, y side, slide along the side as a share of body + text half-lengths); the first
+# eight are the centred and the diagonal spots (all a key board uses), the rest slide along a side (dense boards)
+SPOTS = [(0, -1, 0), (0, 1, 0), (-1, 0, 0), (1, 0, 0), (-1, -1, 0), (1, -1, 0), (-1, 1, 0), (1, 1, 0)] \
+    + [(ox, oy, sl) for sl in (-0.5, 0.5, -1.0, 1.0) for ox, oy in ((0, -1), (0, 1), (-1, 0), (1, 0))]
 
 T = pcbnew.ToMM
 mm = pcbnew.FromMM
@@ -69,9 +75,9 @@ def tidy(b, lines, cuts=False, far=None):
     # not the switches: their reference is part of the key pattern, clear by construction, and its box is too
     # coarse a test on the turned keys
     refs = [fp for fp in sorted(b.GetFootprints(), key=lambda f: f.GetReference())
-            if fp.Reference().IsVisible() and not fp.GetReference().startswith("SW")]
-    for fp in b.GetFootprints():
-        if fp.Reference().IsVisible() and fp.GetReference().startswith("SW"):
+            if fp.Reference().IsVisible() and (cuts or not fp.GetReference().startswith("SW"))]
+    for fp in b.GetFootprints():                         # (a key board only: pod-power's SW1 is the slide switch)
+        if not cuts and fp.Reference().IsVisible() and fp.GetReference().startswith("SW"):
             fixed[fp.Reference().GetLayer()].append((box(fp.Reference().GetBoundingBox()), 0.0))
     for fp in refs:
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(SIZE), mm(SIZE)))
@@ -122,8 +128,8 @@ def tidy(b, lines, cuts=False, far=None):
                 ref.SetTextAngleDegrees(ang)
                 tb = box(ref.GetBoundingBox())
                 tx, ty = (tb[2] - tb[0]) / 2, (tb[3] - tb[1]) / 2
-                for ox, oy in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, -1), (-1, 1), (1, 1)):
-                    x, y = cx + ox * (hx + tx + d), cy + oy * (hy + ty + d)
+                for ox, oy, sl in SPOTS if cuts else SPOTS[:8]:
+                    x, y = cx + ox * (hx + tx + d) + (sl * (hx + tx) if not ox else 0), cy + oy * (hy + ty + d) + (sl * (hy + ty) if not oy else 0)
                     ref.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
                     tb = box(ref.GetBoundingBox())
                     if free(fp, tb) and not (far and away(tb, body) > far):
@@ -162,6 +168,10 @@ def main():
     else:                                                # hub and port boards: rectangles, the outline's box will do
         e = b.GetBoardEdgesBoundingBox()
         lines = {"w": ((-1, 0), -T(e.GetLeft())), "e": ((1, 0), T(e.GetRight())), "n": ((0, -1), -T(e.GetTop())), "s": ((0, 1), T(e.GetBottom()))}
+    if "--again" in sys.argv and not keys:               # hidden references get another try (not the mounting holes')
+        for fp in b.GetFootprints():
+            if not fp.Reference().IsVisible() and not fp.GetValue().startswith("MountingHole"):
+                fp.Reference().SetVisible(True)
     moved, stuck = tidy(b, lines, cuts=not keys, far=None if keys else FAR)
     if not keys:                                         # dense boards: a reference with no free spot is hidden (the fab
         for fp in b.GetFootprints():                     # layer and the assembly files still name the part)

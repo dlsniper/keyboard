@@ -70,6 +70,12 @@ DRU = """(version 1)
   (condition "A.Reference == 'TP*' || B.Reference == 'TP*'")
   (constraint courtyard_clearance (min -100mm)))
 """
+# A connector that hangs over the board edge (JST S2B-XH on pod-power, GCT USB4085 on usb-port) has silk lines on or over
+# the edge; the board house cuts them off. Only against the edge: against other silk the usual test stays.
+DRU_EDGE = """(rule "connector silk may reach the board edge"
+  (condition "A.Type == 'Graphic' && A.memberOfFootprint('J*') && B.Layer == 'Edge.Cuts'")
+  (constraint silk_clearance (min -1mm)))
+"""
 # Amphenol 12401548E4-2A: 0.4 mm holes in 0.65 mm pads on a staggered 0.8 mm grid, as its drawing asks (to clear with JLCPCB at the order)
 # GCT USB4085 (usb-port): 0.4 mm holes on a 0.85 mm pitch, 0.45 mm hole to hole: the same exception
 DRU_PORTS = """(rule "module port receptacle pins"
@@ -277,13 +283,14 @@ class Hub(pk.Board):
         d = pk.HW / self.name
         ports = " || ".join(f"A.memberOfFootprint('{r}')" for r, c in self.comps.items() if "12401548" in c["fp"] or "USB4085" in c["fp"])
         pegs = " || ".join(f"(A.memberOfFootprint('{r}') && B.memberOfFootprint('{r}'))" for r, c in self.comps.items() if "USB4105" in c["fp"])
-        (d / f"{self.name}.kicad_dru").write_text(DRU + (DRU_PORTS.format(ports=ports) if ports else "") + (DRU_PEGS.format(pegs=pegs) if pegs else ""))
+        (d / f"{self.name}.kicad_dru").write_text(DRU + (DRU_PORTS.format(ports=ports) if ports else "") + (DRU_PEGS.format(pegs=pegs) if pegs else "") + DRU_EDGE)
         p = d / f"{self.name}.kicad_pro"
         pro = json.loads(p.read_text())
         pro.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {}).update(pk.RULES)
         pro.setdefault("net_settings", {})["classes"] = [pk.DEFAULT_CLASS, pk.POWER_CLASS, pk.GND_CLASS]
         if self.name in CLASSES:
             pro["net_settings"]["classes"] = CLASSES[self.name]
+        pro["net_settings"]["classes"] = pk.as_kicad(pro["net_settings"]["classes"])
         pro["net_settings"]["netclass_patterns"] = [{"netclass": c, "pattern": n} for n, c in CLASS_OF.items()]
         p.write_text(json.dumps(pro, indent=2) + "\n")
         print(f"{self.name}: {len(self.placed)} schematic parts + {self.extra} holes placed")

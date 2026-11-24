@@ -410,7 +410,7 @@
 		(descr "SOT, 6 Pin (JEDEC MO-178 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=MO-178)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "U502"
-			(at 7.52325 -8.577381 360)
+			(at 4.152381 -7.34825 90)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "5bab9da6-990c-4458-b4e6-303ca14bc4fa")
@@ -1414,7 +1414,7 @@
 		(descr "Littelfuse SMF series SOD-123FL (case 498D), pads 1.22 x 1.25 mm, 4.20 mm overall; pin 1 cathode")
 		(tags "SOD-123FL TVS Littelfuse SMF")
 		(property "Reference" "D501"
-			(at -7.92325 7.878571 180)
+			(at -4.528571 6.67325 270)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "da48ab33-5fb2-4a71-931f-7b5c96d4dc9f")
@@ -2578,7 +2578,7 @@
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C502"
-			(at -6.953249 7.408571 180)
+			(at -3.558571 6.20325 270)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "8fa43253-c4d7-4765-8a92-db7284e1db06")
@@ -3135,8 +3135,9 @@
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C501"
-			(at 6.95325 -7.408571 360)
+			(at 3.558571 -6.20325 90)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "ad7842f5-d136-47b6-b02f-c3ef5a82b3eb")
 			(effects
 				(font
@@ -3306,7 +3307,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R502"
-			(at 6.95325 7.408571 90)
+			(at 8.158571 1.60325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "8b2f93fa-4bc3-42be-8ba6-6848514e7728")
@@ -3466,7 +3467,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R501"
-			(at 6.95325 -7.408571 360)
+			(at 3.558571 -6.20325 90)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "c6456a17-6612-4dbd-a8fe-448e6c2b9a30")

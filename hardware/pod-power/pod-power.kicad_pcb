@@ -674,7 +674,7 @@
 		(descr "SMD capacitor, aluminum electrolytic, Nichicon, 6.3x5.8mm")
 		(tags "capacitor electrolytic")
 		(property "Reference" "C20"
-			(at 10.17325 9.752381 90)
+			(at 10.90238 4.42325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "230e5960-4c16-4329-ab70-8624ec28651b")
@@ -1135,8 +1135,9 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R6"
-			(at 2.90619 1.90325 0)
+			(at 6.95325 1.85619 90)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "4dbae856-d012-443d-9799-f8438ac6fdda")
 			(effects
 				(font
@@ -1294,7 +1295,7 @@
 		(descr "Capacitor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C7"
-			(at 7.77325 6.87619 90)
+			(at 8.02619 2.023249 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "094e0a3f-7232-47cb-98b3-eee4f50032ab")
@@ -1724,9 +1725,8 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R7"
-			(at 6.95325 6.45619 90)
+			(at -1.176625 5.25619 90)
 			(layer "F.SilkS")
-			(hide yes)
 			(uuid "be1605cc-f576-43a8-a31c-a1ba490bb569")
 			(effects
 				(font
@@ -2373,7 +2373,7 @@
 		(descr "TI DBV0006A SOT-23-6, example board layout (drawing 4214840/G): 1.1 x 0.6 mm pads, 2.6 mm column centres")
 		(tags "SOT-23-6 DBV TI")
 		(property "Reference" "U3"
-			(at 7.573249 7.5 90)
+			(at 7.849999 2.62325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "dd81434a-3ece-43d0-8c3f-54f4f31d2fb1")
@@ -2548,7 +2548,7 @@
 		(descr "SMD Solder Jumper, 1x1.5mm, rounded Pads, 0.3mm gap, open")
 		(tags "solder jumper open")
 		(property "Reference" "JP1"
-			(at 7.123249 7.357143 90)
+			(at 7.757142 2.12325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "d9370da1-d147-40f8-ad3a-9dfc3dcda620")
@@ -2812,8 +2812,9 @@
 		(descr "Sunlord MWSA0402S moulded inductor, 4.4 x 4.2 x 1.8 mm, terminals on the 4.4 mm ends: lands 1.5 x 2.5 mm, 2.2 mm between them (MWSA-S series sheet, revised 2023-01-11, p. 2: I 1.5, J 2.2, H 2.5)")
 		(tags "inductor Sunlord MWSA0402S")
 		(property "Reference" "L1"
-			(at 0 3.57325 0)
+			(at 8.37325 3.430952 90)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "7acdd800-73b3-42ed-bfae-7bc721e8a34d")
 			(effects
 				(font
@@ -3213,7 +3214,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R10"
-			(at 6.95325 6.93238 90)
+			(at 7.68238 1.60325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "cd8fc6a7-84db-4c4e-831c-99ba1b57d358")
@@ -3544,7 +3545,7 @@
 		(descr "Sunlord MWSA0402S moulded inductor, 4.4 x 4.2 x 1.8 mm, terminals on the 4.4 mm ends: lands 1.5 x 2.5 mm, 2.2 mm between them (MWSA-S series sheet, revised 2023-01-11, p. 2: I 1.5, J 2.2, H 2.5)")
 		(tags "inductor Sunlord MWSA0402S")
 		(property "Reference" "L2"
-			(at 8.37325 -8.030952 360)
+			(at 3.930952 -7.87325 90)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "cd856757-0a41-44e6-8258-ccf50a110c05")
@@ -3668,7 +3669,7 @@
 		(descr "Capacitor SMD 1206 (3216 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C2"
-			(at -5.82619 0 90)
+			(at 8.026191 -2.02325 90)
 			(layer "F.SilkS")
 			(uuid "07be3b9d-e5c0-4469-abb6-29bf3307770e")
 			(effects
@@ -3839,7 +3840,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R4"
-			(at 6.95325 6.45619 90)
+			(at 7.20619 1.60325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "323c0462-7f84-4026-b5bd-7c6b4992feed")
@@ -4106,7 +4107,7 @@
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP1"
-			(at 6.473249 7.107143 90)
+			(at 7.107142 1.87325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "f07ba81e-ee24-4674-933f-966110a084f6")
@@ -4206,7 +4207,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R11"
-			(at 6.95325 6.932381 90)
+			(at 7.682381 1.603249 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "01c0ba66-d670-4a1c-adab-852677ed2584")
@@ -4624,7 +4625,7 @@
 		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R5"
-			(at 6.95325 6.45619 90)
+			(at 7.20619 1.60325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "a2dddade-ef60-4d4b-a0f5-c2133182cd4f")
@@ -4955,8 +4956,9 @@
 		(descr "CuK miniature slide switch, OS series, SPDT, right angle, http://www.ckswitches.com/media/1428/os.pdf")
 		(tags "switch SPDT")
 		(property "Reference" "SW1"
-			(at 1.4 -3.6 180)
+			(at -9.17325 -4.373809 270)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "ad121d4b-bfdb-4ccd-a227-24a52e578d5a")
 			(effects
 				(font
@@ -5231,8 +5233,9 @@
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C11"
-			(at -3.982381 2.50325 90)
+			(at -2.35325 6.932381 180)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "2acffd66-17cd-4a51-8e82-0cd0ad913e89")
 			(effects
 				(font
@@ -5964,8 +5967,9 @@
 		(descr "SMD pad as test Point, diameter 1.0mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP3"
-			(at 2.773249 3.407143 90)
+			(at 7.107143 1.87325 180)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "a9506343-fe59-468e-9757-d9fabe7737e6")
 			(effects
 				(font
@@ -7232,7 +7236,7 @@
 		(descr "JST GH series connector, BM06B-GHS-TBT (http://www.jst-mfg.com/product/pdf/eng/eGH.pdf)")
 		(tags "connector JST GH vertical")
 		(property "Reference" "J2"
-			(at 11.45325 8.907143 90)
+			(at 11.587143 4.17325 180)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "241b1f03-c7bf-48db-8ff4-1b4b97b6bafe")
@@ -7742,9 +7746,10 @@
 		(descr "https://www.ti.com/lit/ds/symlink/tps62933.pdf")
 		(tags "SOT-583-8")
 		(property "Reference" "U1"
-			(at -6.79325 -7.225 270)
+			(at -7.07 -2.34825 360)
 			(unlocked yes)
 			(layer "F.SilkS")
+			(hide yes)
 			(uuid "715f553e-79e7-4826-934a-ca5d0edd0404")
 			(effects
 				(font

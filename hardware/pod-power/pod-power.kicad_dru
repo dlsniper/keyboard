@@ -6,3 +6,6 @@
 (rule "spring pins stand under the Pico"
   (condition "A.Reference == 'TP*' || B.Reference == 'TP*'")
   (constraint courtyard_clearance (min -100mm)))
+(rule "connector silk may reach the board edge"
+  (condition "A.Type == 'Graphic' && A.memberOfFootprint('J*') && B.Layer == 'Edge.Cuts'")
+  (constraint silk_clearance (min -1mm)))
