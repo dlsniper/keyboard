@@ -1,10 +1,33 @@
 # Next
 
-State 2026-11-24 (after the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Sourcing session (2026-11-24): JLC stock looked up, three Q1/24X variants, Amphenol receptacle obsolete
+- JLC parts catalogue downloaded to the KiCad MCP (cdfer in-stock subset, dated 2026-11-24, 598k parts; sqlite at
+  `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`, query it with `sqlite3` rather than MCP calls). The "Fab"
+  open item is closed: C8598 (B5819W) is **Basic**, 385k; GCT USB4105-GF-A is **C3020560** (12.8k); TPS3840PL36 is not at
+  LCSC/JLC at all (stays a hand part from Mouser); "preferred" parts exist (1,209 in the catalogue: BAT54C,215, BZT52C10,
+  SMF6.0A, B5819W of other makers); rotation offsets: none applied, check in JLC's preview (`docs/parts-by-supplier.md`).
+- **Sourcing rules (user, options UI):** parts JLC places come from wherever JLC gets them cheapest ("I don't care where
+  the parts come if JLC gets them cheaper"): not in JLC stock today, JLC pre-orders from LCSC or global-sources them:
+  SK6812MINI-E (LCSC C5149201, 0 today, need 470), MDBT50Q-P1MV2 (C5119772), XAL7070-472MEC (C3911513), PMEG045T050EPDZ
+  (C179422), BM06B-GHS-TBT (C189892 / C20089153), KTS1693EVB (not at LCSC: DigiKey). Hand parts: "I can add the Pico 2 W
+  myself. Same for other parts that are into sockets, or easy to solder at home"; bought from LCSC in the JLC parcel where
+  listed (not chosen: all at Mouser, Mouser + TME), the rest (Samtec ESQ / riser, Preci-Dip, Mill-Max, TPS3840PL36,
+  BC4AAPC, MF-LSMF500) at Mouser Europe, Pico 2 W from a Romanian reseller.
+- **Variants taken (user, options UI; datasheets checked by a subagent, same package / land pattern / pinout):**
+  TPS552892RYQR -> TPS552892QWRYQRQ1 (RYQ0021B drawing, same land values; NiPdAu, AEC-Q100), TPS629210DRLR ->
+  TPS629210QDRLRQ1 (same DRL0008A), MF-MSMF150/16X -> MF-MSMF150/24X-2 (same 1812, 1.5 / 3.0 A, R1max 0.12, 24 V, 1.13 A
+  hold at 50 C (was 1.08); Imax 20 A, trip at 8 A within 1.5 s (was 0.5 s)). MPN fields only, in `sch_hub.py`,
+  `sch_pod.py`, the schematics and boards; no copper change; spec 402 noted.
+- **Amphenol 12401548E4-2A obsolete** (see "Open: before ordering PCBs"); not chosen: keep it and buy old stock,
+  12401598E4#2A straight away.
+- Board-house answers and a real quote: not pasted yet this session; both still owed.
+- `tools/all.sh --fab`: all checks passed.
 
 ## Order preparation, D7 (2026-11-24): options chosen, questions written, nothing sent
 - **Order options (user, options UI, one board group at a time; in `fab.py` `FINISH`, `MASK`, `ORDER`):** every board
@@ -745,8 +768,15 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
 - usb-port: USB4085 matches GCT's drawing, 2.51 mm right (2026-11-23); KTS1693 0.22 mm lands / 0.18 mm gaps
   vs JLCPCB limits; CSD25483F4 0.15 mm lands: in `docs/board-house-questions.md`; no two-sided assembly (nothing on the underside, measured 2026-11-24).
-- Fab: JLC "preferred" parts carrying no fee (from memory); C8598 basic status; GCT USB4105-GF-A JLC number not looked up;
-  TPS3840PL36 not listed at JLC; rotation offsets for JLC's placer not applied (check in their viewer).
+- **Module-port receptacle Amphenol 12401548E4-2A is OBSOLETE** (DigiKey, Arrow, Newark; not at LCSC/JLC), found
+  2026-11-24: next PCB session compares Amphenol 12401598E4#2A (DigiKey's substitute, SMD, JLC C3197666, 4,673 in stock)
+  and Shou Han TYPE-C 24P QCHT (JLC C456013, about 50k) against their drawings, brings one choice (user, options UI:
+  "compare both first"), then footprint, edge distance (`RECEPTACLE_EDGE`), plug reach, hub-conn J4-J6 and port-module J1
+  routed again. Do not order hub-conn or port-module before it. The 0.4 mm hole / 0.40 mm hole-to-hole board-house
+  questions may fall away with it.
+- Sourcing done 2026-11-24: `docs/parts-by-supplier.md` (JLC stock, parts JLC must source, hand parts LCSC / Mouser).
+  Low JLC stock to watch at the order: DMN63D8LDW-7 38 (need 4), TPS552892QWRYQRQ1 19 (need 2), TPS3840PL40 250.
+  Rotation offsets: none written; check polarised parts in JLC's order preview.
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.

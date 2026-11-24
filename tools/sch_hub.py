@@ -377,7 +377,7 @@ def build_conn():
     b.part("U", "keyboard:TPS552892RYQ", "TPS552892", "keyboard:TI_VQFN-HR-21_5x3mm_RYQ0021A", (40, 24),
            {7: "SYS", 1: "CONV_EN", 2: "GND", 5: "GND", 6: "FSW", 21: None, 18: "VCC5", 20: "BOOT1", 8: "L1",
             11: "+5V", 12: "+5V", 13: "+5V", 14: "FB", 15: "COMP", 16: None, 3: None, 4: None, 19: "BOOT2", 10: "L2",
-            17: "GND", 9: "GND"}, {"MPN": "TI TPS552892RYQR"})
+            17: "GND", 9: "GND"}, {"MPN": "TI TPS552892QWRYQRQ1 (Q1 of TPS552892RYQR, same land pattern; JLC stock)"})
     b.part("L", "Device:L", "4.7u", "Inductor_SMD:L_Coilcraft_XAL7070-XXX", (10, 22), {1: "L1", 2: "L2"},
            {"MPN": "Coilcraft XAL7070-472ME (Isat 15 A, 14.3 mOhm)"})
     # EN/UVLO: on above about 3.5 V, off below about 2.95 V (5 uA hysteresis current in the 100k), so the converter

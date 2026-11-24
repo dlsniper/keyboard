@@ -183,14 +183,14 @@ def build_power():
     s.part("J1", "Connector_Generic:Conn_01x02", "PACK", "Connector_JST:JST_XH_S2B-XH-A_1x02_P2.50mm_Horizontal", (10, 20),
            {"1": "BAT+", "2": "GND"}, {"MPN": "JST S2B-XH-A (3 A per contact)"})
     s.part("F1", "Device:Polyfuse", "1.5A", "Fuse:Fuse_1812_4532Metric", (24, 20),
-           {"1": "BAT+", "2": "VFUSE"}, {"MPN": "Bourns MF-MSMF150/16X (hold 1.5 A at 23 C, 1.08 A at 50 C, trip 3.0 A, 16 V)"})
+           {"1": "BAT+", "2": "VFUSE"}, {"MPN": "Bourns MF-MSMF150/24X-2 (hold 1.5 A at 23 C, 1.13 A at 50 C, trip 3.0 A, 24 V; JLC stock, user 2026-11-24)"})
     s.part("Q1", "Transistor_FET:AO3401A", "AO3401A", "Package_TO_SOT_SMD:SOT-23", (40, 20),
            {"1": "GATE", "2": "VPACK", "3": "VFUSE"}, {"MPN": "Alpha & Omega AO3401A"})
     s.part("SW1", "Switch:SW_SPDT", "ON / OFF", "Button_Switch_THT:SW_Slide_SPDT_Angled_CK_OS102011MA1Q", (60, 20),
            {"1": "VPACK", "2": "VSW", "3": None}, {"MPN": "C&K OS102011MA1QN1 (common = pin 2)"})
     s.part("U1", "keyboard:TPS629210DRL", "TPS629210", "Package_TO_SOT_SMD:SOT-583-8", (92, 22),
            {"6": "VPACK", "7": "EN_3V3", "8": "SCONF", "4": "SW_3V3", "3": "+3V3", "1": None, "2": None, "5": "GND"},
-           {"MPN": "TI TPS629210DRLR"})
+           {"MPN": "TI TPS629210QDRLRQ1 (Q1 of TPS629210DRLR, same DRL; JLC stock)"})
     s.part("L1", "Device:L", "2.2u", FP_L33, (120, 20), {"1": "SW_3V3", "2": "+3V3"}, {"MPN": "Sunlord MWSA0402S-2R2MT"})
     s.part("U2", "keyboard:TPS630701RNM", "TPS630701", FP_RNM, (92, 54),
            {"12": "VPACK", "13": "VPACK", "14": "EN_5V_F", "1": "PS", "15": "GND", "11": "L5A", "9": "L5B",

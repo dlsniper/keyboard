@@ -399,7 +399,7 @@ and are checked against their datasheets when the schematics are written.
     powered from the lead or the hub to be flashed.** Debug: 2x5 1.27 mm Cortex header (my choice over bare pads:
     any debugger's cable fits), reset button. Lead J2: 1 +5V, 2 GND, 3 EN_5V, 4 VBAT_SENSE, 5 GND, 6 +3V3.
   - **`pod-power`**: pack on a 2-pin JST XH (my choice: 3 A contacts; the GH's 1 A is too little for the pack
-    line), MF-MSMF150/16X fuse (user, 2026-11-14: 1.5 A at 23 C, 1.08 A at 50 C, trips at 3.0 A; was the 110), AO3401A against a reversed pack (10 V Zener on its gate, 47 uF on the pack rail),
+    line), MF-MSMF150/16X fuse (ordered as MF-MSMF150/24X-2, same 1812 and ratings, 24 V; user 2026-11-24) (user, 2026-11-14: 1.5 A at 23 C, 1.08 A at 50 C, trips at 3.0 A; was the 110), AO3401A against a reversed pack (10 V Zener on its gate, 47 uF on the pack rail),
     slide switch C&K OS102011MA1QN1. **TPS629210** (27.4 k on MODE/S-CONF: VSET mode, automatic power save, output
     discharge; FB/VSET open = 3.3 V; 2.2 uH, 22 uF). **TPS630701** (fixed 5.0 V, power save, 1.5 uH, 2 x 22 uF +
     10 uF), enabled only by EN_5V (1 k, 100 k pull-down), **behind a TPS2553 with 49.9 k: the LED rail is capped at

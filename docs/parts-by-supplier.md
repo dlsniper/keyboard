@@ -1,0 +1,95 @@
+# Parts by supplier (sourcing session, 2026-11-24)
+
+Rules (user, options UI, 2026-11-24): parts JLC places come from wherever JLC gets them cheapest (LCSC stock, LCSC
+pre-order, global sourcing); the user fits the Pico 2 W, socketed and easy parts at home, bought from LCSC in the same
+parcel where LCSC lists them; the rest from Mouser Europe; the Pico 2 W from a Raspberry Pi reseller in Romania.
+
+Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
+`~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
+Order quantities from `tools/fab.py` `ORDER`: key boards, port-module, usb-port, pod, pod-power 5 of 5 assembled;
+hub-conn 2 of 5; hub-core, hub-radio, battery, chain-cap, dial bare (quantities below for **2 hubs**, one per assembled
+hub-conn). In total JLC places about 3,200 parts (right 1,170, left 800, numpad 505, hub-conn 292, pod-power 160,
+pod 140, port-module 75, usb-port 70).
+
+## 1. JLC assembly, in JLC stock today
+Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
+cart, pick the listed part. Numbers found:
+
+| Part | LCSC | Type | Stock 2026-11-24 |
+|---|---|---|---|
+| B5819W (JSCJ) | C8598 | **Basic** | 384,842 |
+| HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 470) |
+| GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
+| GCT USB4085-GF-A | C7095263 | Extended | 4,359 |
+| TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
+| Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
+| TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
+| TI TPS629210QDRLRQ1 (for DRLR) | C2887322 | Extended | 1,356 |
+| Bourns MF-MSMF150/24X-2 (for /16X) | C78695 | Extended | 5,887 |
+| TI CSD25483F4 | C485542 | Extended | 943 |
+| TI TVS0500DRVR / TVS2200DRVR | C609571 / C523793 | Extended | 4,074 / 1,319 |
+| Littelfuse SMF4L9.0CA / SMF6.0A | C1849729 / (any SMF6.0A) | Extended / Preferred | 2,435 / 746k |
+| Nexperia BAT54C,215 | C37704 | Preferred | 274k |
+| AO3401A (AOS) | C15127 | Basic | 587k |
+| BZT52C10 | C19077408 | Preferred | 625k |
+| TI CSD25402Q3A | C111356 | Extended | 16,179 |
+| TI TPS25810RVCR | C473913 | Extended | 719 |
+| 74LVC125AD (Nexperia) / SN74AHCT125DR | C6057 / C155176 | Extended | 932 / 2,513 |
+| TI TPD4E1U06DBVR | C124691 | Extended | 22,964 |
+| TI TPS3700DDCR | C33002 | Extended | 13,527 |
+| TI TPS630701RNMR | C2876599 | Extended | 4,772 |
+| TI TPS2553DBVR | C55266 | Extended | 54,233 |
+| TI SN74AHCT1G125DBVR | C7484 | Extended | 49,011 |
+| ST USBLC6-2SC6 | C7519 | Extended | 32,269 |
+| Diodes AP2112K-3.3TRG1 | C51118 | Extended | 12,535 |
+| Sunlord MWSA0402S-2R2MT / -1R5MT | C408335 / C408334 | Extended | 12,375 / 618 |
+| JST SM11B / SM06B / SM05B-GHS-TB | C595172 / C133065 / C189896 | Extended | 9,131 / 16,902 / 42,748 |
+| C&K PTS647SM38SMTR2LFS | C2689502 | Extended | 6,799 |
+
+Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common values (100n, 10u, 10k, 1k, 4.7k, ...).
+
+## 2. JLC assembly, not in JLC stock today: JLC sources them (pre-order from LCSC or global sourcing, whichever is cheaper in the cart)
+
+| Part | Where JLC can get it | Need |
+|---|---|---|
+| Opsco SK6812MINI-E | LCSC C5149201 (listed, 0 in stock today) | 470 |
+| Raytac MDBT50Q-P1MV2 | LCSC C5119772 (listed, 0 today) | 5 |
+| Coilcraft XAL7070-472ME | as XAL7070-472MEC, LCSC C3911513 (0 today; MEC = same part, reel code) | 2 |
+| Nexperia PMEG045T050EPDZ | LCSC C179422 (0 today) | 10 |
+| JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 5 |
+| Kinetic KTS1693EVB-TR | not at LCSC: global sourcing (DigiKey) | 5 |
+| Amphenol 12401548E4-2A | **obsolete** (DigiKey, Arrow, Newark): to be replaced, see next.md | 11 |
+
+## 3. Fitted at home, from LCSC in the JLC parcel
+
+| Board (boards) | Part | LCSC | Qty |
+|---|---|---|---|
+| left, right, numpad (15) | Microchip MCP23S17-E/SO | C145413 | 15 |
+| left, right, numpad (15) | TI TPS22918DBVR | C131941 | 15 |
+| left, right, numpad (15) | 2x6 2.54 mm pin header (J1) + 1xN 2.54 mm header (J2) | generic | 15 + 15 |
+| port-module, pod (10) | 2x6 2.54 mm socket | generic | 10 |
+| pod (5) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-5 |
+| pod-power (5) | JST S2B-XH-A | C157931 | 5 |
+| pod-power (5) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 5 |
+| dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
+| hub-core (2) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 2 sets |
+| hub-radio (2) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 2 sets |
+
+## 4. Fitted at home, from Mouser Europe (not at LCSC)
+
+| Board (boards) | Part | Qty |
+|---|---|---|
+| hub-conn (2) | TI TPS3840PL36DBVR | 2 |
+| hub-conn + hub-core (2 hubs) | Samtec ESQ-125-24-T-D | 4 |
+| hub-core (2) | Mill-Max 0929-7-15-20-75-14-11-0 | 6 |
+| battery (2) | MPD BC4AAPC | 2 |
+| battery (2) | Bourns MF-LSMF500/16X-2 | 2 |
+| battery (2) | Samtec DW-08-09-T-D-496 (made to order, enter at samtec.com) | 2 |
+| chain-cap (2) | Preci-Dip 813-S1-016-10-017101 | 2 |
+
+## 5. Raspberry Pi reseller (Romania)
+- Pico 2 W (SC1634), 1 per hub: 2.
+
+## Placement rotations
+No offsets are written into the CPL files. JLC's order preview shows each part on the board; check every polarised
+part there (diodes, ICs, LEDs, the Raytac module, the receptacles) and turn the wrong ones in the preview before paying.

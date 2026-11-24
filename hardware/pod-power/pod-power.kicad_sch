@@ -7347,7 +7347,7 @@
 				)
 			)
 		)
-		(property "MPN" "TI TPS629210DRLR"
+		(property "MPN" "TI TPS629210QDRLRQ1 (Q1 of TPS629210DRLR, same DRL; JLC stock)"
 			(at 236.22 60.9599 0)
 			(hide yes)
 			(show_name no)
@@ -8163,7 +8163,7 @@
 				)
 			)
 		)
-		(property "MPN" "Bourns MF-MSMF150/16X (hold 1.5 A at 23 C, 1.08 A at 50 C, trip 3.0 A, 16 V)"
+		(property "MPN" "Bourns MF-MSMF150/24X-2 (hold 1.5 A at 23 C, 1.13 A at 50 C, trip 3.0 A, 24 V; JLC stock, user 2026-11-24)"
 			(at 63.5 55.8799 0)
 			(hide yes)
 			(show_name no)

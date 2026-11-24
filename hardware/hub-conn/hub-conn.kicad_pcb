@@ -15126,7 +15126,7 @@
 				)
 			)
 		)
-		(property "MPN" "TI TPS552892RYQR"
+		(property "MPN" "TI TPS552892QWRYQRQ1 (Q1 of TPS552892RYQR, same land pattern; JLC stock)"
 			(at 0 0 180)
 			(layer "F.SilkS")
 			(hide yes)
