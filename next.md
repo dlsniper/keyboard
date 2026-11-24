@@ -1,12 +1,41 @@
 # Next
 
-State 2026-11-24 (after the converter session, group B: **+5V loop simulated, stable; COMP 12k -> 15k on hub-conn; every board passes, `tools/all.sh --fab` is all ok; decided, not done: battery holder turned 90 degrees on the battery board, bosses under its screw holes**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after the holder session: **battery holder turned on the battery board, battery seam 17.5 -> 21.0 mm, insert bosses under the holder's screw holes, riser DW-08-09-T-D-496; every board passes, `tools/all.sh --fab` is all ok, tower 0 clashes**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
 
-## Converter session, group B (2026-11-24): TPS552892 loop simulated; COMP 15k; holder and bosses decided
+## Holder session (2026-11-24): holder turned, battery seam 21.0 mm, bosses, riser -496
+- **Holder turned** (`pcb_hub.py`: `angle=90`, cells along Y, 61.3 along X as `hub_geom.HOLDER`; pins at the rear end):
+  screw holes at (-32.65, -14.9) and (22.35, -14.9), pins GND (0.95, 11.2), CELL+ (17.55, 11.2), recorded as
+  `hub_geom.HOLDER_SCREW_XY` / `HOLDER_PIN_XY`; `pcb_hub.py battery` prints "as hub_geom" or an ERROR line.
+  `route_hub.sh battery`: clean on try 2 of the second run (five tries failed with 1-4 clearance errors near J2):
+  0 errors, 0 parity, 0 open. 1.90 mm to the cap board, 3.40 mm to the front edge. `HOLDER` comment corrected.
+- **Bosses did not fit as decided**: the holes lie over the holder of the module below, whose top was 2.0 mm under the
+  board; a 5 mm boss cut 174 mm3 into it (shown in FreeCAD, `holder_boss_check`). **User (options UI): battery seam
+  3.5 mm taller** (not chosen: pins only with the holes kept, which I recommended; soldered M2 nuts under the board;
+  1.5 mm support pads without thread).
+- **Done**: `hub_geom.BATT_GAP` 21.0, `BATT_PITCH` 22.6 (above every battery board, so the connector section rises too;
+  `GAP` 17.5 stays for core over connector), `RISER_SPACE` 12.598, `HOLDER_BOSS_H` 5.0; `levels()`, `build_tower.py`
+  (`module()`: bosses and bridges to the side walls at the seam, insert holes, lip gaps; board model with the holder's
+  holes, screws and pins as references; `HUB_HOLDER_BOSS=<mm>` tries another height), `build_hub.py`. Results: tower
+  30 solids, **0 clashes**; boss to the holder below 0.50 mm; insert holes whole; spring pins 0.70 mm compressed;
+  holder top to the board above 5.50 mm; battery module 22.6 mm (`battery-module.stl` 24.6 high, 31.0 cm3); core
+  section top 96.4 mm (was 89.4). The boss bridges lie in the seam plane (on the bed if printed seam down).
+- **Riser: Samtec DW-08-09-T-D-496** (was DW-08-15-T-D-358): stacker 0.496" = 12.598 mm, lead -09 = 18.54 mm overall
+  (`build/ds/samtec_dw.txt`), tail 2.79, post 3.15 (1.55 above the cap board; -10 would give 4.09). By the catalogue's
+  rules, not looked up at Samtec. Written into `sch_hub.py`, `fab.py`, both schematics and the MPN field of both
+  boards (text replaced, no routing), spec 3 (chain seam, battery module). `sch_hub.py --verify` 0 failed,
+  `tools/all.sh --fab` all checks passed.
+- **Assumed in the model, to check on a real holder**: 1 mm holder floor under the screw head (M2 x 6: 3.4 mm in the
+  insert), pin tails 1.5 mm, the pins' side of the screw holes, M2 head (3.8 x 2) clear of the cells.
+- **`firmware/RULES.md`** (user, options UI): new row "LED current changes ramp" (2 ms or more); the USB_PRESENT row
+  now ramps over 2 ms too (not chosen: keep that one at once, do not add yet).
+- Not touched: magnets and hold figures (unchanged: least 1.22 with `diag`), `mech/hub/joint_place.py` (reads
+  `levels(2)`), fit prints. `hardware/hub-conn/hub-conn.kicad_pro`: still the old uncommitted KiCad reordering, not mine.
+
+## Converter session, group B (2026-11-24): TPS552892 loop simulated; COMP 15k; holder and bosses decided (done in the holder session above)
 - **Model**: TI publishes only an encrypted PSpice transient model (https://www.ti.com/lit/zip/SLVME05, saved
   `build/ds/conv3a/model/SLVME05.zip`, unpacked beside it; PSpice only, not usable in ngspice). No SIMPLIS / TINA / average
   model, no Bode plot in the EVM guide (SLVUCM1). Datasheet `build/ds/conv3a/tps552892.pdf` is the current one (SLVSH28A,
@@ -481,7 +510,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   port; usb-port ISET 2.87 k (3.5 A), OVLO 100 k / 26.4 k. Pack fuse MF-LSMF500/16X. Overvoltage detector TPS3700 (U26)
   on +5V, trips 5.72 V, CONV_EN low, does not latch (user). Hub `usb-port` keeps through-hole GCT USB4085 (user).
 - Hub seam (cost B, user): chain 2x8 on Preci-Dip 813-S1-016-10-017101 (3.5 A, 7.5 mm, stroke 1.4, 0.85 N/pin), riser
-  Samtec DW-08-15-T-D-358 (9.09 mm; valid by catalogue, made to order, enter at samtec.com), bare ENIG target pads (no
+  Samtec DW-08-09-T-D-496 (12.60 mm since 2026-11-24, battery seam 21.0 mm; by the catalogue's rules, made to order, enter at samtec.com), bare ENIG target pads (no
   paste) on hub-conn and battery. No hub buttons: powered = on; SW1 on hub-core is a wire link pads 1-2, SW2/SW3 unfitted,
   footprints and stack pins kept. Two magnet pairs kept (user); seam test pair must carry > 1.4 kg. Pins pressed 0.69/1.4 mm.
 - Key boards: matrix diodes B5819W (JSCJ, JLC C8598); socket HanElectricity CPG151101S11-2 (JLC C49352235) fitted by JLC;
@@ -603,8 +632,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 ## Open: before ordering PCBs
 - hub-conn: TPS552892 loop simulated 2026-11-24 (averaged model, `tools/sim_conv.py`; COMP 15k): no Bode plot or load dump
   measured yet (bring-up); inner-loop pole and tolerances assumed.
-- battery: holder to be turned 90 degrees (decided 2026-11-24, not done: as placed it overlaps the chain cap board by
-  0.15 mm); bosses under its screw holes in the module print (decided, not done).
+- battery: holder turned and bosses done 2026-11-24 (battery seam 21.0 mm); on a real holder: floor thickness under the
+  screw head, M2 head against the cells, pin tail length (1 mm / 1.5 mm assumed).
 - battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
   read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
 - Amphenol 12401548E4-2A: footprint and handedness match the drawing (2026-11-23); the 4.7 mm edge is ours (no edge in the
@@ -615,7 +644,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   vs JLCPCB limits; CSD25483F4 0.15 mm lands; target discs underside need two-sided assembly.
 - Fab: JLC "preferred" parts carrying no fee (from memory); C8598 basic status; GCT USB4105-GF-A JLC number not looked up;
   TPS3840PL36 not listed at JLC; rotation offsets for JLC's placer not applied (check in their viewer).
-- Riser DW-08-15-T-D-358: enter number at samtec.com when ordering (made to order, non-returnable).
+- Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
 - hub-conn, port-module: 0 warnings (2026-11-23); pod-power 13 silk warnings (7 edge, 4 overlap, 2 over copper), usb-port 2 `silk_edge_clearance`; hidden references on

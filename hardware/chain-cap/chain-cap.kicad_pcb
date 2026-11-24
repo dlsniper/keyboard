@@ -149,7 +149,7 @@
 				)
 			)
 		)
-		(property "MPN" "upper end of the Samtec DW-08-15-T-D-358 on the battery board, soldered"
+		(property "MPN" "upper end of the Samtec DW-08-09-T-D-496 on the battery board, soldered"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)

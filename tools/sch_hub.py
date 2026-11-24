@@ -456,7 +456,7 @@ def build_battery():
             for p, n in CHAIN.items()}
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "CHAIN UP (pogo pins)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), up,
-           {"MPN": "Samtec DW-08-15-T-D-358 riser to the cap board (Preci-Dip 813-S1-016-10-017101 spring pins)"})
+           {"MPN": "Samtec DW-08-09-T-D-496 riser to the cap board (Preci-Dip 813-S1-016-10-017101 spring pins)"})
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "CHAIN DOWN (target pads)",
            FP_TARGET, (40, 24), down, {"MPN": MPN_TARGET})
     b.flag("GND")
@@ -476,7 +476,7 @@ def build_cap():
     line = {p: f"LINE{p}" for p in CHAIN}
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "RISER (from the battery board)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), line,
-           {"MPN": "upper end of the Samtec DW-08-15-T-D-358 on the battery board, soldered"})
+           {"MPN": "upper end of the Samtec DW-08-09-T-D-496 on the battery board, soldered"})
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "SPRING PINS (to the board above)",
            "Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical", (40, 24), line,
            {"MPN": "Preci-Dip 813-S1-016-10-017101 spring-pin strip (7.5 mm, tails 0.8 mm)"})

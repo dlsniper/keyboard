@@ -642,11 +642,11 @@ tables and the boards against each other).
   `mech/hub/build_hub.py`, placement `tools/pcb_hub.py`: **tower 114 mm square outside (user, 2026-11-14; was 100)**, grown
   to the rear and the sides so that the front wall and the module ports stay where they were; connector layer board
   108 x 108 mm, core (94 x 77) and battery (94 x 94) boards unchanged for now and all on the same four screw places
-  (+-43.5 / +-20 mm), 17.5 mm between boards everywhere. Stack: Samtec ESQ-125 stack-through socket on both boards (both on top, the core's tails
+  (+-43.5 / +-20 mm), 17.5 mm between core and connector boards, **21.0 mm above every battery board** (user, options UI, 2026-11-24; was 17.5 everywhere). Stack: Samtec ESQ-125 stack-through socket on both boards (both on top, the core's tails
   in the connector layer's socket). Pico on standard sockets; USB and BOOTSEL by three Mill-Max 0929-7 spring pins
   (1.15 mm of 1.40 mm stroke used: check on the real socket stack). Buttons: none since cost session B (2026-11-15; were NKK UB16 / UB15 on
   leads to JST XH plugs on the core board: the three plug footprints stay). Module ports: Amphenol 12401548E4-2A on the connector layer's front edge.
-  Chain seam (cost session B, 2026-11-15): riser (Samtec DW-08-15-T-D-358, 9.09 mm) and cap board with a Preci-Dip
+  Chain seam (cost session B, 2026-11-15): riser (Samtec DW-08-09-T-D-496, 12.60 mm, since 2026-11-24; before DW-08-15-T-D-358, 9.09 mm) and cap board with a Preci-Dip
   813-S1-016-10-017101 2x8 spring-pin strip on each battery board, bare ENIG pads under the board above (were
   DW-08-17-T-D-254, Mill-Max 827, Mill-Max 1578 discs; see "Chain seam parts" below). Placed and routed (next point).
 - **Core section shell, lid and the radio (M3 session 5, 2026-11-14)**, `mech/hub/build_core.py`, numbers in
@@ -712,7 +712,12 @@ tables and the boards against each other).
     overhangs the 94 mm battery board by 3 mm: the board goes in 3.3 mm to the west, down, then to the middle.
     Offered and not taken: east wall and both rear corners (2.8, six magnets a seam), both side walls as rev 8
     (1.5, board tilted in under one shelf), the same with a notched battery board.
-  - **Battery module** 19.1 mm: bosses and upper shelves at the bottom, band, lip, key and lower shelves on wedges
+  - **Battery module** 22.6 mm (2026-11-24; was 19.1): the BC4AAPC holder lies with its cells along Y (61.3 mm across the tower, turned on
+    the board 2026-11-24; 1.90 mm to the cap board, 3.40 mm to the front edge) and is screwed with two M2 x 6 from the cell bay
+    through the board into two bosses with M2 inserts (5 mm, at x -32.65 / +22.35, y -14.9, bridged to the side walls at the
+    seam); 0.50 mm between a boss and the holder of the module below, which is why the seam grew by 3.5 mm. Tower with two
+    modules 7 mm taller.
+    Print: bosses and upper shelves at the bottom, band, lip, key and lower shelves on wedges
     at the top; the lip has gaps for the shelves and the boss bridges of the section above. **Base** 6 mm: 2 mm
     floor, shelves standing on it, four Bumpon recesses 10 mm in from the corners; with no battery module the
     stack connector's tails end 0.95 mm above its floor.
@@ -814,8 +819,9 @@ tables and the boards against each other).
   **Preci-Dip 813-S1-016-10-017101** (`build/ds/pogo/pd813_s1.pdf`: through-hole, 3.5 A a pin against 1.25 A of
   load, 10 mOhm, 7.5 mm high, body 4.0, stroke 1.4, 0.25 N initial / 0.85 N at half stroke, 50 000 cycles, piston
   1.07 mm, tails 0.8 mm x 3.0, rows 2.54 apart: the cap board's 2x8 header pattern with 1.0 mm holes fits, no copper
-  changed; about USD 12 at Mouser, listing only, against EUR 25-43 for the 827). **Riser Samtec DW-08-15-T-D-358**
-  (stacker 0.358" = 9.09 mm, tail 2.79, post 4.1 of which 2.5 above the cap board; part number built from the DW
+  changed; about USD 12 at Mouser, listing only, against EUR 25-43 for the 827). **Riser Samtec DW-08-09-T-D-496** (2026-11-24, for the 21.0 mm battery seam: stacker 0.496" = 12.60 mm, lead -09 = 18.54 mm overall, tail 2.79,
+  post 3.15 of which 1.55 above the cap board; before: DW-08-15-T-D-358,
+  stacker 0.358" = 9.09 mm, tail 2.79, post 4.1 of which 2.5 above the cap board; part number built from the DW
   catalogue page; checked 2026-11-17: valid by its ordering rules, stacker height a free field, -D rows 2.54 mm apart,
   made to order; enter it at samtec.com at the order). **Targets: bare ENIG pads** 2.1 mm, no paste (`PogoTarget_2x08_P2.54mm`),
   so `hub-conn` and `battery` are ordered in ENIG and hub-conn is assembled on one side only. Checks

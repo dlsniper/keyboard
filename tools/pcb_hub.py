@@ -479,11 +479,16 @@ def battery(force):
     bd.outline(-g.BOARD / 2)
     for x, y in g.MOUNT_XY:
         bd.hole(x, y)
-    bd.fix(bd.by_value("4xAA"), *g.HOLDER_XY, by="box")
+    bd.fix(bd.by_value("4xAA"), *g.HOLDER_XY, angle=90, by="box")      # cells along Y (2026-11-24): 61.3 along X, as g.HOLDER
     bd.fix(bd.by_value("CHAIN UP"), *g.CHAIN_RISER_XY, angle=90)
     turn = targets(bd, bd.by_value("CHAIN DOWN"))
     bd.fix(bd.by_value("MF-LSMF500"), -2.0, 21.0, by="box")
     print(f"battery: chain target pads turned {turn} deg, on the underside")
+    bt = bd.placed[bd.by_value("4xAA")]
+    at = lambda p: (round(pcbnew.ToMM(p.GetPosition().x) - X0, 2), round(Y0 - pcbnew.ToMM(p.GetPosition().y), 2))  # noqa: E731
+    holes, pins = sorted(at(p) for p in bt.Pads() if not p.GetNumber()), sorted(at(p) for p in bt.Pads() if p.GetNumber())
+    ok = holes == sorted(g.HOLDER_SCREW_XY) and pins == sorted(g.HOLDER_PIN_XY)
+    print(f"battery: holder screw holes {holes}, pins {pins}: " + ("as hub_geom" if ok else "ERROR not as hub_geom.HOLDER_SCREW_XY / HOLDER_PIN_XY"))
     return bd
 
 

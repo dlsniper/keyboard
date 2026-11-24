@@ -41,6 +41,7 @@ N_BATT = bc.N_BATT
 LV = g.levels(N_BATT)
 M = g.MAGNET
 COL = dict(bc.COL, pin=(0.85, 0.7, 0.2), holder=(0.05, 0.05, 0.05))
+BOSS_H = float(os.environ.get("HUB_HOLDER_BOSS", g.HOLDER_BOSS_H))     # trial height of the holder bosses
 W_ABOVE = 2.0       # N, estimate: what stands on the upper battery seam (connector and core sections, boards, lid)
 
 
@@ -99,7 +100,7 @@ def bridge(x, y, z0, z1, over, w=g.BOSS_D):
     return box(min(x, sx * (XI + over)), max(x, sx * (XI + over)), y - w / 2, y + w / 2, z0, z1)
 
 
-LIP_GAPS = g.MOUNT_XY + g.CONN_XY + g.CORE_XY
+LIP_GAPS = g.MOUNT_XY + g.CONN_XY + g.CORE_XY + (g.HOLDER_SCREW_XY if BOSS_H >= g.SKIRT else [])
 
 
 def pin_lower(z, shelves, zfloor=None, gaps=()):
@@ -165,21 +166,26 @@ def base(shelves):
 
 def module(i, shelves):
     zb = LV[f"battery{i}"]
-    z0, z1, zt = zb - g.SKIRT, zb - g.SKIRT + g.PITCH, zb + g.T_PCB
+    z0, z1, zt = zb - g.SKIRT, zb - g.SKIRT + g.BATT_PITCH, zb + g.T_PCB
     up, cuts, m1 = pin_upper(z0, shelves, zb)
     top, pockets, m2 = pin_lower(z1, shelves)
+    for x, y in g.HOLDER_SCREW_XY if BOSS_H else ():                      # bosses under the holder's screw holes
+        up = up.fuse(cyl(g.BOSS_D, x, y, zb - BOSS_H, zb)).fuse(bridge(x, y, zb - BOSS_H, zb, 0.5))
+        cuts.append(cyl(g.INSERT[0], x, y, zb - min(BOSS_H, g.INSERT[1]) - 0.01, zb + 0.01))
     s = finish(tube(z0, z1).fuse(up).fuse(top), cuts + pockets)
     hx, hy = g.HOLDER_XY
     rx, ry = g.CHAIN_RISER_XY
     px, py = g.CHAIN_PADS_XY
     zc = zt + g.RISER_SPACE
     cx, cy = (rx + px) / 2, (ry + py) / 2
-    refs = {"board": (pcb(-47, 47, -47, 47, zb), "board"),
+    refs = {"board": (pcb(-47, 47, -47, 47, zb, g.MOUNT_XY + g.HOLDER_SCREW_XY), "board"),
+            "holder_screws": (Part.makeCompound([cyl(2.0, x, y, zt - 6.0, zt + 1.0).fuse(cyl(3.8, x, y, zt + 1.0, zt + 3.0)) for x, y in g.HOLDER_SCREW_XY]
+                                                + [cyl(1.0, x, y, zb - 1.5, zt + 1.0) for x, y in g.HOLDER_PIN_XY]), "pin"),   # M2 x 6 on a 1 mm floor (assumed); pins, 1.5 mm tails (assumed)
             "holder": (box(hx - g.HOLDER[0] / 2, hx + g.HOLDER[0] / 2, hy - g.HOLDER[1] / 2, hy + g.HOLDER[1] / 2, zt, zt + g.HOLDER[2]), "holder"),
             "chain": (Part.makeCompound([box(rx - 10.16, rx + 10.16, ry - 2.54, ry + 2.54, zt, zc),
                                          box(cx - g.CAP_BOARD[0] / 2, cx + g.CAP_BOARD[0] / 2, cy - g.CAP_BOARD[1] / 2, cy + g.CAP_BOARD[1] / 2, zc, zc + g.T_PCB),
                                          box(px - 10.16, px + 10.16, py - 2.54, py + 2.54, zc + g.T_PCB, zc + g.T_PCB + g.POGO_BODY),    # strip body
-                                         Part.makeCompound([cyl(1.07, px + 2.54 * (i - 3.5), py + s * 1.27, zc + g.T_PCB + g.POGO_BODY, zb + g.PITCH)
+                                         Part.makeCompound([cyl(1.07, px + 2.54 * (i - 3.5), py + s * 1.27, zc + g.T_PCB + g.POGO_BODY, zb + g.BATT_PITCH)
                                                             for i in range(8) for s in (-1, 1)])]), "pin"),                # pistons as pressed, on the pads
             "magnets": (Part.makeCompound(m1 + m2), "magnet")}
     return s, refs
@@ -317,12 +323,14 @@ def main():
         zb = LV["battery1"]
         east = max((XI - SHELF_D for w, _ in g.PIN_SHELVES[magnets] if w == "east"), default=XI)
         west = max((XI - SHELF_D for w, _ in g.PIN_SHELVES[magnets] if w == "west"), default=XI)
-        report.append(f"joint D, magnets {magnets}, {N_BATT} battery modules: base 0 .. {g.BASE_H:.1f}, battery module {g.PITCH:.1f} mm, "
+        report.append(f"joint D, magnets {magnets}, {N_BATT} battery modules: base 0 .. {g.BASE_H:.1f}, battery module {g.BATT_PITCH:.1f} mm, "
                       f"connector section {LV['conn'] - g.SKIRT:.1f} .. {LV['core'] - g.SPLIT:.1f} ({LV['core'] - g.SPLIT - LV['conn'] + g.SKIRT:.1f} mm)")
         report.append(f"battery board (94 mm) between the shelves: opening {east + west:.1f} mm; goes in {max(0.0, 47 - east) + 0.3:.1f} mm off centre"
                       + (", under the west shelf first" if west < 47 else "") + f"; holder to the west shelf when shifted: {(-g.HOLDER[0] / 2 + g.HOLDER_XY[0]) - (47 - east + 0.3) + west:.2f} mm" * (west < 47))
         report.append(f"core screws: M2 x 14 through core board and boss into the posts at {g.CORE_XY} ({14 - g.T_PCB - g.SPLIT:.1f} mm in the insert); "
                       f"hub-conn M2 x 6 at {g.CONN_XY}; battery boards M2 x 6")
+        report.append(f"holder bosses: {BOSS_H:.1f} mm under the board at {g.HOLDER_SCREW_XY}, M2 insert; to the holder of the module below "
+                      f"{g.BATT_GAP - g.HOLDER[2] - BOSS_H:.2f} mm; M2 x 6 from the cell bay (1 mm holder floor assumed): {6 - 1.0 - g.T_PCB:.1f} mm in the insert")
         report.append(f"host receptacle top {LV['conn'] + g.T_PCB + g.UP_STANDOFF + g.T_PCB + g.USB4085[2] - (LV['core'] - g.SPLIT):+.2f} mm against the core seam; "
                       f"stack tails end {g.ESQ_TAIL - g.T_PCB - g.SKIRT:.2f} mm under the connector section's seam (base floor is {g.BASE_H - g.BASE_FLOOR:.1f} mm under it)")
         for k, s in list(prints.items()) + list(tp.items()):

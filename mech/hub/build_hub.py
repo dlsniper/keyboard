@@ -80,9 +80,9 @@ for i in range(1, N_BATT + 1):
     add(f"{n}_cap_board", cbox((rx + px) / 2, (ry + py) / 2, g.CAP_BOARD[0], g.CAP_BOARD[1], zc, zc + top), "board")
     tip = zc + top + g.POGO_FREE
     add(f"{n}_spring_pins", cbox(px, py, 20.32, 5.08, zc + top, tip), "pin", 40)
-    target = z + g.PITCH - g.TARGET_H                               # pad face under the board above
+    target = z + g.BATT_PITCH - g.TARGET_H                               # pad face under the board above
     checks.append((f"{n}: chain spring pins compressed (stroke {g.POGO_STROKE})", tip - target, g.POGO_STROKE - (tip - target)))
-    checks.append((f"{n}: holder top to the board above", z + g.PITCH - (z + top + g.HOLDER[2]), None))
+    checks.append((f"{n}: holder top to the board above", z + g.BATT_PITCH - (z + top + g.HOLDER[2]), None))
     checks.append((f"{n}: cap board front edge to the holder (y)", (ry + py) / 2 - g.CAP_BOARD[1] / 2 - (g.HOLDER_XY[1] + g.HOLDER[1] / 2), None))
 
 # ---- connector layer ------------------------------------------------------------------------------------------------

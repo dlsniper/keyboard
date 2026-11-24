@@ -51,7 +51,7 @@ BOARDS = {
     "battery": (2, None, "1 per AA module (up to 5)", "Through-hole holder and riser by hand; fuse SMD on the TOP side.",
                 ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
                  "Pack lines 1.5 mm, their vias 1.5 / 0.9 mm."]),
-    "chain-cap": (2, None, "1 per AA module (up to 5)", "No SMD parts: riser pins (Samtec DW-08-15-T-D-358) and the spring-pin strip (Preci-Dip 813-S1-016-10-017101), by hand.", []),
+    "chain-cap": (2, None, "1 per AA module (up to 5)", "No SMD parts: riser pins (Samtec DW-08-09-T-D-496) and the spring-pin strip (Preci-Dip 813-S1-016-10-017101), by hand.", []),
     "usb-port": (4, 1.0, "1", "All parts on the TOP side.",
                  ["Inner copper 1 oz (user, 2026-11-14): both VBUS paths run on inner 2.",
                   "KTS1693 (WLCSP-20, 0.4 mm pitch): 0.22 mm lands with 0.18 mm between them; ask for the finer process if the standard one does not hold it.",

@@ -19,8 +19,11 @@ CONN_X = OUTSIDE / 2 - WALL - 1.0   # 54.0: half width
 CONN_FRONT = -BOARD / 2             # -47.0: unchanged, the module-port receptacles sit on this edge
 CONN_REAR = REAR_Y - WALL - 1.0     # 61.0
 T_PCB = 1.6
-GAP = 17.5                  # [user] board to board everywhere: ESQ stack (core/connector) and battery seams
+GAP = 17.5                  # [user] board to board, core over connector layer (ESQ stack); battery seams: BATT_GAP since 2026-11-24
 PITCH = GAP + T_PCB         # 19.1
+BATT_GAP = 21.0             # [user 2026-11-24, options UI] above every battery board (was 17.5): holder 15.5 + 0.5 + the 5 mm insert
+                            # bosses under the holder's screw holes of the board above (HOLDER_BOSS_H)
+BATT_PITCH = BATT_GAP + T_PCB       # 22.6: height of a battery module
 HOLE_X = 43.5               # [rev8] M2 holes 3.5 mm from the side edges
 MOUNT_XY = [(sx * HOLE_X, sy * 20.0) for sx in (-1, 1) for sy in (-1, 1)]      # [rev8] battery board (hub-conn too until 2026-11-23)
 CORE_FRONT_Y = -30.0        # [rev8][user] core board front edge: was room for the NKK UB bodies (board 94 x 77)
@@ -42,8 +45,9 @@ ESQ_TAIL = 9.65             # [rev8] tail length (8.05 below the board)
 ESQ_W = 4.95
 
 # --- battery chain seam (2x8) ----------------------------------------------------------------------------------------
-# Cost session B (user, 2026-11-15), in 2x8: Samtec DW-08-15-T-D-358 riser on the battery board (pins up; stacker
-# 0.358", tail 2.79, post 4.1: number valid by the DW catalogue page, made to order), a small cap board on it that carries a Preci-Dip
+# Cost session B (user, 2026-11-15), in 2x8: Samtec DW-08-09-T-D-496 riser on the battery board (pins up; stacker
+# 0.496", lead -09 18.54 overall: tail 2.79, post 3.15, 1.55 above the cap board; number by the DW catalogue page's rules,
+# made to order; until 2026-11-24 DW-08-15-T-D-358, 9.093, for the 17.5 mm gap), a small cap board on it that carries a Preci-Dip
 # 813-S1-016-10-017101 spring-pin strip (build/ds/pogo/pd813_s1.pdf: 7.5 mm high, body 4.0, stroke 1.4, 0.85 N at half
 # stroke, 3.5 A, piston 1.07 dia, tail 0.8 dia x 3.0, rows 2.54 apart); bare ENIG pads under the board above.
 # Before: DW-08-17-T-D-254 (6.452), Mill-Max 827-22-016-10-004101 (9.957 free, stroke 2.286, 0.59 N), 1578 target
@@ -54,13 +58,18 @@ CAP_BOARD = (26.0, 18.0)        # cap board, spans riser and pin strip; centre b
 POGO_FREE = 7.5                 # tip above the cap board, free
 POGO_BODY = 4.0                 # plastic body above the cap board
 POGO_STROKE = 1.4
-RISER_SPACE = 9.093             # battery board top to cap board bottom: 0.358" stacker, pins at half stroke
+RISER_SPACE = 12.598            # battery board top to cap board bottom: 0.496" stacker, pins at half stroke (BATT_GAP - T_PCB - 6.8 = 12.6)
 TARGET_H = 0.0                  # bare pads: nothing stands under the board
 TARGET_D = 2.1                  # pad (footprint PogoTarget_2x08_P2.54mm)
 
 # --- battery module --------------------------------------------------------------------------------------------------
-HOLDER = (61.3, 57.2, 15.5)     # [rev8] MPD BC4AAPC body: along the cells (X), across, height
+HOLDER = (61.3, 57.2, 15.5)     # MPD BC4AAPC body: across the four cells (X), along the cells (Y), height. On the battery
+                                # board the footprint is turned 90 deg since 2026-11-24 (before: 57.2 along X, 0.15 mm into the cap board)
+HOLDER_SCREW_XY = [(-32.65, -14.9), (22.35, -14.9)]     # its two 2.2 mm screw holes as placed (pcb_hub.py checks them); 55.0 apart
+HOLDER_PIN_XY = [(0.95, 11.2), (17.55, 11.2)]           # PC pins as placed: GND, CELL+ (rear end of the cells)
 HOLDER_XY = (-5.0, -15.0)       # [rev8]
+HOLDER_BOSS_H = 5.0             # [user 2026-11-24] bosses with M2 inserts under the holder's screw holes, from the seam to the board
+                                # (= SKIRT; 0: none); 0.5 mm over the holder of the module below; build_tower.module()
 
 # --- connector layer -------------------------------------------------------------------------------------------------
 PORT_X = (-28.0, 0.0, 28.0)     # [rev8] module ports A, B, C on the front wall
@@ -108,7 +117,7 @@ def levels(n_batt=1):
     out = {}
     for i in range(n_batt, 0, -1):          # module n is the lowest
         out[f"battery{i}"] = z
-        z += PITCH
+        z += BATT_PITCH
     out["conn"] = z
     out["core"] = z + PITCH
     return out
