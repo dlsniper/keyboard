@@ -490,6 +490,9 @@ verdict below was read again on the PNG by the main session (two of the agents' 
   the worklist below, `antenna` FAIL on the hub (3) and numpad's two cells.
 
 ## Screw seats and antenna distance (2026-11-23, second session of the day; rules in spec 3d)
+**All done since (checked 2026-11-25: `screw_clear.py` 0 inside on every board, `antenna_clear.py` 0 too near; dial
+holes and plain M2 footprint, key boards, port-module, hub-radio, pod-power in the sections above). The worklist below
+is history: do not start a session from it.**
 User decisions (options UI): 7.0 mm clear circle round every mounting hole on both outer layers (tracks, vias, pads,
 parts; GND pour may stay); antennas 20 mm (3D) from converters, inductors, crystals and steel, exceptions listed;
 **move hub-conn's converter from under the Pico's antenna**. **Rules and checks are in, no board is changed yet**:
