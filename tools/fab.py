@@ -38,7 +38,7 @@ BOARDS = {
                     "SMD parts and the USB-C receptacle (SMD + through-hole pins) on the TOP side; the 2x6 socket J2 on the BOTTOM side, by hand.",
                     ["Inner copper 1 oz (user, 2026-11-14): +5V runs on inner 2.",
                      "Receptacle Amphenol 12401548E4-2A: 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring): ask the board house.",
-                     "One via pair with holes 0.49 mm apart: check against the board house's hole-to-hole limit."]),
+                     "Hole to hole: 0.40 mm between the receptacle's own 0.4 mm holes (its drawing); no via pair under 0.50 mm (measured 2026-11-24)."]),
     "hub-core": (2, None, "1", "Mostly through-hole (Pico sockets, stack connector, spring pins), by hand; SMD parts on the TOP side. No buttons (cost session B): SW1 = a wire link between pads 1 and 2, SW2 and SW3 unfitted.", []),
     "hub-conn": (4, 1.0, "1",
                  "All SMD parts on the TOP side: one-sided assembly. On the BOTTOM side only the 2x8 chain target pads, bare (no part, no paste).",
@@ -48,25 +48,27 @@ BOARDS = {
                   "TPS552892 (VQFN-HR): 0.25 mm strips at 0.5 mm pitch.",
                   "J1 (Samtec ESQ stack socket, through-hole): by hand from the top, after assembly.",
                   "U15 TPS3840PL36DBVR (SOT-23-5, not in JLC's list): bought in Europe, hand-soldered.",
-                  "Via pairs with holes 0.49 mm apart may be left: check against the board house's hole-to-hole limit."]),
+                  "Hole to hole: 0.40 mm between each receptacle's own 0.4 mm holes (its drawing); no via pair under 0.50 mm (measured 2026-11-24)."]),
     "battery": (2, None, "1 per AA module (up to 5)", "Through-hole holder and riser by hand; fuse SMD on the TOP side.",
                 ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
                  "Pack lines 1.5 mm, their vias 1.5 / 0.9 mm."]),
     "chain-cap": (2, None, "1 per AA module (up to 5)", "No SMD parts: riser pins (Samtec DW-08-09-T-D-496) and the spring-pin strip (Preci-Dip 813-S1-016-10-017101), by hand.", []),
-    "usb-port": (4, 1.0, "1", "All parts on the TOP side.",
+    "usb-port": (4, 1.0, "1", "All parts on the TOP side: one-sided assembly (no footprint on the bottom; measured 2026-11-24).",
                  ["Inner copper 1 oz (user, 2026-11-14): both VBUS paths run on inner 2.",
                   "KTS1693 (WLCSP-20, 0.4 mm pitch): 0.22 mm lands with 0.18 mm between them; ask for the finer process if the standard one does not hold it.",
-                  "USB4085 receptacle: 0.45 mm hole to hole between its pin rows (rule exception in the board file)."]),
+                  "USB4085 receptacle: 0.4 mm plated holes in 0.7 mm pads (0.15 mm annular ring), 0.45 mm hole to hole between its pin rows (rule exception in the board file); no via pair under 0.50 mm."]),
     "dial": (2, None, "1", "20 x 35.4 mm (rev 9.1: 1.4 mm longer at the front than the rev 8 board; rev 8 boards do not fit the plate's holes).", []),
-    "pod": (4, None, "4 (one per key module, one for the hub)",
+    "pod": (4, 0.5, "4 (one per key module, one for the hub)",
             "All SMD parts and the USB-C receptacle (SMD; its four shell legs go through plated slots and are reflowed) on the TOP side; the 2x6 socket J1 on the BOTTOM side, by hand.",
             ["Radio module Raytac MDBT50Q-P1MV2 (printed antenna; cost session D, was the -1MV2 with a chip antenna, same pads): no copper on any layer under its antenna end (rule area in the board file); keep it so in panelisation (no rails with copper along the rear edge).",
              "Receptacle GCT USB4105-GF-A: two 0.65 mm non-plated peg holes 0.175 mm from its outer GND lands, as its drawing asks (rule exception in the board file).",
-             "Lead connector J2: genuine JST SM06B-GHS-TB; JLC lists it twice (C19626244, C133065): take the cheaper listing. Series resistors in D+ / D- are 33 R (basic), not 27 R.",
-             "Via pairs with holes under 0.5 mm apart may be left: check against the board house's hole-to-hole limit."]),
-    "pod-power": (4, None, "3 (one per key module)",
-                  "All parts on the TOP side; JST XH and the slide switch are through-hole.",
-                  ["TPS630701 (VQFN-HR RNM): 0.25 mm lands at 0.5 mm pitch. TPS629210 (SOT-583): 0.5 mm pitch.",
+             "Lead connector J2: genuine JST SM06B-GHS-TB; JLC lists it twice (C19626244, C133065): take the cheaper listing. Series resistors in D+ / D- are 27 R (Raytac's reference circuit; user, 2026-11-23), SCK / MOSI 33 R.",
+             "Inner copper 0.5 oz (user, 2026-11-24): +5V is a 0.8 mm trunk on inner 2.",
+             "No via pair with holes under 0.50 mm apart (measured 2026-11-24)."]),
+    "pod-power": (4, 0.5, "3 (one per key module)",
+                  "All parts on the TOP side; the through-hole JST XH and slide switch by hand (user, 2026-11-24).",
+                  ["Inner copper 0.5 oz (user, 2026-11-24).",
+                   "TPS630701 (VQFN-HR RNM): 0.25 mm lands at 0.5 mm pitch. TPS629210 (SOT-583): 0.5 mm pitch.",
                    "JP1 is left open (6 cells); it is bridged by hand on the numpad's and the left half's boards (4 cells).",
                    "Cost session D: inductors Sunlord MWSA0402S-2R2MT (JLC C408335) and MWSA0402S-1R5MT (C408334); dividers 1 M / 330 k and 1 M / 200 k + 1.5 M (basic / preferred values); 27.4 k stays (the converter's mode table has no basic value).",
                    "Lead connector J2: genuine JST BM06B-GHS-TBT; JLC lists it several times (C20089153, C189892, C495534, ...): take the cheaper listing."]),
@@ -85,11 +87,26 @@ HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22
 # left out of the placement file and BOM, listed in the notes as "by hand".
 HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:",),
            "numpad": ("Connector_PinHeader_2.54mm:",),
-           "port-module": ("Connector_PinSocket_2.54mm:PinSocket_2x06",), "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",)}
+           "port-module": ("Connector_PinSocket_2.54mm:PinSocket_2x06",), "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",),
+           "pod-power": ("Connector_JST:JST_XH", "Button_Switch_THT:")}
 # Copper only, no part at all (bare target pads, test pads): never in the placement file or BOM, on any board.
 NO_PART_FP = ("keyboard:PogoTarget_", "TestPoint:TestPoint_Pad")
 NO_PART_MPN = ("no part", "bare enig")
-ORDER_NOTE = "Assembled boards: order assembly of 2, not 5, where the board house allows (every assembled board carries a full set of parts)."
+# Order options (user, options UI, 2026-11-24, D7): every board ENIG and green; name: (boards ordered, of them assembled).
+# Replaces "assembly of 2, not 5" of 2026-11-15 for all but hub-conn. Plates: fallback, not in the order.
+FINISH, MASK = "ENIG", "green"
+ORDER = {"left": (5, 5), "right": (5, 5), "numpad": (5, 5), "port-module": (5, 5), "usb-port": (5, 5),
+         "hub-conn": (5, 2), "pod": (5, 5), "pod-power": (5, 5),
+         "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0), "hub-radio": (5, 0)}
+if {n for n, (_, a) in ORDER.items() if not a} != BARE:
+    sys.exit("fab.py: ORDER and BARE disagree")
+
+
+def order_txt(name):
+    if name not in ORDER:
+        return "not in the first order (fallback)"
+    n, a = ORDER[name]
+    return f"{n} boards, " + (f"{a} assembled" if a else "bare (no assembly)")
 PLATE_NOTE = ["FALLBACK, not in the first order (user, 2026-11-15): the first plates are printed in ASA "
               "(mech/case/build_case.py, part plate-print); this FR4 plate is ordered only if the printed one fails.",
               "Switch plate: FR4, 1.6 mm (user, 2026-11-14), NO COPPER on either side; order as a plain 2-layer board. "
@@ -250,7 +267,7 @@ def export(name):
             csv.writer(f, quoting=csv.QUOTE_ALL).writerows(l for i, l in enumerate(lines) if not cls.get(i))
         notes = notes + [f"By hand, not in the placement file or the BOM: {l[0]} ({l[1]}, {l[3] or l[2]})" for l in hand]
         notes = notes + (["ORDER BARE (no assembly): all parts are soldered by hand; the placement file and BOM are the hand list."]
-                         if name in BARE else [ORDER_NOTE])
+                         if name in BARE else [f"Assembly of {ORDER[name][1]} of the {ORDER[name][0]} boards; every assembled board carries a full set of parts."])
     kinds = sum(1 for _ in (out / f"{name}-bom.csv").open()) - 1 if layers else 0
     text = [f"{name}  (keyboard rev 9.1, generated by tools/fab.py)", "",
             f"Boards per keyboard: {count}",
@@ -258,17 +275,18 @@ def export(name):
             "Material: FR4, 1.6 mm finished thickness",
             f"Copper layers: {layers}" if layers else "Copper layers: none"]
     if layers:
-        text += [f"Outer copper: {OZ[1.0]}"] + ([f"INNER COPPER: {OZ[inner]}  (not the board house's default)"] if inner else [])
+        text += [f"Outer copper: {OZ[1.0]}"] + ([f"INNER COPPER: {OZ[inner]}  (not the board house's default)"] if inner == 1.0 else [f"Inner copper: {OZ[inner]}"] if inner else [])
         text += [f"Design rules: {RULES}",
                  f"Parts: {sum(sides.values())} placed ({', '.join(f'{n} {s}' for s, n in sorted(sides.items())) or 'none'}), {kinds} BOM lines",
                  f"Assembly: {assembly}",
                  "Placement file: KiCad origin and rotations; check every polarised part in the board house's viewer before paying."]
-    text += ["Surface finish, solder mask colour, quantity: chosen at the order (D7)."]
+    text += [f"Order (user, 2026-11-24): {order_txt(name)}" + (f"; surface finish {FINISH}, solder mask {MASK}, white silkscreen." if name in ORDER else
+             f"; if ordered: no finish to choose (no copper), solder mask {MASK}.")]
     text += ["", "Notes:"] + [f"- {n}" for n in (PLATE_NOTE if not layers else notes or ["none"])]
     text += ["", f"Checks at export: DRC 0 errors, 0 unconnected" + (", schematic parity 0" if layers else "") + f"; {warnings} warnings."]
     (out / "fab-notes.txt").write_text("\n".join(text) + "\n")
     inner_txt = OZ[inner].split(" (")[0] if inner else "-"
-    return (f"| {name} | {count} | {size['X']:.1f} x {size['Y']:.1f} | {layers or 'none'} | {inner_txt if layers else '-'} | "
+    return (f"| {name} | {count} | {order_txt(name)} | {size['X']:.1f} x {size['Y']:.1f} | {layers or 'none'} | {inner_txt if layers else '-'} | "
             f"{sum(sides.values()) or '-'} | {kinds or '-'} | {warnings} |")
 
 
@@ -287,14 +305,15 @@ def main():
         (OUT / "README.md").write_text("\n".join(
             ["# Fab outputs, keyboard rev 9.1", "",
              "Generated by `python3 tools/fab.py`; one folder per board with `<board>-gerbers.zip`, `<board>-cpl.csv`,",
-             "`<board>-bom.csv`, `fab-notes.txt` and `<board>-assembly-top.pdf` / `-bottom.pdf` (every reference, also those hidden on the silkscreen). All boards: FR4, 1.6 mm, outer copper 1 oz.", "",
-             "| Board | Per keyboard | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
-            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn`, `port-module` and `usb-port`;",
+             "`<board>-bom.csv`, `fab-notes.txt` and `<board>-assembly-top.pdf` / `-bottom.pdf` (every reference, also those hidden on the silkscreen). All boards: FR4, 1.6 mm, outer copper 1 oz.",
+             f"Order options (user, options UI, 2026-11-24): every board surface finish {FINISH}, solder mask {MASK}; quantities in the table.", "",
+             "| Board | Per keyboard | Order | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
+            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn`, `port-module` and `usb-port` (0.5 oz on `pod` and `pod-power`);",
              "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into",
              "(**fallback only**: the first plates are printed in ASA, `build/case/<module>/<module>-plate-print.stl`).",
              "Key boards: hot-swap sockets are HanElectricity CPG151101S11-2 (JLC C49352235), matrix diodes B5819W (JLC C8598).",
-             "The per-board notes list what to ask the board house before the order (D7)."]
+             "Questions to the board house before the order: `docs/board-house-questions.md`."]
             + ["", "Not exported:"] * bool(failed) + failed) + "\n")
     sys.exit(1 if failed else 0)
 

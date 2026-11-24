@@ -1,10 +1,38 @@
 # Next
 
-State 2026-11-24 (after group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Order preparation, D7 (2026-11-24): options chosen, questions written, nothing sent
+- **Order options (user, options UI, one board group at a time; in `fab.py` `FINISH`, `MASK`, `ORDER`):** every board
+  **ENIG, green mask**. Key boards (left, right, numpad): 5 boards, **5 assembled**, hand parts as before (two headers,
+  U1, U10); the user first chose "bare, all by hand" with "5 assembled", asked for costs, then chose 5 of 5 (not
+  chosen: 2 of 5, bare; HASL). Hub: 5 of each, hub-conn **2 of 5 assembled**, hub-core / hub-radio / battery /
+  chain-cap / dial bare as before (not chosen: HASL on the four, 10 battery + chain-cap). port-module and usb-port:
+  5 of 5 assembled (not chosen: usb-port 2 of 5). pod and pod-power: 5 of 5 assembled, **pod-power's JST XH and slide
+  switch by hand** (new in `HAND_FP`; not chosen: pod 10 of 10). Plates: fallback, not in the order. "Assembly of 2,
+  not 5" (2026-11-15) now holds for hub-conn only.
+- **Costs given were estimates from memory and spec 3c, not a quote** (key boards: fees EUR 55-120 for three designs,
+  about EUR 25 of parts per assembled set, about EUR 65 per set bought in Europe; +/- 40 %). The JLC parts database
+  of the KiCad MCP is not downloaded (`get_jlcpcb_part` finds nothing). A real quote is still owed.
+- **Measured on the boards (pcbnew), against stale notes:** no via pair is under 0.50 mm hole to hole on any of the
+  five 4-layer boards (the "0.49 mm via pair" notes on hub-conn, port-module, pod were from before the re-routes);
+  the least hole-to-hole is **0.40 mm inside the Amphenol receptacle** (hub-conn J4-J6, port-module J1) and 0.45 mm
+  in the USB4085 (usb-port). Amphenol ring is 0.125 mm (0.4 in 0.65), USB4085 0.15 mm (0.4 in 0.7). **usb-port has no
+  footprint on the bottom: no two-sided assembly anywhere** (the "target discs underside" item was stale: targets are
+  bare pads on hub-conn / battery since cost session B). Bottom-side footprints on the 4-layer boards: hub-conn J3 (bare
+  pads), port-module J2 and pod J1 (sockets, by hand).
+- **`fab.py` fixed where it differed:** order line per board in place of "chosen at the order"; README has an Order
+  column and the finish / mask line; pod and pod-power state inner copper 0.5 oz (README showed "-"); pod's note said
+  D+ / D- 33 R, they are 27 R since 2026-11-23 (SCK / MOSI are the 33 R); hole-to-hole notes as measured; usb-port
+  "one-sided"; pod-power 34 -> 32 placed parts, 27 -> 25 BOM lines.
+- **Questions for the board house: `docs/board-house-questions.md`** (one text: small holes and rings, hole to hole,
+  KTS1693 / CSD25483F4 lands, assembly sides incl. key boards bottom-only and reverse-mount LEDs, 1 oz inner copper
+  with ENIG, antenna edge in panels, 2 of 5 assembly, unpopulated references, keyboard surcharge).
+- `tools/all.sh --fab`: all checks passed.
 
 ## Group D session (2026-11-24): VOS by vias, AUX_5V 1.0 mm, pod +5V 0.8 mm; last open items before ordering
 All four asked through the options UI with the numbers; the user chose the larger change each time.
@@ -701,7 +729,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   front edge; desk to palm rest's highest point and to left Alt cap).
 - Look at the key boards, hub boards and re-routed boards in KiCad (open `hardware/<name>/<name>.kicad_pro`, PCB editor,
   Inspect > Design Rules Checker, View > 3D Viewer); the user said "all looks good" only on renders and the FreeCAD section.
-- Pick the order options at D7 (surface finish, mask colour, quantities, inner copper) after M4 step 2.
+- Send `docs/board-house-questions.md` to the board house and bring the answers; a real quote (costs so far are estimates).
+- Order options are chosen (2026-11-24, D7 block above); say so if the quote changes your mind.
 
 ## Open: before ordering PCBs
 - hub-conn: TPS552892 loop simulated 2026-11-24 (averaged model, `tools/sim_conv.py`; COMP 15k): no Bode plot or load dump
@@ -711,11 +740,11 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
   read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
 - Amphenol 12401548E4-2A: footprint and handedness match the drawing (2026-11-23); the 4.7 mm edge is ours (no edge in the
-  drawing; check the plug's reach on the first board); 0.80 mm tails in a 1.6 mm board and 0.4 mm holes in 0.65 mm pads
-  (0.1 mm annular ring): ask JLCPCB.
+  drawing; check the plug's reach on the first board); 0.80 mm tails in a 1.6 mm board, 0.4 mm holes in 0.65 mm pads
+  (0.125 mm annular ring) and 0.40 mm hole to hole inside the part: asked in `docs/board-house-questions.md` (not sent yet).
 - Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
 - usb-port: USB4085 matches GCT's drawing, 2.51 mm right (2026-11-23); KTS1693 0.22 mm lands / 0.18 mm gaps
-  vs JLCPCB limits; CSD25483F4 0.15 mm lands; target discs underside need two-sided assembly.
+  vs JLCPCB limits; CSD25483F4 0.15 mm lands: in `docs/board-house-questions.md`; no two-sided assembly (nothing on the underside, measured 2026-11-24).
 - Fab: JLC "preferred" parts carrying no fee (from memory); C8598 basic status; GCT USB4105-GF-A JLC number not looked up;
   TPS3840PL36 not listed at JLC; rotation offsets for JLC's placer not applied (check in their viewer).
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
