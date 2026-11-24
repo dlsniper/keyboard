@@ -1,10 +1,52 @@
 # Next
 
-State 2026-11-24 (after the tidy session, group C: **every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; `tools/all.sh --fab` is all ok**; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Group D session (2026-11-24): VOS by vias, AUX_5V 1.0 mm, pod +5V 0.8 mm; last open items before ordering
+All four asked through the options UI with the numbers; the user chose the larger change each time.
+- **pod-power VOS: by vias, both ends scripted** (not chosen: leave). No via fits at pin 3 (0.73 mm between U1's pads and
+  the SW land), so `pod_power_copper()` draws: pin 3, 0.2 mm south past the SW land, via at the inductor's edge, 0.2 mm on
+  B (GND plane between) to a second via 1.45 mm south of C3's pad 1, 0.3 mm into the pad. Nothing of it lies between the
+  inductor's lands any more. **The inductor's output into C3 is scripted too (0.6 mm)**: on the first try the autorouter
+  joined L1 to the sense via and sent the load current through the 0.2 mm sense line with a clean DRC (pitfall: a scripted
+  sense line on a supply net needs its power path scripted as well). TP2's feed joins the sense line on B (no current).
+  Routed again: clean on try 1, 0 errors, 0 warnings, parity 0, 0 open, same 17 hidden references, no part moved.
+- **hub-conn AUX_5V: 1.0 mm trunk, board routed again** (not chosen: 0.8 / 0.5 mm in place, which a test on a copy showed
+  clean; leave thin). `chain()`: 1.0 mm on B from the north pin's via, north between the PACK transfers' vias, west at
+  y = pad - 4.48, a step south to pass between the two GND vias at C19 / C20, two 0.6 mm vias under F1's pad 1, 1.0 mm on
+  top into the pad; the north pin's stub 1.0 mm. About 13 mOhm; 2 A at about 7 K (it was 36 mOhm with a 0.3 mm neck: 48 K
+  at 2 A). The south pin (9) is still joined by the autorouter (0.4 mm, half the current). battery carries AUX_5V at
+  1.5 mm. Fuse and Schottky stay unfitted; values belong to the Qi session. Clean on try 4 of 6
+  (tries 1-3: one error each): 0 errors, 0 warnings, parity 0, 0 open, no part moved (166 footprints compared), no one-off
+  needed; hidden references 9 -> 6 (C30 C36 Q4 R57 R63 U16). Hub core / tower not rebuilt (no part or hole moved).
+- **pod +5V: 0.8 mm trunk on inner 2, pod routed again** (not chosen: keep 0.5 oz as routed, 1 oz inner copper). Inner
+  copper of pod and pod-power stays 0.5 oz. `pod_copper()` (it scripted nothing before): 0.5 mm from the lead's pin 1 to a
+  0.8 mm via, 29.1 mm at 0.8 mm on inner 2 to the bay socket's pin 2, pins 1 and 2 joined on top. About 36 mOhm, 20 mV at
+  the 565 mA cap (was 76 mOhm, 43 mV). Widening in place was tried first: shorts to LED_DIN. pod-power's +5V_LED inner
+  line (8.8 mm of 0.5 mm, 17 mOhm, 10 mV) and VPACK inner line (3.3 V converter only, 2 mV) stay. Clean on try 1,
+  antenna keep-out empty (`pcb_pod.py --check`), no part moved, hidden references 4 -> 1 (R4).
+  **`pcb_pod.py --force pod` was broken since 2026-11-23** (the board had been edited in place): `raytac_model()` got the
+  reference instead of the footprint, and the USB series resistors were still looked up as 33 R (27 R in the schematic);
+  both fixed. `route_hub.sh` hides such errors and then reports the old board as clean: when a "new" route looks too
+  good, check `git status`.
+- **port-module +5V: nothing to widen.** The 1.0 mm bar is not the neck: the `5V_in2` area fills from the B row's pins to
+  the bar, so the copper is 1.4 mm at its narrowest and 1.7 mm west of the area (measured on the fill): about 4 mOhm,
+  8 mV at `right`'s 1.87 A. Inner copper is 1 oz already (as usb-port and hub-conn, user 2026-11-14: the open item was
+  stale for usb-port). usb-port at 3 A: VBUS_CONN about 8 mOhm / 24 mV, VBUS_LOCAL about 5 mOhm / 15 mV. No route.
+  Docstring of `port_module_copper()` corrected.
+- **pod-power 47 uF can against the rail: fits.** Measured in the three pod shells (`build/case/<name>-pod/`): the case
+  draws the can as its courtyard box (9.5 x 7.2 x 5.8 mm, more than the 6.3 mm can on its 6.6 mm base); box to tray 1.09 mm
+  (right, numpad; rear wall) / 1.40 mm (left), to the rear lid 3.80 mm above, to the cover 3.76 mm, to the pod above
+  5.64 mm; 0 overlap. Shown in FreeCAD (document `right_case1`, red `can_check`, not saved).
+- **Assembly drawings: fixed.** At 1:1 on A4 the key boards ran off the page (left's bottom drawing was cut at the top and
+  right). `fab.py` now plots them with `--scale 0` (fitted to the page; vector, zoom in). hub-conn's was readable.
+- No part, hole or board edge moved on any board this session (pod, pod-power compared footprint by footprint), so no
+  case or tower model was rebuilt.
+- `tools/all.sh --fab`: all checks passed (every board 0 errors, 0 warnings; esd-stub, screw-seats, antenna, fab ok).
 
 ## Tidy session, group C (2026-11-24): 0 warnings everywhere, hidden references accepted
 - **pod-power 13 -> 0, usb-port 2 -> 0 warnings**, by rules, no part moved, nothing routed:
@@ -679,9 +721,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- All boards 0 warnings (2026-11-24); hidden references accepted (39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
+- All boards 0 warnings (2026-11-24); hidden references accepted (33 on five boards since group D: hub-conn 6, port-module 3, usb-port 6, pod 1, pod-power 17; was 39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
   centres 11.4 mm since 2026-11-23 (calliper on a real one); SMF4L sheet: 2021 copy only; sheets never opened in KiCad (hub-conn A0).
-- pod-power 47 uF can 6.3 x 5.8 mm vs rail inside.
 - Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
   sheet `guide-261110/.../Reflow-MDBT50Q (EN).pdf`: peak 230-255 C, 30-90 s above 220 C, 60-120 s from 150 to 200 C,
   rise 1-4 C/s.
@@ -691,10 +732,9 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   0.6 x 0.4 in the right orientation, origin at the body centre. Body 10.5 x 15.5 x 2.0 mm, +0.2 / -0.15 (drawing
   MDBT50Q-P v1.1); `pcb_pod.py` (10.6 x 15.6, 0.3 inside the rear edge) and `pod_preview.py` (2.05 high) are within it;
   worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge.
-- pod-power VOS (0.2 mm, 8.5 mm, under the inductor): moving the 22 uF does not fit (2026-11-24); open: via onto the back's +3V3 feed, or leave.
+- pod-power VOS runs by two vias and the back since 2026-11-24 (group D): look at the 3.3 V ripple on a scope at bring-up.
 - Open review items on pod: 10 (D+ 3.6 mm stub, stays), 8/9 carrier support at hub shell, 14 fuse 0.85 A at 50 C worst case.
-- hub-conn AUX_5V copper is a thin autorouted line (Qi module not designed; fuse + Schottky footprints unfitted).
-- Inner copper of pod / pod-power (0.5 oz) and usb-port weight were not asked; `right` draws up to 1.87 A on port-module.
+- hub-conn AUX_5V is a 1.0 mm trunk since 2026-11-24 (2 A); Qi module not designed, fuse + Schottky unfitted, values open.
 - Plates: stabiliser cut-out 7 x 12.7 mm, 3.5 x 1.2 notch against Cherry's 6.65 x 12.29, 3.05 x 1.17 (2026-11-23): measure a
   real stabiliser (clip length, split about the switch line) before the plate order (user).
 

@@ -206,7 +206,8 @@ def export(name):
     if layers:      # assembly drawings: the fab layer names every part inside its outline, also those with no silk reference
         for side, more in (("top", ()), ("bottom", ("--mirror",))):     # (dense boards hide them; user, 2026-11-24)
             run("pcb", "export", "pdf", "--output", out / f"{name}-assembly-{side}.pdf", "--layers",
-                f"{'F' if side == 'top' else 'B'}.Fab,Edge.Cuts", "--black-and-white", "--mode-single", "--ev", *more, pcb)   # --ev: no values, the BOM has them
+                f"{'F' if side == 'top' else 'B'}.Fab,Edge.Cuts", "--black-and-white", "--mode-single", "--ev", "--scale", "0", *more, pcb)   # --ev: no values, the BOM has them;
+            # --scale 0: fitted to the A4 page (at 1:1 the key boards, mirrored, ran off the page: left's bottom drawing was cut; 2026-11-24)
     # placement, JLCPCB column names
     sides = {}
     if layers:

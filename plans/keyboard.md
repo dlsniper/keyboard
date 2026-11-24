@@ -106,7 +106,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   the receptacle carries every signal twice, on opposite sides, and each pair is joined across it. Receptacle at the
   rear edge midway between the two screws, socket underneath, all SMD parts on top. Placed by `tools/pcb_port.py`
   (which checks its socket pins and holes against the bays of the three routed key boards), routed by
-  `tools/route_hub.sh port-module`; DRC 0 errors, 0 unconnected, parity 0. +5V runs on inner 2 (**1 oz, user, 2026-11-14**, as `hub-conn`): a 1 mm bar for 2 mm at the receptacle, then 2 mm and wider to the header.
+  `tools/route_hub.sh port-module`; DRC 0 errors, 0 unconnected, parity 0. +5V runs on inner 2 (**1 oz, user, 2026-11-14**, as `hub-conn`): a 1 mm bar at the receptacle inside the `5V_in2` area (copper 1.4 mm at its narrowest, measured 2026-11-24: about 4 mOhm, 8 mV at 1.87 A), then 2 mm and wider to the header.
 - **Cable-free modules are a wanted upgrade (user, 2026-11-13), not rev 9's first
   build.** The module's cable connector doubles as a **pod socket**: a later pod
   (its own controller with radio, its own AA pack and converter) plugs in where the
@@ -451,6 +451,7 @@ and are checked against their datasheets when the schematics are written.
   - **Cell count by a solder jumper**: 1.65 M is always fitted (6 cells, as delivered); bridging `JP1` puts
     2.55 M in parallel (1.0 M, 4 cells: `numpad`). One assembled board for every module. (I offered a 3-pad
     jumper; a 2-pad one that is only ever bridged does the same without a cut.) 5 cells are no longer provided for.
+  - **Copper, group D (user, options UI, 2026-11-24)**: `pod-power` VOS (TPS629210 pin 3) by two vias and the back to the 22 uF's pad, the inductor's output into that pad scripted beside it (not chosen: the autorouter's 8.5 mm between the inductor's lands); `pod` +5V (LED rail from the lead to the bay socket) a 0.8 mm trunk on inner 2, about 36 mOhm, 20 mV at the 565 mA cap (not chosen: 0.4 mm as routed, 1 oz inner copper); inner copper of both boards stays 0.5 oz. The 47 uF can clears the rail in all three pod shells (1.09 mm at the least, as its courtyard box).
   - **Kept (user)**: TPS2553 LED rail cap, 47 uF can and gate Zener, 2x5 debug header, pack on a JST XH plug;
     also kept: status LED, four test pads, the carrier's SP1-SP3 wires.
   - **Footprints** (`tools/gen_kicad.py`, from the datasheets): `TI_VQFN-HR-15_2.5x3mm_RNM0015A` (land pattern
@@ -929,7 +930,7 @@ tables and the boards against each other).
   into the chip's clamp on a bridge, was 40 mA at 33 R). M4 step 2 measures the MISO edge with it; if 4 MHz has
   too little margin the value goes down again (value only, no copper).
 - **Battery chain, 2x8 pogo seam** (user, 2026-11-13), reversal-safe (pin k meets
-  17-k): 1 PACK1, 2 GND, 3 PACK2, 4 PACK3, 5 GND, 6 PACK4, 7 PACK5, 8 AUX_5V, 9 AUX_5V, 10 PACK5, 11 PACK4, 12 GND, 13 PACK3, 14 PACK2, 15 GND, 16 PACK1. **`AUX_5V` (robustness review 7; user, 2026-11-14)**: reserved for a Qi module; on `hub-conn` it reaches `VBUS_IN` through an unfitted 1206 fuse and an unfitted SOD-123F Schottky (was one unfitted 0R), so on a built board it floats and a bridge to the PACK4 / PACK5 pins beside it (0.44 mm) does nothing. When fitted: the diode keeps the host from charging a pack over such a bridge; it does NOT keep a pack off `VBUS_IN` (the KTS1693 conducts from OUT to IN), and the line is still thin autorouted copper: values and width belong to the Qi session. Each module puts its own pack on `PACK1` upwards and passes
+  17-k): 1 PACK1, 2 GND, 3 PACK2, 4 PACK3, 5 GND, 6 PACK4, 7 PACK5, 8 AUX_5V, 9 AUX_5V, 10 PACK5, 11 PACK4, 12 GND, 13 PACK3, 14 PACK2, 15 GND, 16 PACK1. **`AUX_5V` (robustness review 7; user, 2026-11-14)**: reserved for a Qi module; on `hub-conn` it reaches `VBUS_IN` through an unfitted 1206 fuse and an unfitted SOD-123F Schottky (was one unfitted 0R), so on a built board it floats and a bridge to the PACK4 / PACK5 pins beside it (0.44 mm) does nothing. When fitted: the diode keeps the host from charging a pack over such a bridge; it does NOT keep a pack off `VBUS_IN` (the KTS1693 conducts from OUT to IN), and the line is a 1.0 mm trunk on the bottom (user, 2026-11-24; about 13 mOhm, good for 2 A; not chosen: 0.8 / 0.5 mm in place, thin): the fuse's and diode's values belong to the Qi session. Each module puts its own pack on `PACK1` upwards and passes
   `PACK1`-`PACK4` from below on as `PACK2`-`PACK5`, so hub input n is the n-th
   module from the hub and input 5 is the lowest. Modules stay passive (holder, PTC).
 - **Power path** (rev 8.1 parts and values unless said): per pack input SMF4L9.0CA and a

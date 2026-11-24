@@ -129,10 +129,25 @@ def chain(c):
             vy = y - 2.25 if north else y + 2.28
             c.track(net, [(x, y), (x, vy)], 0.5, B)
             c.via(net, x, vy, 0.6, 0.3)
-        elif net == "AUX_5V":                                  # thin line: a via each, the autorouter joins them
+        elif net == "AUX_5V":                                  # a via each; the autorouter joins the south pin to the north one
             vy = y - 2.25 if north else y + 2.33
-            c.track(net, [(x, y), (x, vy)], 0.5, B)
+            c.track(net, [(x, y), (x, vy)], 1.0 if north else 0.5, B)
             c.via(net, x, vy, 0.6, 0.3)
+            if north:
+                # user, 2026-11-24 (options UI; not chosen: 0.8 / 0.5 mm in place, leave thin): the Qi feed is a 1.0 mm
+                # trunk on B from the north pin to the unfitted fuse (about 13 mOhm, 2 A at about 7 K; the battery boards
+                # carry it at 1.5 mm). North between the PACK transfers' vias, west above them, a step south to pass
+                # between the two GND vias of the capacitors at the USB switch, two vias under the fuse's pad.
+                f1 = c.find("F", "AUX_5V")
+                fx, fy = c.pad(f1, "1")
+                y_e, y_w = y - 4.48, y - 3.90
+                if not (1.2 < y_w - fy < 1.6 and fx < x - 20):
+                    sys.exit("AUX_5V: the fuse is not where the trunk expects it")
+                c.track(net, [(x, vy), (x, y_e + 0.5), (x - 0.5, y_e), (x - 6.1, y_e), (x - 6.68, y_w), (fx - 0.45, y_w)], 1.0, B)
+                for dx in (-0.45, 0.45):
+                    c.via(net, fx + dx, y_w, 0.6, 0.3)
+                c.track(net, [(fx - 0.45, y_w), (fx + 0.45, y_w)], 0.6)
+                c.track(net, [(fx, y_w), (fx, fy)], 1.0)
         else:
             n = int(net[-1])
             if north:
@@ -487,7 +502,9 @@ def port_module_copper(b):
     one of the pair on inner 2: here inner 2 carries the +5V bar on that side); CS, INT straight out; LED data and CC2
     round the shell pins. +5V: top links A4-B9 and A9-B4, the two through-pins down to a bar on inner 2 close in
     front of the A row, widened once it is clear of the A row's via field, then a 2 mm trunk to header pins 2 and 1.
-    Inner copper is 0.5 oz unless ordered otherwise: the 1 mm stretch of the bar is 2 mm long."""
+    Inner copper is 1 oz (user, 2026-11-14). The bar is not the neck it looks: the 5V_in2 area (power_areas) fills from
+    the B row's pins to the bar, so the copper is 1.4 mm at its narrowest (where the area begins) and 1.7 mm (1.0 mm bar
+    and 1.2 mm bar side by side) west of it: about 4 mOhm, 8 mV at 1.87 A (measured on the fill, 2026-11-24)."""
     c = Cu(b)
     j, h = c.find("J", "MISO_CONN"), c.find("J", "MISO")
     ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 5.02
@@ -627,13 +644,43 @@ def pod_power_copper(b):
     if not (lx > sx + 1.5 and abs(ly - sy) < 1.5):
         sys.exit("pod-power: the 3.3 V inductor is not beside the SW pin")
     c.track("SW_3V3", [(sx, sy), (lx - 0.2, sy)], 0.25)
+    # VOS (pin 3), user, 2026-11-24 (options UI; not chosen: leave the autorouter's 8.5 mm between the inductor's lands):
+    # no via fits at the pin (0.73 mm between the chip's pads and the SW land), so 0.2 mm south past the SW land, a via
+    # under the inductor's edge, on B (GND plane between) to a second via at the output capacitor's pad: the sense
+    # point is the capacitor, nothing of it lies between the lands. TP2's feed may join it (no current).
+    (ox, oy), (cx, cy) = c.pad(u1, "3"), c.nearest(c.pad(u1, "3"), "+3V3", "22u", reach=6.0)
+    if not (abs(cx - (lx + 0.925)) < 0.3 and 2.0 < oy - cy < 3.5 and abs(lx - 1.81 - ox) < 0.1):
+        sys.exit("pod-power: the 3.3 V output capacitor is not above the gap between the inductor's lands")
+    v1, v2 = (lx - 0.25, ly + 2.0), (cx, cy + 1.45)
+    c.track("+3V3", [(ox, oy), (ox + 0.7, oy), (ox + 0.7, v1[1] - 0.3), (ox + 1.0, v1[1]), v1], 0.2)
+    c.track("+3V3", [v1, (v1[0], v2[1] + (v2[0] - v1[0])), v2], 0.2, B)
+    c.track("+3V3", [v2, (cx, cy + 0.5)], 0.3)
+    for v in (v1, v2):
+        c.via("+3V3", *v, 0.6, 0.3)
+    # the inductor's output into the capacitor's pad from the east, scripted too: left to the autorouter, it joined the
+    # inductor to the sense via and sent the load current through the 0.2 mm sense line (first try, 2026-11-24)
+    l2x, l2y = c.pad(l1, "2")
+    c.track("+3V3", [(l2x, l2y), (l2x, cy + (l2x - cx - 0.9)), (cx + 0.9, cy), (cx, cy)], 0.6)
     return c.count
 
 
 def pod_copper(b):
     """Radio pod (4 layers): nothing is scripted; the module's own rule area keeps the antenna end free and
-    tools/pcb_pod.py --check proves it on the routed board."""
-    return 0
+    tools/pcb_pod.py --check proves it on the routed board.
+    +5V (user, 2026-11-24, options UI; not chosen: 0.5 oz as routed at 0.4 mm, 1 oz inner copper): the LED rail from the
+    lead's pin 1 to the bay socket is a 0.8 mm trunk on inner 2 (0.5 oz: about 36 mOhm, 20 mV at the 565 mA cap; the
+    autorouter's 0.4 mm line was 76 mOhm), a 0.8 mm via beside the lead's pad, the two socket pins joined on top."""
+    c = Cu(b)
+    j2, j1 = c.find("J", "+5V", "EN_5V"), c.find("J", "+5V", "LED_DIN")
+    (jx, jy), (bx, by), (ax, ay) = c.pad(j2, "1"), c.pad(j1, "2"), c.pad(j1, "1")
+    xt = jx - 2.45
+    if not (by > jy + 20 and 0 < bx - xt < 4 and abs(ax - bx) < 0.01):
+        sys.exit("pod: the bay socket is not in front of the lead's connector")
+    c.track("+5V", [(jx, jy), (jx + 1.5, jy)], 0.5)
+    c.via("+5V", jx + 1.5, jy)
+    c.track("+5V", [(jx + 1.5, jy), (xt, jy + jx + 1.5 - xt), (xt, by - (bx - xt)), (bx, by)], 0.8, I2)
+    c.track("+5V", [(bx, by), (ax, ay)], 0.8)
+    return c.count
 
 
 # ---- usb-port: KTS1693 ball field, both VBUS paths, receptacle pairs ---------------------------------------------

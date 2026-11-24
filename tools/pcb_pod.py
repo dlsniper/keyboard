@@ -123,8 +123,8 @@ POD_PARTS = [
     ("C", "12p", ("XL2",), 8.0, 34.6, 0),
     ("C", "100n", ("+3V3",), 11.3, 34.6, 0),
     ("R", "2.2", (), -3.6, 30.5, 0),
-    ("R", "33", ("USB_DP",), -1.7, 32.6, 0),
-    ("R", "33", ("USB_DN",), 1.6, 32.6, 0),
+    ("R", "27", ("USB_DP",), -1.7, 32.6, 0),
+    ("R", "27", ("USB_DN",), 1.6, 32.6, 0),
     ("C", "100n", ("VBAT_SENSE",), 5.0, 32.6, 0),
     ("C", "10u", ("+3V3",), 9.2, 32.5, 0),
     ("C", "10u", ("VBUS_NRF",), 12.9, 32.5, 0),
@@ -156,8 +156,7 @@ def pod(force):
     if not pp.check_key_boards(want):
         bd.errors.append("the key boards' bays do not match this board")
     u1 = bd.by_value("MDBT50Q")
-    bd.place(u1, *P(MOD_A, MOD_T), 0)
-    raytac_model(u1)
+    raytac_model(bd.place(u1, *P(MOD_A, MOD_T), 0))        # (place() returns the footprint; the reference alone broke --force)
     pads = bd.pads(u1)
     if not (pads["1"][1] < pads["15"][1] and abs((100 - POD_REAR) - (P(MOD_A, MOD_T)[1] - 7.8 - MOD_IN)) < 0.02):
         bd.errors.append("module: the antenna end is not on the rear edge")
