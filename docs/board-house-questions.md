@@ -11,18 +11,19 @@ I am preparing an order of 13 small designs (FR4, 1.6 mm, 1 oz outer copper, ENI
 them with SMT assembly). Before I place it, could you confirm the following points? Gerbers can be sent on request.
 
 **1. Small plated holes in small pads (USB-C receptacles, through-hole tails)**
-- Designs `hub-conn` and `port-module` (4 layers): Amphenol 12401548E4-2A, plated holes of 0.40 mm finished
-  diameter in 0.65 mm round pads, so a 0.125 mm annular ring. Design `usb-port` (4 layers): GCT USB4085, 0.40 mm
+- Designs `hub-conn` and `port-module` (4 layers): Shou Han TYPE-C 24P QCHT (LCSC C456013), plated holes of 0.40 mm
+  finished diameter in 0.65 mm round pads, so a 0.125 mm annular ring (your library footprint for C456013 uses
+  0.60 mm pads). Design `usb-port` (4 layers): GCT USB4085, 0.40 mm
   plated holes in 0.70 mm pads (0.15 mm ring).
 - Can you make these as drawn in your standard process, without enlarging the pads or reducing the holes? If not:
   which hole / pad sizes would you change them to, and is there a process option that keeps them?
-- What is the finished-hole tolerance for a 0.40 mm plated component hole? The receptacle's tails are 0.80 mm long
-  in a 1.6 mm board (they do not come through): do you solder them by reflow (paste in hole) in SMT assembly, and
+- What is the finished-hole tolerance for a 0.40 mm plated component hole? The receptacle's maker recommends a 1.0 or 1.2 mm
+  board; ours are 1.6 mm, so its tails do not come through: do you solder them by reflow (paste in hole) in SMT assembly, and
   is that accepted for this part?
 
 **2. Hole-to-hole distance**
-- Inside those receptacle footprints the plated holes are 0.40 mm apart, wall to wall (Amphenol; holes of the same
-  part, different nets) and 0.45 mm apart (USB4085). Everywhere else holes are at least 0.50 mm apart, vias included.
+- Inside those receptacle footprints the plated holes are 0.40 mm apart, wall to wall (Shou Han QCHT; holes of the
+  same part, different nets) and 0.45 mm apart (USB4085). Everywhere else holes are at least 0.50 mm apart, vias included.
 - Is 0.40 mm / 0.45 mm wall to wall between plated holes of different nets accepted? What is your limit for
   via-to-via and for component holes?
 

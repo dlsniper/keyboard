@@ -7299,7 +7299,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+		(property "Footprint" "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 			(at 0 -16.51 0)
 			(show_name no)
 			(do_not_autoplace no)

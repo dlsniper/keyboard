@@ -261,7 +261,7 @@ SYMBOLS = [
     # Same pin names as KiCad's Connector:USB_C_Receptacle, all passive: the board ties RX/TX/SBU/D to signal nets,
     # and a bidirectional pin on GND trips ERC against PWR_FLAG.
     symbol(
-        "USB_C_Receptacle_24P", "J", "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A",
+        "USB_C_Receptacle_24P", "J", "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT",
         "https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification",
         "USB Type-C receptacle, all 24 contacts plus shield (full-featured)",
         "usb type-c receptacle full featured",
@@ -714,6 +714,41 @@ def bc4aapc():
                      "battery holder AA 4xAA MPD BC4AAPC", "through_hole", body, y1 - 1.5, y2 + 1.5)
 
 
+def usbc_qcht():
+    """Shou Han TYPE-C 24P QCHT (JLC C456013), maker drawing 2017-06-09 rev A0 (build/ds/usbc24/shouhan, read 2026-11-24).
+
+    Replaces the obsolete Amphenol 12401548E4-2A: the same pin grid, so the origin is KiCad's for that part (locating
+    pegs at y -4.36, mouth towards +y). From the pegs: A row SMD 0.30 x 0.90 from 0.11 to 1.01 behind them (centre
+    -4.92; Amphenol 0.70 long at -5.02), B row through-hole at 0.65 / 1.35 in front on the staggered 0.8 mm grid (hole
+    size not in the drawing: 0.40 mm as LCSC's footprint, pads 0.65 as before), shell slots 0.5 x 1.1 at 1.25 (x +/-4.13)
+    and 5.64 (x +/-4.49, Amphenol 7.20), pegs 0.60 +/-0.05 round both, 7.35 apart (layout ordinate, LCSC's footprint and
+    7.33 scaled off the bottom view; Amphenol 7.20, one oval), holes 0.65 +0.05 -> 0.675. Mouth 8.15 from the pegs
+    (bottom view; 5.64 + 2.53 = 8.17 in the side view): y +3.79; maker's board edge 8.09 (y +3.73). Body 8.98 wide
+    (flange), 9.85 long, 3.16 high. The maker asks for a 1.0 / 1.2 mm board: in 1.6 mm no tail comes through (as before).
+    """
+    body = ""
+    for i in range(12):
+        body += (f'\t(pad "A{i + 1}" smd roundrect (at {n(-2.75 + 0.5 * i)} -4.92) (size 0.3 0.9) (roundrect_rratio 0.25)'
+                 f' (layers "F.Cu" "F.Paste" "F.Mask"))\n')
+    brow = {1: (2.8, -3.71), 2: (2.4, -3.01), 3: (1.6, -3.01), 4: (1.2, -3.71), 5: (0.8, -3.01), 6: (0.4, -3.71),
+            7: (-0.4, -3.71), 8: (-0.8, -3.01), 9: (-1.2, -3.71), 10: (-1.6, -3.01), 11: (-2.4, -3.01), 12: (-2.8, -3.71)}
+    for k, (x, y) in brow.items():
+        body += f'\t(pad "B{k}" thru_hole circle (at {n(x)} {n(y)}) (size 0.65 0.65) (drill 0.4) (layers "*.Cu" "*.Mask"))\n'
+    for x, y in ((-4.13, -3.11), (4.13, -3.11), (-4.49, 1.28), (4.49, 1.28)):
+        body += f'\t(pad "SH" thru_hole oval (at {n(x)} {n(y)}) (size 0.8 1.4) (drill oval 0.5 1.1) (layers "*.Cu" "*.Mask"))\n'
+    for x in (-3.675, 3.675):
+        body += f'\t(pad "" np_thru_hole circle (at {n(x)} -4.36) (size 0.675 0.675) (drill 0.675) (layers "*.Cu" "*.Mask"))\n'
+    body += rect("F.Fab", -4.49, -6.06, 4.49, 3.79, 0.1)
+    body += rect("F.CrtYd", -5.0, -6.31, 5.0, 4.04, 0.05)
+    for a, b in (((-4.6, -5.6), (-4.6, 0.45)), ((4.6, -5.6), (4.6, 0.45)), ((-4.6, -5.6), (-3.2, -5.6)), ((3.2, -5.6), (4.6, -5.6))):
+        body += (f'\t(fp_line (start {n(a[0])} {n(a[1])}) (end {n(b[0])} {n(b[1])}) (stroke (width 0.12) (type solid))'
+                 f' (layer "F.SilkS"))\n')
+    return footprint("USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT",
+                     "USB Type-C 24-pin receptacle, horizontal, hybrid (A row SMD, B row and shell through-hole), Shou Han TYPE-C 24P QCHT, "
+                     "JLC C456013, drawing 2017-06-09; origin as KiCad's Amphenol 12401548E4-2A; mouth at y +3.79",
+                     "USB C Type-C receptacle 24P hybrid Shou Han QCHT", "smd", body, -7.0, 5.0)
+
+
 def sod123fl_littelfuse():
     """Littelfuse SMF4L SOD-123FL: datasheet (rev JC 04/22/25) p. 5 mounting pad layout.
 
@@ -997,6 +1032,7 @@ def pogo_target_2x08():
 
 
 FOOTPRINTS = {
+    "USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT": usbc_qcht(),
     "SpringPin_MillMax_0929_THT": spring_pin_0929(),
     "PogoTarget_2x08_P2.54mm": pogo_target_2x08(),
     "TI_LQFP-48_7x7mm_P0.5mm_PT0048A": lqfp48_pt(),

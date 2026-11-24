@@ -79,7 +79,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   port**: `left` 0, `numpad` 1, `right` 2 and 3 (MCP23S17 address pins, HAEN).
 - Other consequences: there is no 3.3 V wire, so 3.3 V is made on the module's port
   board; there is one 5 V wire, so the LED rail is switched **on the key board** by
-  an expander pin; the 24-pin receptacle (**Amphenol 12401548E4-2A**, horizontal, hybrid; M2, user, 2026-11-13: the JAE part drawn at M1
+  an expander pin; the 24-pin receptacle (**Shou Han TYPE-C 24P QCHT**, JLC C456013, horizontal, hybrid, same pin grid; user, 2026-11-24, the Amphenol 12401548E4-2A chosen at M2 went obsolete; the JAE part drawn at M1
   was an upright type) sits on the small port board.
 - **Port bay (D3, user, 2026-11-13):** the USB-C receptacle is not on the key board.
   Each key board has a frozen through-hole **2x6 header** in a rear bay (about
@@ -646,7 +646,7 @@ tables and the boards against each other).
   (+-43.5 / +-20 mm), 17.5 mm between core and connector boards, **21.0 mm above every battery board** (user, options UI, 2026-11-24; was 17.5 everywhere). Stack: Samtec ESQ-125 stack-through socket on both boards (both on top, the core's tails
   in the connector layer's socket). Pico on standard sockets; USB and BOOTSEL by three Mill-Max 0929-7 spring pins
   (1.15 mm of 1.40 mm stroke used: check on the real socket stack). Buttons: none since cost session B (2026-11-15; were NKK UB16 / UB15 on
-  leads to JST XH plugs on the core board: the three plug footprints stay). Module ports: Amphenol 12401548E4-2A on the connector layer's front edge.
+  leads to JST XH plugs on the core board: the three plug footprints stay). Module ports: Shou Han TYPE-C 24P QCHT (was Amphenol 12401548E4-2A, obsolete) on the connector layer's front edge.
   Chain seam (cost session B, 2026-11-15): riser (Samtec DW-08-09-T-D-496, 12.60 mm, since 2026-11-24; before DW-08-15-T-D-358, 9.09 mm) and cap board with a Preci-Dip
   813-S1-016-10-017101 2x8 spring-pin strip on each battery board, bare ENIG pads under the board above (were
   DW-08-17-T-D-254, Mill-Max 827, Mill-Max 1578 discs; see "Chain seam parts" below). Placed and routed (next point).

@@ -403,7 +403,7 @@ def rail_5v(c):
         c.via(vb, px + 6.6, 133.4); c.via(vb, px + 6.6, 134.6); c.via(vb, px + 6.6, 135.8)     # three (robustness review 6)
         # In2 bar close in front of the A row (just clear of the locating peg), not further north: the band it covers
         # takes no via, and the A row's signals need theirs between the row and the ESD arrays
-        by = c.pad(j, "A1")[1] + 5.02 - 5.6
+        by = c.pad(j, "A1")[1] + 4.92 - 5.6
         c.track(vb, [(px + 6.6, 134.6), (px + 6.6, by), (px + 1.2, by)], 1.0, I2)    # from the first via: both carry
         c.track(vb, [(px + 1.2, by), (px - 1.2, by)], 0.5, I2)
         for a, bb in (("A9", "B4"), ("A4", "B9")):
@@ -418,13 +418,13 @@ def rail_5v(c):
 
 
 def receptacle(c, j, p):
-    """Module-port receptacle (Amphenol 12401548E4-2A), the pins the autorouter does not get out. x, y from its origin,
-    y negative towards the board. A row (SMD, y -5.02) leaves north on top: a 1.3 mm stub out of every signal pad, and its
+    """Module-port receptacle (Shou Han TYPE-C 24P QCHT; was Amphenol 12401548E4-2A, same pin grid), the pins the autorouter does not get out. x, y from its origin,
+    y negative towards the board. A row (SMD, y -4.92) leaves north on top: a 1.3 mm stub out of every signal pad, and its
     three GND pads go south to the GND through-pins instead of to vias (a via north of the row shuts its neighbours in). B pins: the row at y -3.71 stands in front of
     the row at y -3.01 with 0.15 mm between neighbours, so of the rear row only the pins beside the two wide gaps get
     north (MOSI on the bottom, MISO on inner 2, SCK on the bottom, each a stub past the front row), and the two in the
     middle (LED data, CC2) leave south and go round the shell pin and the locating peg on the bottom."""
-    ox, oy = c.pad(j, "A1")[0] + 2.75, c.pad(j, "A1")[1] + 5.02
+    ox, oy = c.pad(j, "A1")[0] + 2.75, c.pad(j, "A1")[1] + 4.92
     def at(x, y):
         return ox + x, oy + y
     for a, b_, x, y in (("A1", "B12", -2.8, -3.71), ("A12", "B1", 2.8, -3.71), ("B11", None, -2.4, -3.01), ("B8", None, -0.8, -3.01)):
@@ -507,17 +507,17 @@ def port_module_copper(b):
     and 1.2 mm bar side by side) west of it: about 4 mOhm, 8 mV at 1.87 A (measured on the fill, 2026-11-24)."""
     c = Cu(b)
     j, h = c.find("J", "MISO_CONN"), c.find("J", "MISO")
-    ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 5.02
+    ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 4.92
 
     def at(x, y):
         return ox - x, oy - y
-    for pad, x, y in (("B12", -2.8, -3.71), ("B1", 2.8, -3.71), ("B11", -2.4, -3.01), ("B8", -0.8, -3.01), ("A11", 2.25, -5.02)):
+    for pad, x, y in (("B12", -2.8, -3.71), ("B1", 2.8, -3.71), ("B11", -2.4, -3.01), ("B8", -0.8, -3.01), ("A11", 2.25, -4.92)):
         got = c.pad(j, pad)
         if abs(got[0] - at(x, y)[0]) > 0.01 or abs(got[1] - at(x, y)[1]) > 0.01:
             sys.exit(f"receptacle {j}: pin {pad} is not where the escape pattern expects it")
     c.track("GND", [c.pad(j, "A1"), c.pad(j, "B12")], 0.2)
     c.track("GND", [c.pad(j, "A12"), at(2.68, -4.5), at(2.68, -3.9)], 0.2)
-    c.track("GND", [at(1.75, -5.02), at(1.75, -4.47), c.pad(j, "B1")], 0.2)           # A10
+    c.track("GND", [at(1.75, -4.92), at(1.75, -4.2), c.pad(j, "B1")], 0.2)            # A10, straight down past A11 (its pad ends at -4.47)
     for pad in ("A2", "A3", "A5", "A6", "A7", "A8", "A11"):
         x, y = c.pad(j, pad)
         c.track(c.fps[j].FindPadByNumber(pad).GetNetname(), [(x, y), (x, y + 1.3)], 0.2)
@@ -824,12 +824,18 @@ def cap_copper(b):
 
 ANT_BAND_A, ANT_BAND_T = -16.0, 4.15   # pod: ground-free band at the antenna, bay a from here eastwards (2026-11-23: the whole width, Raytac asks for 3.8 mm; was -3.6), this deep from the rear edge
 # ---- autorouter ----------------------------------------------------------------------------------------------------
-def keep_out(b, x0, y0, x1, y1, name, fills=False, ring=False):
+def _one_layer(layer):
+    s = pcbnew.LSET()
+    s.AddLayer(layer)
+    return s
+
+
+def keep_out(b, x0, y0, x1, y1, name, fills=False, ring=False, layer=None):
     """Rule area (no tracks, no vias, all copper layers; fills=True: no zone copper either), KiCad units. The RT_ ones
     are for the router only and are taken off the board again after it has run."""
     z = pcbnew.ZONE(b)
     z.SetIsRuleArea(True)
-    z.SetLayerSet(pcbnew.LSET.AllCuMask())
+    z.SetLayerSet(pcbnew.LSET.AllCuMask() if layer is None else _one_layer(layer))
     z.SetZoneName(name)
     z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False)
     z.SetDoNotAllowZoneFills(fills); z.SetDoNotAllowFootprints(False)
@@ -901,14 +907,22 @@ def corner_vias(b, per_corner=3, reach=3.2):
     return added
 
 
-def router_fences(b):
+def router_fences(b, name):
     """What the router does not know: KiCad's clearance to the receptacles' locating pegs and to the board edge."""
     for f in b.GetFootprints():
-        if "12401548" in str(f.GetFPID().GetLibItemName()):
+        if "QCHT" in str(f.GetFPID().GetLibItemName()):
             for p in f.Pads():
                 if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
                     c, r = p.GetPosition(), max(p.GetSize().x, p.GetSize().y) // 2 + mm(0.2)
                     keep_out(b, c.x - r, c.y - r, c.x + r, c.y + r, f"RT_PEG_{f.GetReference()}")
+            if name != "hub-conn":                      # port-module routes clean without it and worse with it
+                continue
+            # Shou Han's A pads reach 0.2 mm nearer the B row than Amphenol's did: the router squeezed B6 / B7 on top
+            # between the rows into A6 / A7 and KiCad then took the segments off (2026-11-24); they leave on the bottom
+            a1, a12 = f.FindPadByNumber("A1").GetPosition(), f.FindPadByNumber("A12").GetPosition()
+            cx, sy = (a1.x + a12.x) // 2, 1 if f.FindPadByNumber("B7").GetPosition().y > a1.y else -1
+            ya, yb = a1.y + sy * mm(0.45), a1.y + sy * mm(1.53)
+            keep_out(b, cx - mm(0.6), min(ya, yb), cx + mm(0.6), max(ya, yb), f"RT_BROW_{f.GetReference()}", layer=pcbnew.F_Cu)
     e, d = b.GetBoardEdgesBoundingBox(), mm(0.25)
     keep_out(b, e.GetLeft(), e.GetTop(), e.GetRight(), e.GetTop() + d, "RT_EDGE")
     keep_out(b, e.GetLeft(), e.GetBottom() - d, e.GetRight(), e.GetBottom(), "RT_EDGE")
@@ -1208,10 +1222,10 @@ def power_areas(c, name):
             p, px = f.GetValue()[-1], MM(f.GetPosition().x)
             sw, j = c.find("U", f"REF_{p}"), c.find("J", f"SCK_{p}")
             ox, oy = c.mean(sw, "14", "15")
-            by = c.pad(j, "A1")[1] + 5.02 - 5.6
+            by = c.pad(j, "A1")[1] + 4.92 - 5.6
             areas.append((f"VBUS_{p}", f"VBUS_{p}_top", F, [(px + 5.9, oy - 0.4), (ox + 0.3, oy - 0.4), (ox + 0.3, oy + 0.4), (px + 7.9, oy + 0.4),
                                                            (px + 7.7, 136.4), (px + 7.7, 137.75), (px + 5.9, 137.75)]))     # down over the TVS0500's VBUS pads
-            areas.append((f"VBUS_{p}", f"VBUS_{p}_in2", I2, [(px - 3.2, by - 2.8), (px + 5.9, by - 2.8), (px + 5.9, by - 3.9), (px + 7.4, by - 3.9), (px + 7.4, by + 3.1), (px - 3.2, by + 3.1)]))
+            areas.append((f"VBUS_{p}", f"VBUS_{p}_in2", I2, [(px - 3.2, by - 2.8), (px + 5.9, by - 2.8), (px + 5.9, min(by - 3.9, 132.8)), (px + 7.4, min(by - 3.9, 132.8)), (px + 7.4, by + 3.1), (px - 3.2, by + 3.1)]))
             tx, ty = c.pad(sw, "21")
             box = c.fps[sw].FindPadByNumber("21").GetBoundingBox()
             w, h = MM(box.GetWidth()), MM(box.GetHeight())
@@ -1219,7 +1233,7 @@ def power_areas(c, name):
             vias += [("GND", tx + (sx * d if w > h else 0), ty + (0 if w > h else sx * d), True) for sx in (-1, 1) if max(w, h) >= 2 * d + 0.6]   # inside the pad
     if name == "port-module":
         j = c.find("J", "MISO_CONN")
-        ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 5.02
+        ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 4.92
         areas.append(("+5V", "5V_in2", I2, [(ox - 3.3, oy + 2.5), (ox + 3.3, oy + 2.5), (ox + 3.3, oy + 6.3), (ox - 3.3, oy + 6.3)]))
     return areas, vias
 
@@ -1818,7 +1832,7 @@ def main():
             e = b.GetBoardEdgesBoundingBox()        # antenna along the rear edge, from the USB-C shell's lug to the east edge
             keep_out(b, mm(100 + ANT_BAND_A), e.GetTop() - mm(1), e.GetRight() + mm(1), e.GetTop() + mm(ANT_BAND_T), "ANT_band", fills=True)
         gnd_vias(b)                                 # before the router, so that it leaves them their room
-        router_fences(b)
+        router_fences(b, name)
     cut = []
     if "--no-route" not in sys.argv:
         cut = split_at_arrays(b) if name in ("hub-conn", "port-module") else []

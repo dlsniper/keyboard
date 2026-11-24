@@ -7159,7 +7159,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+			(property "Footprint" "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 				(at 0 -16.51 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -21126,7 +21126,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+		(property "Footprint" "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 			(at 81.28 293.37 0)
 			(hide yes)
 			(show_name no)
@@ -21157,7 +21157,7 @@
 				)
 			)
 		)
-		(property "MPN" "Amphenol 12401548E4-2A (24-pin, horizontal, hybrid SMD + through-hole)"
+		(property "MPN" "Shou Han TYPE-C 24P QCHT (JLC C456013; 24-pin, horizontal, hybrid SMD + through-hole)"
 			(at 83.82 314.9599 0)
 			(hide yes)
 			(show_name no)
@@ -33588,7 +33588,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+		(property "Footprint" "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 			(at 81.28 212.09 0)
 			(hide yes)
 			(show_name no)
@@ -33619,7 +33619,7 @@
 				)
 			)
 		)
-		(property "MPN" "Amphenol 12401548E4-2A (24-pin, horizontal, hybrid SMD + through-hole)"
+		(property "MPN" "Shou Han TYPE-C 24P QCHT (JLC C456013; 24-pin, horizontal, hybrid SMD + through-hole)"
 			(at 83.82 233.6799 0)
 			(hide yes)
 			(show_name no)
@@ -36240,7 +36240,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+		(property "Footprint" "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 			(at 81.28 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -36271,7 +36271,7 @@
 				)
 			)
 		)
-		(property "MPN" "Amphenol 12401548E4-2A (24-pin, horizontal, hybrid SMD + through-hole)"
+		(property "MPN" "Shou Han TYPE-C 24P QCHT (JLC C456013; 24-pin, horizontal, hybrid SMD + through-hole)"
 			(at 83.82 152.3999 0)
 			(hide yes)
 			(show_name no)

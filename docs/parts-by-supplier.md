@@ -21,6 +21,7 @@ cart, pick the listed part. Numbers found:
 | HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 470) |
 | GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
 | GCT USB4085-GF-A | C7095263 | Extended | 4,359 |
+| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 11) |
 | TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
 | Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
 | TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
@@ -58,7 +59,6 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | Nexperia PMEG045T050EPDZ | LCSC C179422 (0 today) | 10 |
 | JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 5 |
 | Kinetic KTS1693EVB-TR | not at LCSC: global sourcing (DigiKey) | 5 |
-| Amphenol 12401548E4-2A | **obsolete** (DigiKey, Arrow, Newark): to be replaced, see next.md | 11 |
 
 ## 3. Fitted at home, from LCSC in the JLC parcel
 

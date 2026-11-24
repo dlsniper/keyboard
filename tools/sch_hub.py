@@ -37,7 +37,7 @@ FP_C0603 = "Capacitor_SMD:C_0603_1608Metric"
 FP_R0603 = "Resistor_SMD:R_0603_1608Metric"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SOD123 = "Diode_SMD:D_SOD-123"
-FP_USBC24 = "Connector_USB:USB_C_Receptacle_Amphenol_12401548E4-2A"
+FP_USBC24 = "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 FP_GH11 = "Connector_JST:JST_GH_SM11B-GHS-TB_1x11-1MP_P1.25mm_Horizontal"
 FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
 # stack: the same stack-through socket on both boards, both on the top side (user, 2026-11-13: rev 8's ESQ, 17.5 mm)
@@ -234,7 +234,7 @@ def build_port(b, p):
         for pin in pins:
             nets[pin] = f(net)
     b.part("J", "keyboard:USB_C_Receptacle_24P", f"MODULE PORT {p}", FP_USBC24, (40, 24), nets,
-           {"MPN": "Amphenol 12401548E4-2A (24-pin, horizontal, hybrid SMD + through-hole)"})
+           {"MPN": "Shou Han TYPE-C 24P QCHT (JLC C456013; 24-pin, horizontal, hybrid SMD + through-hole)"})
     # Type-C source switch: Rp on CC, VBUS on only with Rd, UFP low = sink attached
     b.part("U", "Interface_USB:TPS25810RVC", "TPS25810", "Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm",
            (44, 30),

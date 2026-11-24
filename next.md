@@ -1,10 +1,35 @@
 # Next
 
-State 2026-11-24 (after the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-25 (after the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Receptacle session (2026-11-24/25): Shou Han TYPE-C 24P QCHT replaces the Amphenol 12401548E4-2A
+- Drawings (`build/ds/usbc24/`, git-ignored): Amphenol 12401598E4#2A customer drawing rev 4 (2020-08-20); Shou Han
+  QCHT drawing 2017-06-09 rev A0 + LCSC's EasyEDA footprint (holes). **Chosen (user, options UI): Shou Han QCHT**;
+  not chosen: Amphenol 12401598E4#2A (same shell, mouth 9.59 from the pegs and edge as before, 5 A, but the B row is
+  SMD, 0.25 mm offset, under the body with a top keep-out: 8 vias per receptacle in the 1.0 mm gap between the rows,
+  no hand rework).
+- Shou Han QCHT: the same pin map and B-row grid as the Amphenol it replaces (A row SMD, B row through-hole at 0.65 / 1.35
+  in front of the pegs, 0.8 mm staggered). Changes: A pads 0.30 x 0.90 (were 0.70; centre -4.92, was -5.02), pegs round
+  both, **7.35 apart** (was 7.20; 7.33 scaled off the bottom view, LCSC agrees), holes 0.675; mouth-side shell slots
+  5.64 from the pegs (were 7.20); **mouth 8.15 from the pegs** (was 9.59); maker's board edge 8.09 (mouth flush).
+  Hole size is not in the drawing: 0.40 mm as LCSC's footprint (pads 0.65 as before). Rated 3 A (= the port limit,
+  no margin; Amphenol 5 A). Maker asks for a 1.0 / 1.2 mm board; ours is 1.6 mm (tails do not come through, as before).
+- Footprint `keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT`, scripted in `tools/gen_kicad.py usbc_qcht()`, origin
+  as KiCad's Amphenol (pegs y -4.36) so the escape patterns stay; no 3D model. **`RECEPTACLE_EDGE` 4.7 -> 3.26**: the
+  mouth stays 0.53 mm past the edge (plug reach and the shells unchanged), so the part sits 1.44 mm nearer the edge;
+  nothing else moved. MPN / footprint in `sch_hub.py`, `sch_keys.py`, `gen_kicad.py`, `fab.py`, spec 82 / 649.
+- Routing (`route_hub.py`): port-module A10's GND goes straight down past A11's longer pad first; hub-conn: an F.Cu
+  router fence (RT_BROW_*) between the rows at B6 / B7 (the router squeezed INTO between B7 and A6 and KiCad took
+  it off on all three ports; port-module routes worse with it, so hub-conn only); hub-conn VBUS_*_in2 area reaches
+  the top VBUS via again (y 132.8; it had moved with the receptacle and left the via dangling). hub-conn clean on try 1
+  (hidden references 6, as before), port-module clean (hidden R3 U1: 2, was 3). Renders `build/views/*-qcht.png`.
+- Docs: `docs/board-house-questions.md` (part name, 1.0 / 1.2 mm board note; the 0.4 mm hole and 0.40 mm hole-to-hole
+  questions stay: same grid), `docs/parts-by-supplier.md` (C456013 in the JLC-stock table, 49,971).
+- `tools/all.sh --fab`: all checks passed.
 
 ## Sourcing session (2026-11-24): JLC stock looked up, three Q1/24X variants, Amphenol receptacle obsolete
 - JLC parts catalogue downloaded to the KiCad MCP (cdfer in-stock subset, dated 2026-11-24, 598k parts; sqlite at
@@ -762,25 +787,21 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   screw head, M2 head against the cells, pin tail length (1 mm / 1.5 mm assumed).
 - battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
   read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
-- Amphenol 12401548E4-2A: footprint and handedness match the drawing (2026-11-23); the 4.7 mm edge is ours (no edge in the
-  drawing; check the plug's reach on the first board); 0.80 mm tails in a 1.6 mm board, 0.4 mm holes in 0.65 mm pads
-  (0.125 mm annular ring) and 0.40 mm hole to hole inside the part: asked in `docs/board-house-questions.md` (not sent yet).
+- Shou Han QCHT (hub-conn, port-module): 0.4 mm holes in 0.65 mm pads (0.125 mm annular ring) and 0.40 mm hole to
+  hole inside the part, tails short of the far side of a 1.6 mm board: asked in `docs/board-house-questions.md` (not sent yet).
 - Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
 - usb-port: USB4085 matches GCT's drawing, 2.51 mm right (2026-11-23); KTS1693 0.22 mm lands / 0.18 mm gaps
   vs JLCPCB limits; CSD25483F4 0.15 mm lands: in `docs/board-house-questions.md`; no two-sided assembly (nothing on the underside, measured 2026-11-24).
-- **Module-port receptacle Amphenol 12401548E4-2A is OBSOLETE** (DigiKey, Arrow, Newark; not at LCSC/JLC), found
-  2026-11-24: next PCB session compares Amphenol 12401598E4#2A (DigiKey's substitute, SMD, JLC C3197666, 4,673 in stock)
-  and Shou Han TYPE-C 24P QCHT (JLC C456013, about 50k) against their drawings, brings one choice (user, options UI:
-  "compare both first"), then footprint, edge distance (`RECEPTACLE_EDGE`), plug reach, hub-conn J4-J6 and port-module J1
-  routed again. Do not order hub-conn or port-module before it. The 0.4 mm hole / 0.40 mm hole-to-hole board-house
-  questions may fall away with it.
+- Module-port receptacle: **Shou Han TYPE-C 24P QCHT** since 2026-11-24/25 (Amphenol 12401548E4-2A obsolete); on the
+  first boards: the plug's full seating with the mouth 0.53 mm past the edge, the 3 A rating at the port's limit (feel
+  the receptacle at 3 A), 0.40 mm holes as LCSC's footprint (not in the maker's drawing).
 - Sourcing done 2026-11-24: `docs/parts-by-supplier.md` (JLC stock, parts JLC must source, hand parts LCSC / Mouser).
   Low JLC stock to watch at the order: DMN63D8LDW-7 38 (need 4), TPS552892QWRYQRQ1 19 (need 2), TPS3840PL40 250.
   Rotation offsets: none written; check polarised parts in JLC's order preview.
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- All boards 0 warnings (2026-11-24); hidden references accepted (33 on five boards since group D: hub-conn 6, port-module 3, usb-port 6, pod 1, pod-power 17; was 39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
+- All boards 0 warnings (2026-11-24); hidden references accepted (32 on five boards since the receptacle session: hub-conn 6, port-module 2, usb-port 6, pod 1, pod-power 17; was 39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
   centres 11.4 mm since 2026-11-23 (calliper on a real one); SMF4L sheet: 2021 copy only; sheets never opened in KiCad (hub-conn A0).
 - Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
   sheet `guide-261110/.../Reflow-MDBT50Q (EN).pdf`: peak 230-255 C, 30-90 s above 220 C, 60-120 s from 150 to 200 C,

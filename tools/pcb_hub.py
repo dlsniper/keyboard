@@ -36,7 +36,7 @@ import pcb_keys as pk  # noqa: E402
 X0 = Y0 = 100.0
 GAP = 0.5            # between packed parts' bounding boxes
 STEP = 0.5
-RECEPTACLE_EDGE = 4.7   # receptacle origin to the board edge [check] Amphenol 12401548E4-2A drawing
+RECEPTACLE_EDGE = 3.26  # receptacle origin to the board edge: Shou Han QCHT mouth 8.15 from the pegs (origin + 3.79), 0.53 past the edge as before (2026-11-24)
 CLASS_OF = {"GND": "Ground", "/+5V": "Power", "/SYS": "Power", "/VBAT": "Power", "/VBUS*": "Power", "/PACK*": "Power",
             "/VM*": "Power", "/L1": "Power", "/L2": "Power", "/CELL+": "Power"}
 
@@ -76,7 +76,7 @@ DRU_EDGE = """(rule "connector silk may reach the board edge"
   (condition "A.Type == 'Graphic' && A.memberOfFootprint('J*') && B.Layer == 'Edge.Cuts'")
   (constraint silk_clearance (min -1mm)))
 """
-# Amphenol 12401548E4-2A: 0.4 mm holes in 0.65 mm pads on a staggered 0.8 mm grid, as its drawing asks (to clear with JLCPCB at the order)
+# Shou Han TYPE-C 24P QCHT (was Amphenol 12401548E4-2A, obsolete): 0.4 mm holes in 0.65 mm pads on a staggered 0.8 mm grid, as its drawing asks (to clear with JLCPCB at the order)
 # GCT USB4085 (usb-port): 0.4 mm holes on a 0.85 mm pitch, 0.45 mm hole to hole: the same exception
 DRU_PORTS = """(rule "module port receptacle pins"
   (condition "{ports}")
@@ -281,7 +281,7 @@ class Hub(pk.Board):
             self.errors.append(f"not placed: {missing}")
         pcbnew.SaveBoard(str(self.path), self.b)
         d = pk.HW / self.name
-        ports = " || ".join(f"A.memberOfFootprint('{r}')" for r, c in self.comps.items() if "12401548" in c["fp"] or "USB4085" in c["fp"])
+        ports = " || ".join(f"A.memberOfFootprint('{r}')" for r, c in self.comps.items() if "QCHT" in c["fp"] or "USB4085" in c["fp"])
         pegs = " || ".join(f"(A.memberOfFootprint('{r}') && B.memberOfFootprint('{r}'))" for r, c in self.comps.items() if "USB4105" in c["fp"])
         (d / f"{self.name}.kicad_dru").write_text(DRU + (DRU_PORTS.format(ports=ports) if ports else "") + (DRU_PEGS.format(pegs=pegs) if pegs else "") + DRU_EDGE)
         p = d / f"{self.name}.kicad_pro"

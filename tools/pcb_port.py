@@ -13,7 +13,7 @@ from the F-row cap line, origin on the bay centre line); KiCad x = 100 + a, y = 
 - two M2 holes at BAY["screws"] (off-centre: the board cannot go on turned round);
 - J2, the 2x6 socket, on the UNDERSIDE over the key board's header (mirror rule in next.md: PinSocket flipped puts
   pin 1 on pin 1); checked here pad by pad against the bay header and holes of the three routed key boards;
-- J1, the Amphenol 12401548E4-2A, mouth to the rear, origin RECEPTACLE_EDGE inside the rear edge (pcb_hub.py),
+- J1, the Shou Han TYPE-C 24P QCHT, mouth to the rear, origin RECEPTACLE_EDGE inside the rear edge (pcb_hub.py),
   midway between the screws; ESD arrays to its left and right, the regulator and the TVS at the +5V end of the
   header, pull-ups and the CS filter in the strip in front of the header. All SMD parts on top.
 """
@@ -104,7 +104,7 @@ def port_module(force):
     j1 = bd.by_value("USB-C 24P")
     bd.place(j1, *P(REC_A, pk.REAR - ph.RECEPTACLE_EDGE), 180)
     a1 = bd.pads(j1)["A1"]
-    if abs(a1[1] - (100 - (pk.REAR - ph.RECEPTACLE_EDGE - 5.02))) > 0.01 or abs(a1[0] - (100 + REC_A + 2.75)) > 0.01:
+    if abs(a1[1] - (100 - (pk.REAR - ph.RECEPTACLE_EDGE - 4.92))) > 0.01 or abs(a1[0] - (100 + REC_A + 2.75)) > 0.01:
         bd.errors.append("receptacle: the A row does not face the header")
     # the rest, by net: (prefix, nets, a, t, angle)
     for prefix, nets, a, t, angle in PARTS:
