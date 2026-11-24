@@ -1,10 +1,51 @@
 # Next
 
-State 2026-11-23 (after the footprint session, group A: **two footprints were wrong and are fixed (BC4AAPC, PEC11R); every board passes, `tools/all.sh --fab` is all ok**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-11-24 (after the converter session, group B: **+5V loop simulated, stable; COMP 12k -> 15k on hub-conn; every board passes, `tools/all.sh --fab` is all ok; decided, not done: battery holder turned 90 degrees on the battery board, bosses under its screw holes**), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Converter session, group B (2026-11-24): TPS552892 loop simulated; COMP 15k; holder and bosses decided
+- **Model**: TI publishes only an encrypted PSpice transient model (https://www.ti.com/lit/zip/SLVME05, saved
+  `build/ds/conv3a/model/SLVME05.zip`, unpacked beside it; PSpice only, not usable in ngspice). No SIMPLIS / TINA / average
+  model, no Bode plot in the EVM guide (SLVUCM1). Datasheet `build/ds/conv3a/tps552892.pdf` is the current one (SLVSH28A,
+  April 2023; https://www.ti.com/lit/ds/symlink/tps552892.pdf). Sonnet subagent fetched; files and encryption checked here.
+- **`tools/sim_conv.py [ac|step|fb|all] [name=value]`** (new; report `build/sim/conv_report.txt`): averaged model from the
+  datasheet's section 8.2.2.7 (GEA 190 uA/V, RSENSE 0.055, VREF 1.2 V; boost output current = IL x (VIN - L dIL/dt - IL R)
+  / VOUT, so the right-half-plane zero is in the circuit), beside equations 19-23 for the same case. **Assumed, not in the
+  datasheet**: inner current loop pole 50 kHz, amplifier output resistance 10 MOhm, COMP offset 0.7 V, tolerances of GEA
+  (25 %) and RSENSE (20 %). Not modelled: PFM, the one-buck-one-boost cycling near VIN = VOUT (both models run there).
+- **Loop, 12k + 22n + 470p (as it was)**: phase margin 74-78 deg, gain margin 12.9 dB at worst (3.04 V in, 3.5 A),
+  crossover 2.8-5.9 kHz; stable everywhere. The 15n -> 22n change of cost session A: +5.7 deg.
+- **User (options UI): COMP 12k -> 15k** (not chosen: leave with a firmware ramp, a second 220 uF can). With 15k:
+  crossover 3.5 kHz (3.04 V, 3.5 A) to 7.1 kHz (buck), phase margin 70-74 deg, gain margin 11.1 dB (3.04 V, 3.5 A), 12.8
+  (3.6 V), 15.1 (4.8 V), 31 (buck). One tolerance at a time: lowest 64.7 deg / 9.2 dB (GEA +25 %); ESR 5 mOhm 10.2 dB.
+  **All tolerances at once: 31 deg / 3.6 dB** (12k: 46 deg / 5.6 dB): still stable, under the datasheet's 45 deg / 10 dB;
+  the tolerances are assumed. Datasheet rule crossover <= RHPZ / 5: 3.5 kHz against 3.56 kHz at 3.04 V in.
+- **Load step 0.5 <-> 3.5 A in 3 us, 15k**: dip / overshoot 329 / 334 mV at 3.6 V in (max 5.36 V), 392 / 402 at 3.04 V
+  (5.43 V), 234 / 231 at 6.4 V; back within 1 % in 0.5-0.8 ms. Overvoltage detector trips from 5.55 V: only 0.1 <-> 3.5 A
+  at 3.04 V with low capacitance reaches it (5.56 V, 32 us). With 12k it was 5.42 / 5.51 V. One port (1.9 A): 5.27 V.
+  An overvoltage trip on a load dump would drop the rail (soft start 3.6 ms): **firmware: LED current changes ramp over
+  2 ms or more** (not written into `firmware/RULES.md` yet); measure a load dump at 3.6 V in at bring-up.
+- **FB / COMP pickup**: FB is 11.9 mm of 0.2 mm track (pin 14 to the 150k 9.6 mm, 2.25 mm on to the 47k), over the In1
+  GND plane, 2.3 mm or more from L1 / L2 / BOOT copper; 35.8 k source. Stray estimate 10 fF or less: FB spikes 16 mV,
+  COMP 0.75 mV p-p = 14 mA of inductor current command at 400 kHz (ripple is 0.5-1.3 A). 50 fF: 68 mA. From 200 fF the
+  20 / 60 uA limits rectify (about +17 mV on +5V). 1 mV induced in the loop: 1.3 mA. **No change to the track.**
+- **Done**: `sch_hub.py` (R 15k, comments), hub-conn schematic (one value), R66's value on the board by a pcbnew one-off
+  (no routing), spec 3a. `sch_hub.py --verify` 0 failed, `tools/all.sh --fab` all checks passed (hub-conn 0 / 0 / 0).
+- **Holder orientation (user, options UI, shown in FreeCAD, document `holder_check`): turn it on the battery board**, cells
+  along Y, as `hub_geom.HOLDER` (61.3 along X) has it (not chosen: keep the board and fix the model, wait for the real
+  holder). As placed now (57.2 along X) the holder overlaps the chain cap board by 0.15 mm (y 15.5-15.65, x 9-23.6, over
+  1.6 mm of height; the models never saw it), front margin 1.35 mm; turned: 1.90 mm to the cap board, 3.40 mm front.
+  **Not done**: `pcb_hub.py` (`bd.fix(... "4xAA" ...)`, line 482), `route_hub.sh battery`, pins and holes move; fix the
+  `hub_geom.HOLDER` comment ("along the cells (X)" is wrong: 61.3 is across the cells); hub mech run again.
+- **Bosses (user, options UI): two bosses with M2 inserts in the battery module print under the holder's screw holes**,
+  screws from the cell bay through holder and board (not chosen: pins only, decide on the real holder). **Not done**
+  (`mech/hub/build_tower.py`, after the holder is turned: the holes move). On the real holder: does an M2 socket head
+  (3.8 x 2 mm) clear the cells; if not, the bosses stay as supports.
+- `hardware/hub-conn/hub-conn.kicad_pro` has an uncommitted change from before this session (KiCad wrote its keys in
+  another order, `tuning_profile` added): not mine, left uncommitted.
 
 ## Footprint session, group A (2026-11-23): makers' drawings; BC4AAPC and PEC11R fixed
 Drawings and page PNGs: `build/ds/group-a/<part>/` (git-ignored). Two Sonnet subagents fetched and compared; every
@@ -560,7 +601,10 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Pick the order options at D7 (surface finish, mask colour, quantities, inner copper) after M4 step 2.
 
 ## Open: before ordering PCBs
-- hub-conn: TPS552892 FB divider path and COMP change calculated, not simulated; FB is about 8 mm long.
+- hub-conn: TPS552892 loop simulated 2026-11-24 (averaged model, `tools/sim_conv.py`; COMP 15k): no Bode plot or load dump
+  measured yet (bring-up); inner-loop pole and tolerances assumed.
+- battery: holder to be turned 90 degrees (decided 2026-11-24, not done: as placed it overlaps the chain cap board by
+  0.15 mm); bosses under its screw holes in the module print (decided, not done).
 - battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
   read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
 - Amphenol 12401548E4-2A: footprint and handedness match the drawing (2026-11-23); the 4.7 mm edge is ours (no edge in the
@@ -594,7 +638,6 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Inner copper of pod / pod-power (0.5 oz) and usb-port weight were not asked; `right` draws up to 1.87 A on port-module.
 - Plates: stabiliser cut-out 7 x 12.7 mm, 3.5 x 1.2 notch against Cherry's 6.65 x 12.29, 3.05 x 1.17 (2026-11-23): measure a
   real stabiliser (clip length, split about the switch line) before the plate order (user).
-- `hub_geom.HOLDER` draws the holder turned 90 degrees against the battery board (61.3 along X; board: 57.2 along X).
 
 ## Open: before or at fit prints
 - Printed plate: latch pocket 15.6 mm, stabiliser pockets (from memory); switch bodies and stabilisers not modelled; stiffness
@@ -633,6 +676,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - RP2350-E9 only matters on A2 silicon. Pod 3.3 V high-side short remains an accepted risk (finding 8): 3.9 V reached in
   ~3 us with a shorted TPS629210 high side on 10 V pack; hub +5V = SYS 6.4 V max (Pico VSYS 5.5 V).
 - TPS3700 saw-tooth below about 6.7 V with a broken FB divider (does not latch): check behaviour.
+- +5V: scope a 3 A load dump at 3.6 V in (model: 5.36 V, detector from 5.55 V) and, if a network analyser is at hand, the
+  loop (model: 4.4 kHz, 72 deg, 12.8 dB at 3.6 V in, 3.5 A); firmware rule: LED current changes ramp over 2 ms or more.
 - Battery-side shorts (SYS capacitor, SMF4L9.0CA) limited only by module PTC (10 A trip, may not trip on alkalines).
 
 ## Open: later (M6)

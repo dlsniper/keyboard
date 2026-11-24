@@ -404,8 +404,10 @@ def build_conn():
     b.c("1u", "VCC5", fp=FP_C0603)  # right at pins 17 / 18 (user, 2026-11-14: the 1210 cannot sit nearer than 2.4 mm)
     b.r("150k", "+5V", "FB")  # 1.2 V x (1 + 150k / 47k) = 5.03 V (basic values; was 100k / 31.6k, 5.00 V)
     b.r("47k", "FB", "GND")
-    b.r("12k", "COMP", "COMP_C")  # crossover about 4 kHz with 300 uF on +5V (worst case 3.6 V in, 3.5 A)
-    b.c("22n", "COMP_C")  # basic value (was 15n): zero at 600 Hz, a little more phase margin
+    # 15k (user, options UI, 2026-11-24; was 12k): tools/sim_conv.py: crossover 3.5-7.1 kHz, phase margin 70-72 deg,
+    # gain margin 11.1 dB at 3.04 V in / 3.5 A; a 3 A load dump overshoots about 70 mV less than with 12k
+    b.r("15k", "COMP", "COMP_C")
+    b.c("22n", "COMP_C")  # basic value (was 15n): zero at 480 Hz with the 15k
     b.c("470p", "COMP")
     for _ in range(3):
         b.c("22u", "+5V", fp=FP_C1210)

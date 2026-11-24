@@ -978,8 +978,12 @@ tables and the boards against each other).
   **150 k / 47 k = 5.03 V** (JLC basic values, cost session A; was 100 k / 31.6 k), MODE low = PFM at light load, DITH/SYNC to GND, EXTVCC and
   CDC open (internal VCC regulator, no cable compensation), ISP = ISN = VOUT (no
   output current limit; each port has its own), PG and CC unused, boot capacitors
-  2 x 100 n, VCC 22 uF + 1 uF 0603 at the pin (M2 session 9), COMP 12 k + **22 n** (basic value, cost session A; was 15 n: zero at 600 Hz in place of 880 Hz, calculated, not simulated) with 470 p in parallel (crossover about
-  4 kHz with the 300 uF on +5V; right-half-plane zero 20-25 kHz at 3.6 V in), output
+  2 x 100 n, VCC 22 uF + 1 uF 0603 at the pin (M2 session 9), COMP **15 k** (user, options UI, 2026-11-24; was 12 k) + **22 n** (basic value, cost session A; was 15 n) with 470 p in parallel. Simulated
+  (`tools/sim_conv.py`, averaged ngspice model from the datasheet's equations; TI's only model is encrypted PSpice): crossover
+  3.5 kHz (3.04 V in, 3.5 A) to 7.1 kHz (buck), phase margin 70-74 deg, gain margin 11.1 dB at 3.04 V in / 3.5 A (12.8 dB at
+  3.6 V), right-half-plane zero 17.8 kHz at 3.04 V in, 24.9 kHz at 3.6 V; one tolerance at a time not under 64.7 deg / 9.2 dB
+  (amplifier gain +25 %, assumed: the datasheet gives no limits); a 3 A load dump overshoots to 5.36 V at 3.6 V in, 5.43 V at
+  3.04 V (overvoltage detector from 5.55 V): LED current changes ramp in firmware, load dump measured at bring-up, output
   3 x 22 uF + 100 n + **220 uF polymer** (the TPS25810 asks for 120 uF or more; the
   converter allows 10-1000 uF). **EN/UVLO 100 k / 27 k + 27 k** (basic values, cost session A; was 54.9 k): on above about 3.54 V, off
   below about 3.04 V, so a sagging pack switches the converter off cleanly instead of
