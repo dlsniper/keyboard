@@ -93,10 +93,11 @@ HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHea
 NO_PART_FP = ("keyboard:PogoTarget_", "TestPoint:TestPoint_Pad")
 NO_PART_MPN = ("no part", "bare enig")
 # Order options (user, options UI, 2026-11-24, D7): every board ENIG and green; name: (boards ordered, of them assembled).
-# Replaces "assembly of 2, not 5" of 2026-11-15 for all but hub-conn. Plates: fallback, not in the order.
+# Assembled counts (user, options UI, 2026-11-25): 2 of 5 on every assembled design (not chosen: one full keyboard,
+# port-module 3 / pod 4 / pod-power 3; wired complete with 2 pods). Plates: fallback, not in the order.
 FINISH, MASK = "ENIG", "green"
-ORDER = {"left": (5, 5), "right": (5, 5), "numpad": (5, 5), "port-module": (5, 5), "usb-port": (5, 5),
-         "hub-conn": (5, 2), "pod": (5, 5), "pod-power": (5, 5),
+ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2), "port-module": (5, 2), "usb-port": (5, 2),
+         "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
          "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0), "hub-radio": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
     sys.exit("fab.py: ORDER and BARE disagree")

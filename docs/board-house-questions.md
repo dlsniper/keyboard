@@ -55,7 +55,7 @@ them with SMT assembly). Before I place it, could you confirm the following poin
   you panelise or add rails for assembly, please keep copper and fiducials off the rail along that edge.
 - `pod`: two 0.65 mm non-plated peg holes 0.175 mm from the neighbouring ground lands (as the receptacle's
   drawing asks). Accepted?
-- Assembly quantity: 5 of 5 on seven designs, 2 of 5 on `hub-conn`. Is 2 of 5 possible?
+- Assembly quantity: 2 of 5 on all eight assembled designs. Is 2 of 5 possible?
 - Some parts I fit myself are left out of the BOM and the placement file on purpose (through-hole connectors, two
   ICs). Can the order go through with those references unpopulated?
 - Is any surcharge applied to keyboard-type boards (the three key boards have about 22 to 52 switch positions and

@@ -7,10 +7,10 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
-Order quantities from `tools/fab.py` `ORDER`: key boards, port-module, usb-port, pod, pod-power 5 of 5 assembled;
-hub-conn 2 of 5; hub-core, hub-radio, battery, chain-cap, dial bare (quantities below for **2 hubs**, one per assembled
-hub-conn). In total JLC places about 3,200 parts (right 1,170, left 800, numpad 505, hub-conn 292, pod-power 160,
-pod 140, port-module 75, usb-port 70).
+Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, port-module, usb-port, pod,
+pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare (quantities below for **2 hubs**, one per assembled
+hub-conn). In total JLC places about 1,460 parts (right 468, left 320, numpad 202, hub-conn 292, pod-power 64,
+pod 56, port-module 30, usb-port 28).
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -19,10 +19,10 @@ cart, pick the listed part. Numbers found:
 | Part | LCSC | Type | Stock 2026-11-24 |
 |---|---|---|---|
 | B5819W (JSCJ) | C8598 | **Basic** | 384,842 |
-| HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 470) |
+| HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 220) |
 | GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
 | GCT USB4085-GF-A | C7095263 | Extended | 4,359 |
-| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 11) |
+| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 8) |
 | TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
 | Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
 | TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
@@ -54,24 +54,24 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 
 | Part | Where JLC can get it | Need |
 |---|---|---|
-| Opsco SK6812MINI-E | LCSC C5149201 (listed, 0 in stock today) | 470 |
-| Raytac MDBT50Q-P1MV2 | LCSC C5119772 (listed, 0 today) | 5 |
+| Opsco SK6812MINI-E | LCSC C5149201 (listed, 0 in stock today) | 220 |
+| Raytac MDBT50Q-P1MV2 | LCSC C5119772 (listed, 0 today) | 2 |
 | Coilcraft XAL7070-472ME | as XAL7070-472MEC, LCSC C3911513 (0 today; MEC = same part, reel code) | 2 |
 | Nexperia PMEG045T050EPDZ | LCSC C179422 (0 today) | 10 |
-| JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 5 |
-| Kinetic KTS1693EVB-TR | not at LCSC: global sourcing (DigiKey) | 5 |
+| JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 2 |
+| Kinetic KTS1693EVB-TR | not at LCSC: global sourcing (DigiKey) | 2 |
 
 ## 3. Fitted at home, from LCSC in the JLC parcel
 
 | Board (boards) | Part | LCSC | Qty |
 |---|---|---|---|
-| left, right, numpad (15) | Microchip MCP23S17-E/SO | C145413 | 15 |
-| left, right, numpad (15) | TI TPS22918DBVR | C131941 | 15 |
-| left, right, numpad (15) | 2x6 2.54 mm pin header (J1) + 1xN 2.54 mm header (J2) | generic | 15 + 15 |
-| port-module, pod (10) | 2x6 2.54 mm socket | generic | 10 |
-| pod (5) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-5 |
-| pod-power (5) | JST S2B-XH-A | C157931 | 5 |
-| pod-power (5) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 5 |
+| left, right, numpad (6) | Microchip MCP23S17-E/SO | C145413 | 6 |
+| left, right, numpad (6) | TI TPS22918DBVR | C131941 | 6 |
+| left, right, numpad (6) | 2x6 2.54 mm pin header (J1) + 1xN 2.54 mm header (J2) | generic | 6 + 6 |
+| port-module, pod (4) | 2x6 2.54 mm socket | generic | 4 |
+| pod (2) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-2 |
+| pod-power (2) | JST S2B-XH-A | C157931 | 2 |
+| pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
 | dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
 | hub-core (2) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 2 sets |
 | hub-radio (2) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 2 sets |
