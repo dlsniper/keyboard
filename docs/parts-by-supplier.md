@@ -8,9 +8,11 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
 Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, port-module, usb-port, pod,
-pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare (quantities below for **2 hubs**, one per assembled
-hub-conn). In total JLC places about 1,460 parts (right 468, left 320, numpad 202, hub-conn 292, pod-power 64,
-pod 56, port-module 30, usb-port 28).
+pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
+2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); **pod, pod-power and hub-radio
+wait for a second order** (wireless; their rows below are for that order); Samtec ESQ and DW asked for as free
+samples first. In this first order JLC places about 1,340 parts (right 468, left 320, numpad 202, hub-conn 292,
+port-module 30, usb-port 28).
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -55,11 +57,11 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | Part | Where JLC can get it | Need |
 |---|---|---|
 | Opsco SK6812MINI-E | LCSC C5149201 (listed, 0 in stock today) | 220 |
-| Raytac MDBT50Q-P1MV2 | LCSC C5119772 (listed, 0 today) | 2 |
+| Raytac MDBT50Q-P1MV2 (second order) | LCSC C5119772 (listed, 0 today) | 2 |
 | Coilcraft XAL7070-472ME | as XAL7070-472MEC, LCSC C3911513 (0 today; MEC = same part, reel code) | 2 |
 | Nexperia PMEG045T050EPDZ | LCSC C179422 (0 today) | 10 |
-| JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 2 |
-| Kinetic KTS1693EVB-TR | not at LCSC: global sourcing (DigiKey) | 2 |
+| JST BM06B-GHS-TBT (second order) | LCSC C189892 / C20089153 (0 today) | 2 |
+| Kinetic KTS1693EVB-TR (to be replaced by TI TPS16630PWPR, C1849461, next PCB session) | not at LCSC: global sourcing (DigiKey) | 2 |
 
 ## 3. Fitted at home, from LCSC in the JLC parcel
 
@@ -68,13 +70,13 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | left, right, numpad (6) | Microchip MCP23S17-E/SO | C145413 | 6 |
 | left, right, numpad (6) | TI TPS22918DBVR | C131941 | 6 |
 | left, right, numpad (6) | 2x6 2.54 mm pin header (J1) + 1xN 2.54 mm header (J2) | generic | 6 + 6 |
-| port-module, pod (4) | 2x6 2.54 mm socket | generic | 4 |
-| pod (2) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-2 |
-| pod-power (2) | JST S2B-XH-A | C157931 | 2 |
-| pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
+| port-module (2); pod (2, second order) | 2x6 2.54 mm socket | generic | 2 + 2 |
+| pod (2, second order) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-2 |
+| pod-power (2, second order) | JST S2B-XH-A | C157931 | 2 |
+| pod-power (2, second order) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
 | dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
-| hub-core (2) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 2 sets |
-| hub-radio (2) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 2 sets |
+| hub-core (1) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 1 set |
+| hub-radio (1, second order) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 1 set |
 
 ## 4. Fitted at home, from Mouser Europe and Farnell (not at LCSC)
 
@@ -84,16 +86,16 @@ No part is swapped for a Farnell-listed variant without asking (MPN change).
 
 | Board (boards) | Part | Qty | Farnell |
 |---|---|---|---|
-| hub-conn (2) | TI TPS3840PL36DBVR | 2 | not found (other PLxx voltages listed); Mouser |
-| hub-conn + hub-core (2 hubs) | Samtec ESQ-125-24-T-D | 4 | not found; Farnell lists the gold variant ESQ-125-24-G-D (1934140), an MPN change; Mouser |
-| hub-core (2) | Mill-Max 0929-7-15-20-75-14-11-0 | 6 | **2908983** |
-| battery (2) | MPD BC4AAPC | 2 | not found; Mouser |
-| battery (2) | Bourns MF-LSMF500/16X-2 | 2 | probably **3949624** (element14 code, same catalogue; check) |
-| battery (2) | Samtec DW-08-09-T-D-496 (made to order, enter at samtec.com) | 2 | samtec.com |
-| chain-cap (2) | Preci-Dip 813-S1-016-10-017101 | 2 | not found (Farnell carries other Preci-Dip series); Mouser |
+| hub-conn (1) | TI TPS3840PL36DBVR | 1 | not found (other PLxx voltages listed); Mouser |
+| hub-conn + hub-core (1 hub) | Samtec ESQ-125-24-T-D (free sample request at samtec.com first) | 2 | not found; Farnell lists the gold variant ESQ-125-24-G-D (1934140), an MPN change; Mouser |
+| hub-core (1) | Mill-Max 0929-7-15-20-75-14-11-0 | 3 | **2908983** |
+| battery (1) | MPD BC4AAPC | 1 | not found; Mouser |
+| battery (1) | Bourns MF-LSMF500/16X-2 | 1 | probably **3949624** (element14 code, same catalogue; check) |
+| battery (1) | Samtec DW-08-09-T-D-496 (made to order; free sample request at samtec.com first) | 1 | samtec.com |
+| chain-cap (1) | Preci-Dip 813-S1-016-10-017101 (RS lists it as being withdrawn: check early) | 1 | not found (Farnell carries other Preci-Dip series); Mouser |
 
 ## 5. Pico 2 W
-- Pico 2 W with header (SC1634), 1 per hub: 2. Farnell **4667138** (about 1,600 in stock on the UK / FR sites,
+- Pico 2 W with header (SC1634), 1 per hub: 1. Farnell **4667138** (about 1,600 in stock on the UK / FR sites,
   2026-11-25), or a Raspberry Pi reseller in Romania.
 
 ## Placement rotations

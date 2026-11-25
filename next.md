@@ -14,13 +14,29 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   port-module, two pods and one pod-power: second order or by hand. Estimate (not a quote, +/- 40 %, EUR incl. 21 % VAT):
   about EUR 920 (boards 330, assembly fees 240, JLC parts 170, shipping 60, hand parts 125); doing it all by hand
   about EUR 740 + tools. Pico / Go firmware: dropping them saves ~EUR 20 at most (not taken).
-- **Next PCB session: replace the KTS1693 (WLCSP-20, 0.4 mm) on usb-port with TI TPS16630PWPR** (user, options UI;
-  HTSSOP-20 0.65 mm + thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock
-  2026-11-24; not chosen: LTC4365 + two FETs + PTC, keep KTS1693). To do: datasheet pin map, OVP divider for ~5.7 V,
-  ILIM resistor for 3.5 A, PGOOD polarity against firmware's ACOK (J502, `check_interconnect.py`), fit of the
-  6.5 x 6.4 mm body on the 39 x 15 mm board, thermal pad via hole for hand repair, then route_hub.py usb-port block,
-  fab.py note, board-house WLCSP questions dropped if nothing else needs them.
-- A cost-reduction study (board merges, cuts) was delegated; its result is reported to the user, nothing decided.
+- **Cost study (delegated, report in the session; user, options UI, 2026-11-25).** About 60 % of the ~EUR 920 is fixed
+  per design / per order (board fab ~330 for 65 boards of which ~26 are used, setup ~80, ~48 unique extended parts
+  ~150, shipping ~60). **Taken, done in `fab.py` / `docs/parts-by-supplier.md`:** pod, pod-power, hub-radio wait for a
+  second order (`SECOND`); lead-free HASL on left, right, numpad, hub-core, dial, chain-cap (`HASL`; ENIG stays on
+  battery, hub-conn, usb-port, port-module and the 4-layer boards); Samtec ESQ / DW as free samples first; hand parts
+  for one hub set. **Taken, PCB work still to do (sessions below):** usb-port into hub-conn, port-module into the key
+  boards (**the user said yes to losing the swappable port board**; the pods stay swappable), hub-radio into hub-core,
+  dial into right, left + numpad on one panel. Not chosen: drop per-key LEDs. The hub-conn + port-module + usb-port
+  panel is superseded by the two merges. Study estimate for a wired first build with these cuts: about EUR 510-550
+  (+/- 30 %) before the merges; plus a possible keyboard-PCB surcharge (~70, in the board-house questions).
+- **PCB sessions, in this order (one per session):**
+  1. **usb-port into hub-conn, with TI TPS16630PWPR replacing the KTS1693** (user, options UI; HTSSOP-20 0.65 mm +
+     thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock 2026-11-24; not chosen:
+     LTC4365 + two FETs + PTC, keep KTS1693). Datasheet pin map, OVP divider for ~5.7 V, ILIM for 3.5 A, PGOOD
+     polarity against firmware's ACOK (J502, `check_interconnect.py`), thermal pad via hole for hand repair, the
+     host receptacle (GCT USB4085, through-hole) on hub-conn's edge against the tower wall; route_hub.py blocks;
+     drop the WLCSP board-house questions if nothing else needs them.
+  2. **port-module into left** (then right, then numpad: one board per session if long). First question for the user
+     (options UI): key boards to 4 layers, or the USB-C receptacle / CC / power routed on 2 layers. Rear bay
+     (`BAY`, frozen 2x6 header) and the case change with it (FreeCAD).
+  3. **hub-radio into hub-core; dial into right** (encoder height and the right case opening).
+  4. Case and panels: left + numpad as one panel (board-house question), cases updated, `tools/all.sh --fab all`,
+     estimate again.
 
 ## Receptacle session (2026-11-24/25): Shou Han TYPE-C 24P QCHT replaces the Amphenol 12401548E4-2A
 - Drawings (`build/ds/usbc24/`, git-ignored): Amphenol 12401598E4#2A customer drawing rev 4 (2020-08-20); Shou Han
@@ -657,7 +673,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   layer swappable; up to 5 AA modules; hub is the differentiator, never drop it) + key modules left 36 / right 52 + dial /
   numpad 22 keys + pods (radio-only bay boards for wireless, later upgrade). ANSI. Key LEDs: SK6812MINI-E chain (D10),
   every row west to east, rail off when LEDs off. Sourcing parked (user): no stock/price lookups; user reports at build.
-- Module cable: full-featured USB-C cable as plain wiring (D3); swappable port board in rear bay on frozen 2x6 header;
+- Module cable: full-featured USB-C cable as plain wiring (D3); swappable port board in rear bay on frozen 2x6 header (to be merged into the key boards, user 2026-11-25; usb-port into hub-conn);
   CC as real USB-C (hub port = source, powers only on Rd); modules told apart by expander address. Spec §1, §2.
 - Mated headers: lower board PinHeader top, upper board PinSocket on BOTTOM (see Pitfalls). Bay geometry frozen: `BAY`.
 - D6: JLCPCB makes and assembles; rules in `tools/pcb_keys.py` `RULES` (0.15 mm track/gap, 0.25/0.2 default, via 0.6/0.3,
