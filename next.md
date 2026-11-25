@@ -16,14 +16,14 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   about EUR 740 + tools. Pico / Go firmware: dropping them saves ~EUR 20 at most (not taken).
 - **Cost study (delegated, report in the session; user, options UI, 2026-11-25).** About 60 % of the ~EUR 920 is fixed
   per design / per order (board fab ~330 for 65 boards of which ~26 are used, setup ~80, ~48 unique extended parts
-  ~150, shipping ~60). **Taken, done in `fab.py` / `docs/parts-by-supplier.md`:** pod, pod-power, hub-radio wait for a
-  second order (`SECOND`); lead-free HASL on left, right, numpad, hub-core, dial, chain-cap (`HASL`; ENIG stays on
+  ~150, shipping ~60). **Taken, done in `fab.py` / `docs/parts-by-supplier.md`:** (pod, pod-power, hub-radio were deferred
+  to a second order, then **put back into the first order by the user the same day: wireless is built now**); lead-free HASL on left, right, numpad, hub-core, dial, chain-cap (`HASL`; ENIG stays on
   battery, hub-conn, usb-port, port-module and the 4-layer boards); Samtec ESQ / DW as free samples first; hand parts
   for one hub set. **Taken, PCB work still to do (sessions below):** usb-port into hub-conn, port-module into the key
   boards (**the user said yes to losing the swappable port board**; the pods stay swappable), hub-radio into hub-core,
   dial into right, left + numpad on one panel. Not chosen: drop per-key LEDs. The hub-conn + port-module + usb-port
-  panel is superseded by the two merges. Study estimate for a wired first build with these cuts: about EUR 510-550
-  (+/- 30 %) before the merges; plus a possible keyboard-PCB surcharge (~70, in the board-house questions).
+  panel is superseded by the two merges. Study estimate with these cuts: about EUR 510-550 (+/- 30 %) wired only; with the wireless boards
+  back about EUR 680-720, before the merges; plus a possible keyboard-PCB surcharge (~70, in the board-house questions).
 - **PCB sessions, in this order (one per session):**
   1. **usb-port into hub-conn, with TI TPS16630PWPR replacing the KTS1693** (user, options UI; HTSSOP-20 0.65 mm +
      thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock 2026-11-24; not chosen:
