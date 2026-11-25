@@ -2,7 +2,8 @@
 
 Rules (user, options UI, 2026-11-24): parts JLC places come from wherever JLC gets them cheapest (LCSC stock, LCSC
 pre-order, global sourcing); the user fits the Pico 2 W, socketed and easy parts at home, bought from LCSC in the same
-parcel where LCSC lists them; the rest from Mouser Europe; the Pico 2 W from a Raspberry Pi reseller in Romania.
+parcel where LCSC lists them; the rest from Mouser Europe and Farnell Romania (ro.farnell.com), whichever has the part
+or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspberry Pi reseller in Romania.
 
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
@@ -75,20 +76,25 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | hub-core (2) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 2 sets |
 | hub-radio (2) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 2 sets |
 
-## 4. Fitted at home, from Mouser Europe (not at LCSC)
+## 4. Fitted at home, from Mouser Europe and Farnell (not at LCSC)
 
-| Board (boards) | Part | Qty |
-|---|---|---|
-| hub-conn (2) | TI TPS3840PL36DBVR | 2 |
-| hub-conn + hub-core (2 hubs) | Samtec ESQ-125-24-T-D | 4 |
-| hub-core (2) | Mill-Max 0929-7-15-20-75-14-11-0 | 6 |
-| battery (2) | MPD BC4AAPC | 2 |
-| battery (2) | Bourns MF-LSMF500/16X-2 | 2 |
-| battery (2) | Samtec DW-08-09-T-D-496 (made to order, enter at samtec.com) | 2 |
-| chain-cap (2) | Preci-Dip 813-S1-016-10-017101 | 2 |
+Farnell column: web search of 2026-11-25 (ro.farnell.com refuses scripted lookups, so no live stock or price here).
+"Not found" means the search did not show it; look it up on ro.farnell.com by MPN before falling back to Mouser.
+No part is swapped for a Farnell-listed variant without asking (MPN change).
 
-## 5. Raspberry Pi reseller (Romania)
-- Pico 2 W (SC1634), 1 per hub: 2.
+| Board (boards) | Part | Qty | Farnell |
+|---|---|---|---|
+| hub-conn (2) | TI TPS3840PL36DBVR | 2 | not found (other PLxx voltages listed); Mouser |
+| hub-conn + hub-core (2 hubs) | Samtec ESQ-125-24-T-D | 4 | not found; Farnell lists the gold variant ESQ-125-24-G-D (1934140), an MPN change; Mouser |
+| hub-core (2) | Mill-Max 0929-7-15-20-75-14-11-0 | 6 | **2908983** |
+| battery (2) | MPD BC4AAPC | 2 | not found; Mouser |
+| battery (2) | Bourns MF-LSMF500/16X-2 | 2 | probably **3949624** (element14 code, same catalogue; check) |
+| battery (2) | Samtec DW-08-09-T-D-496 (made to order, enter at samtec.com) | 2 | samtec.com |
+| chain-cap (2) | Preci-Dip 813-S1-016-10-017101 | 2 | not found (Farnell carries other Preci-Dip series); Mouser |
+
+## 5. Pico 2 W
+- Pico 2 W with header (SC1634), 1 per hub: 2. Farnell **4667138** (about 1,600 in stock on the UK / FR sites,
+  2026-11-25), or a Raspberry Pi reseller in Romania.
 
 ## Placement rotations
 No offsets are written into the CPL files. JLC's order preview shows each part on the board; check every polarised
