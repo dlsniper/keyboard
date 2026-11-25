@@ -24,6 +24,9 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   dial into right, left + numpad on one panel. Not chosen: drop per-key LEDs. The hub-conn + port-module + usb-port
   panel is superseded by the two merges. Study estimate with these cuts: about EUR 510-550 (+/- 30 %) wired only; with the wireless boards
   back about EUR 680-720, before the merges; plus a possible keyboard-PCB surcharge (~70, in the board-house questions).
+- **Solder mask white on every board, black silkscreen** (user, 2026-11-25: options UI said green, then "all white";
+  `fab.py` `MASK`, `SILK`). White mask holds a wider least dam than green: fine-pitch pads (receptacles at 0.5 mm, the
+  KTS1693 until it goes) may get one open window; the board-house question says so.
 - **PCB sessions, in this order (one per session):**
   1. **usb-port into hub-conn, with TI TPS16630PWPR replacing the KTS1693** (user, options UI; HTSSOP-20 0.65 mm +
      thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock 2026-11-24; not chosen:
