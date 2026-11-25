@@ -6,6 +6,22 @@ not read at session start, grep it when a detail is missing.** Firmware rules an
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
 
+## Order and sourcing session (2026-11-25): Farnell added, 2 of 5 assembled, KTS1693 to be replaced
+- Hand parts from Mouser Europe and Farnell Romania, both (user); Farnell codes in `docs/parts-by-supplier.md`
+  (ro.farnell.com and mouser.ro refuse scripted lookups; prices only from search snippets).
+- **Order (user, options UI): 2 of 5 assembled on every assembled design** (`fab.py` `ORDER`; not chosen: one full
+  keyboard with port-module 3 / pod 4 / pod-power 3, wired complete with 2 pods). One keyboard therefore lacks one
+  port-module, two pods and one pod-power: second order or by hand. Estimate (not a quote, +/- 40 %, EUR incl. 21 % VAT):
+  about EUR 920 (boards 330, assembly fees 240, JLC parts 170, shipping 60, hand parts 125); doing it all by hand
+  about EUR 740 + tools. Pico / Go firmware: dropping them saves ~EUR 20 at most (not taken).
+- **Next PCB session: replace the KTS1693 (WLCSP-20, 0.4 mm) on usb-port with TI TPS16630PWPR** (user, options UI;
+  HTSSOP-20 0.65 mm + thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock
+  2026-11-24; not chosen: LTC4365 + two FETs + PTC, keep KTS1693). To do: datasheet pin map, OVP divider for ~5.7 V,
+  ILIM resistor for 3.5 A, PGOOD polarity against firmware's ACOK (J502, `check_interconnect.py`), fit of the
+  6.5 x 6.4 mm body on the 39 x 15 mm board, thermal pad via hole for hand repair, then route_hub.py usb-port block,
+  fab.py note, board-house WLCSP questions dropped if nothing else needs them.
+- A cost-reduction study (board merges, cuts) was delegated; its result is reported to the user, nothing decided.
+
 ## Receptacle session (2026-11-24/25): Shou Han TYPE-C 24P QCHT replaces the Amphenol 12401548E4-2A
 - Drawings (`build/ds/usbc24/`, git-ignored): Amphenol 12401598E4#2A customer drawing rev 4 (2020-08-20); Shou Han
   QCHT drawing 2017-06-09 rev A0 + LCSC's EasyEDA footprint (holes). **Chosen (user, options UI): Shou Han QCHT**;
