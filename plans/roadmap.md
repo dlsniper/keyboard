@@ -128,7 +128,7 @@ met 2026-11-13; signed off by the user 2026-11-13.
 only after M4 step 2 has proven SPI over the real cable (spec O2).
 
 **Merges (user, 2026-11-25, cost study).** Done: the host port is on `hub-conn` (the usb-port board is gone);
-`port-module` is merged into `left` (2026-12-16, 2 layers). Next PCB session: `port-module` into `right`, then `numpad`. After them: `hub-radio` into `hub-core`, `dial` into `right`, the left
+`port-module` is merged into `left` and `right` (2026-12-16, 2 layers). Next PCB session: `port-module` into `numpad`. After it: `hub-radio` into `hub-core`, `dial` into `right`, the left
 and numpad boards on one panel (details in `next.md`).
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.

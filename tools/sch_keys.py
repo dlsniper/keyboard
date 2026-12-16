@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Capture the key boards (left, right, numpad) and the module-side port board (port-module).
 
-Boards in MERGED carry the USB-C port themselves (user, 2026-12-16: left; right and numpad follow): the port board's
+Boards in MERGED carry the USB-C port themselves (user, 2026-12-16: left, right; numpad follows): the port board's
 circuit with a Schottky behind the regulator, on references of its own (J4, U20-U22, D1, D2, then the next free R and C),
 so that nothing else on the board is renumbered.
 
@@ -72,10 +72,10 @@ SPEC = {
     "numpad": {"chips": [("U1", 1, {"col": rng(GPA, 0, 3), "row": rng(GPB, 0, 5), "en": ["GPB7"],
                                     "spare": rng(GPA, 4, 7) + ["GPB6"]})]},
     "right": {"chips": [("U1", 2, {"col": rng(GPA, 0, 7) + rng(GPB, 0, 2), "dial": ["GPB3", "GPB4"],
-                                   "spare": rng(GPB, 5, 7)}),
-                        ("U2", 3, {"row": rng(GPA, 0, 5), "en": ["GPB7"], "spare": rng(GPA, 6, 7) + rng(GPB, 0, 6)})]},
+                                   "en": ["GPB7"], "spare": rng(GPB, 5, 6)}),      # LED_EN on U1 as on the other boards (user,
+                        ("U2", 3, {"row": rng(GPA, 0, 5), "spare": rng(GPA, 6, 7) + rng(GPB, 0, 7)})]},       # 2026-12-16; was U2 GPB7)
 }
-MERGED = ("left",)          # key boards with the USB-C port on board; the others plug hardware/port-module onto the bay header
+MERGED = ("left", "right")  # key boards with the USB-C port on board; numpad plugs hardware/port-module onto the bay header
 BAY = {1: "+5V", 2: "+5V", 3: "GND", 4: "LED_DIN", 5: "+3V3", 6: "SPARE", 7: "INT", 8: "CS",
        9: "MISO", 10: "MOSI", 11: "GND", 12: "SCK"}
 # J_DIAL = hardware/dial J901 pin-out (1 SW_ROW, 2 ENC_A, 3 GND, 4 ENC_B, 5 SW_COL)
@@ -290,6 +290,7 @@ def build_key_board(name, mod):
     fy = st.bottom() + 2
     if name in MERGED:
         port_on_board(s, Strip(70, fy + 26, 150), 24, fy + 8)
+    int_pull = next((p[0] for p in s.parts if p[2] == "10k" and sorted(p[5].values()) == ["+3V3", "INT"]), None)
     s.flags = [("#FLG01", "+5V", (24, fy)), ("#FLG02", "+3V3", (32, fy)), ("#FLG03", "GND", (40, fy))]
     ymax = fy + (56 if name in MERGED else 6)
     s.notes = [((X0, ymax),
@@ -297,7 +298,7 @@ def build_key_board(name, mod):
                 "Diode anode to the switch (column side), cathode on the row net. LED rail +5V_LED is switched by the TPS22918 (expander LED_EN, 100k pull-down).\n"
                 "LED_CT 1n: about 2.5 ms rise, inrush about 0.2 A into the rail's bulk. 220 R in front of the first LED (DIN must not exceed the LED rail by 0.5 V when the rail is off).\n"
                 "Matrix diodes are Schottky: a 1N4148 at 0.3 mA leaves the column above the expander's 0.2 VDD input-low limit. "
-                "INTA of every chip is wired to INT (firmware sets open drain before enabling interrupts; pull-up " + ("R14 here" if name in MERGED else "on the port board") + "); INTB unused."
+                "INTA of every chip is wired to INT (firmware sets open drain before enabling interrupts; pull-up " + (f"{int_pull} here" if name in MERGED else "on the port board") + "); INTB unused."
                 + ("\nUSB-C port on this board (2026-12-16, was hardware/port-module): wire plan in spec section 1, module column; D2 keeps the 3.3 V of a pod on J1 out of the regulator U20." if name in MERGED else "")
                 + ("\nJ_DIAL pin-out matches hardware/dial J901: 1 ROW, 2 DIAL_A, 3 GND, 4 DIAL_B, 5 COL (the dial push key is a matrix key on the dial board)." if name == "right" else ""))]
     width = max(X0 + max(cols * CW, per_row * LW), cx + 40) + 6
@@ -384,12 +385,12 @@ def pinmap():
                           "mirror_reason": (f"{', '.join(port_b_inputs)} are inputs on port B and only INTA is wired, so INTA must mirror INTB"
                                             if port_b_inputs else
                                             ("all inputs are on port A: INTA alone would do, MIRROR is harmless" if inputs else
-                                             "no inputs (rows and LED_EN are outputs): no interrupt used, MIRROR is harmless"))})
+                                             "no inputs (rows are outputs): no interrupt used, MIRROR is harmless"))})
         out["modules"][name] = {"rows": m["rows"], "cols": m["cols"], "switches": len(m["switches"]), "leds": len(m["leds"]),
                                 **({"led_current_cap_ma": LED_CAP_MA[name]} if name in LED_CAP_MA else {}),
                                 **({"dial": {"row": m["dial"]["row"], "col": m["dial"]["col"], "pins": "J_DIAL: DIAL_A, DIAL_B on the right expander U1; push key is a matrix key"}} if m["dial"] else {}),
                                 "expanders": chips}
-    out["port_module"] = {"note": "for right and numpad (left has the port on board since 2026-12-16, same circuit); hardware/port-module has no expander; INT on the bay pin 7 has a 10k pull-up to 3V3 here (1k series to the cable), none in the hub"}
+    out["port_module"] = {"note": "for numpad (left and right have the port on board since 2026-12-16, same circuit); hardware/port-module has no expander; INT on the bay pin 7 has a 10k pull-up to 3V3 here (1k series to the cable), none in the hub"}
     return out
 
 
@@ -564,7 +565,7 @@ def verify_key_board(name, mod, sch_path):
     c.eq("TPS VOUT net", c.net("U10", 6), "+5V_LED")
     c.eq("TPS VIN cap", sorted((v, o) for _, v, o in c.partner("U10", 1, "C") if v != "1u"), [("10u", "GND")])
     c.eq("TPS VOUT bulk", sorted((v, o) for _, v, o in c.partner("U10", 6, "C") if v != "100n"), [("100u", "GND"), ("10u", "GND")])
-    # LED_EN comes from the right expander pin
+    # LED_EN comes from the expander that has the "en" role
     en_chip = [ref for ref, _, roles in SPEC[name]["chips"] if "en" in roles][0]
     c.eq("LED_EN driven by", sorted(r for r, p in nodes["LED_EN"] if r.startswith("U")), sorted([en_chip, "U10"]))
     return c

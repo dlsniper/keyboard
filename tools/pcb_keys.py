@@ -91,6 +91,22 @@ PORT = [
     ("R", ("+3V3", "CS"), 4.0, 3.3, 180),
     ("C", ("CS", "GND"), -0.1, 3.3, 180),
 ]
+# `right` (2026-12-16): the chips are on the header's other side, so the two parts of the port that hang on INT and +3V3 there
+# move with them: (ref prefix, nets) -> x, t, angle
+PORT_MOVED = {"right": {("C", ("+3V3", "GND")): (8.26, 3.3, 180), ("R", ("+3V3", "INT")): (20.5, 4.4, 0),
+                        ("R", ("+3V3", "CS")): (4.3, 3.3, 180)}}                      # 0.3 mm aside for a via beside its CS pad
+# `right`: its LED supply enters the key field at the split edge. With the port in the bay, +5V to a rail switch beside the chips
+# and +5V_LED back would cross the port twice; the switch, its parts and the 220 R stand between the bay header and the split
+# edge instead. (ref prefix, nets, value or None, x, t, angle), frame as PORT. Copper: tools/route_keys.py RIGHT_TRACKS.
+RAIL = {"right": [
+    ("U", ("+5V", "GND", "LED_EN", "LED_CT", "+5V_LED", "+5V_LED"), None, -10.7, 7.2, 180),
+    ("C", ("+5V", "GND"), "10u", -7.35, 7.1, 270),
+    ("R", ("LED_EN", "GND"), None, -8.0, 4.0, 0),
+    ("C", ("LED_CT", "GND"), None, -13.3, 4.45, 180),
+    ("C", ("+5V_LED", "GND"), "100u", -12.9, 1.8, 0),
+    ("C", ("+5V_LED", "GND"), "10u", -13.2, 10.2, 0),
+    ("R", ("LED_D0", "LED_DIN"), None, -3.9, 2.2, 180),
+]}
 
 # D6 (user, 2026-11-13): JLCPCB makes and assembles. Their 2-layer limits with margin.
 RULES = {"min_clearance": 0.15, "min_track_width": 0.15, "min_via_diameter": 0.5, "min_via_annular_width": 0.13,
@@ -422,12 +438,18 @@ def place_port(bd, at, sb, A, inner_sign):
     P = lambda x, t: at(sb + inner_sign * (x + REC_A), t)
     bd.place(j, *P(0.0, REC_T), A, back=True)
     for prefix, nets, x, t, ang in PORT:
+        x, t, ang = PORT_MOVED.get(bd.name, {}).get((prefix, nets), (x, t, ang))
         got = [r for r in bd.comps if r not in bd.placed and r.rstrip("0123456789") == prefix
                and sorted(n.lstrip("/") for n in bd.comps[r]["nets"].values() if not n.startswith("unconnected")) == sorted(nets)]
         if prefix == "C" and nets == ("+3V3", "GND") or prefix == "C" and nets == ("+5V", "GND"):
             got = [r for r in got if bd.comps[r]["value"] == "1u"]             # not the expander's 100 n, the rail's 10 u
         if len(got) != 1:
             sys.exit(f"port part {prefix} on {nets}: {got}")
+        bd.place(got[0], *P(x, t), A + ang, back=True)
+    for prefix, nets, value, x, t, ang in RAIL.get(bd.name, []):
+        got = [r for r in bd.find(prefix, *nets) if value in (None, bd.comps[r]["value"])]
+        if len(got) != 1:
+            sys.exit(f"rail part {prefix} on {nets}: {got}")
         bd.place(got[0], *P(x, t), A + ang, back=True)
     a1, want = bd.pad_xy(j, "A1"), P(-2.75, REC_T - 4.92)
     z = pcbnew.ZONE(bd.b)                                       # rule area PORT forbids nothing: the board's rules allow 0.15 mm in it
@@ -492,9 +514,10 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
         bd.place(r, *at(first_chip + (5.3 if at_bay else 8.0) - i * 2.6, 19.5), A + (270 if at_bay else 90), back=True)
     # LED rail switch and its parts: outwards of the last chip, or beside the bay (above)
     s = sb - 26.0 if at_bay else last_chip - 22.0
-    bd.place(next(r for r in bd.comps if "TPS22918" in bd.comps[r]["value"]), *at(s, 8.0), A, back=True)
-    bd.place(bd.find("C", "+5V_LED", "GND")[-1] if len(bd.find("C", "+5V_LED", "GND")) > 1 else bd.find("C", "+5V_LED", "GND")[0],
-             *at(s, 14.0), A, back=True)
+    if bd.name not in RAIL:                                     # (RAIL: place_port has put them between the header and the split)
+        bd.place(next(r for r in bd.comps if "TPS22918" in bd.comps[r]["value"]), *at(s, 8.0), A, back=True)
+        bd.place(bd.find("C", "+5V_LED", "GND")[-1] if len(bd.find("C", "+5V_LED", "GND")) > 1 else bd.find("C", "+5V_LED", "GND")[0],
+                 *at(s, 14.0), A, back=True)
     rest = [r for r in ("C", "R") for r in bd.find(r, "+5V", "GND") + bd.find(r, "+5V_LED", "GND") + bd.find(r, "GND", "LED_CT")
             + bd.find(r, "GND", "LED_EN")]
     for i, r in enumerate(rest):
@@ -517,12 +540,13 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
         bd.place(j, *at(s_dial + 8.0, 8.0), A, back=True)
     # 220 R in front of the first LED: in the strip behind that key
     first = min((k for k in keys if k.get("led") is not None), key=lambda k: k["led"])
-    r220 = bd.find("R", "LED_D0", "LED_DIN")[0]
+    r220 = bd.find("R", "LED_D0", "LED_DIN")
     fx, fy = first["x"] - origin[0], first["y"] - origin[1]
     s_first = inner_sign * rot(fx, fy, -phi)[0]
     if abs(s_first - sb) < half + 2.0:                          # the first LED is behind the bay (right): beside the header
         s_first = sb - half - 2.0
-    bd.place(r220, *at(s_first, 4.0), A, back=True)
+    if r220:                                                    # (RAIL: already placed)
+        bd.place(r220[0], *at(s_first, 4.0), A, back=True)
     # provisional M2 holes in the strip: outer end, beside the bay, and one between them where there is room
     # numpad (user, 2026-11-23): its outer-end hole is 2.0 mm further back (4.0 mm from the rear edge), out of the +5V_LED
     # lane's way (the lane at t 16.9 lay 1.60 mm from its centre; a rear lane is blocked by the spare header's pins)

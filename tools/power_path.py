@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Width of the 5 V feed on the key boards that carry their own USB-C port (2026-12-16): from the receptacle's VBUS pins to
-the LED rail switch U10 pin 1 there must be a way that uses only tracks of --min mm or more (default 0.8, what the board had
-before the port moved in). The first millimetres at the receptacle (tools/route_keys.py PORT_FENCE) are narrower by
+the LED rail switch U10 pin 1 there must be a way that uses only tracks of --min mm or more (default per board: LIMIT, left
+0.8, what the board had before the port moved in; right 0.9, its LED cap is 1.8 A). A second measurement, "LED rail, U10 to
+LED1": +5V_LED from U10 pins 5 / 6 to pad 3 of LED1 (LED_RAIL_LIMIT). The first millimetres at the receptacle (tools/route_keys.py PORT_FENCE) are narrower by
 need: two pairs of pins share the current there, at least 0.3 mm each. DRC knows no such rule, and the finishing pass of the
 router closes whatever is open with 0.2 mm.
-    KiCad-python tools/power_path.py left [--min 0.8]          exit 1 if the feed is thinner or open"""
+    KiCad-python tools/power_path.py left [--min 0.8]          exit 1 if the feed or the LED rail is thinner or open (--min: the feed only)"""
 import math
 import os
 import sys
@@ -14,6 +15,8 @@ import pcbnew
 
 ROOT = Path(__file__).resolve().parent.parent
 MM = pcbnew.ToMM
+LIMIT = {"left": 0.8, "right": 0.9}                       # 5 V feed, mm
+LED_RAIL_LIMIT = {"left": 0.8, "right": 0.8}                 # +5V_LED, U10 to LED1, mm
 
 
 def same(a, c):
@@ -53,9 +56,10 @@ def widest(b, net, src, dst, near, near_min):
 
 
 def main():
-    need = float(next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--min"), "0.8"))
+    arg = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--min"), None)
     ok = True
     for name in [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--min"]:
+        need = float(arg) if arg else LIMIT.get(name, 0.8)
         b = pcbnew.LoadBoard(str(ROOT / "hardware" / name / f"{name}.kicad_pcb"))
         keep = [(f, list(f.Pads())) for f in b.GetFootprints()]        # one Python object per pad
         src = [p for f, ps in keep if f.GetValue().startswith("USB-C 24P") for p in ps if p.GetNetname() == "/+5V"]
@@ -67,6 +71,16 @@ def main():
         good = w >= need - 1e-6
         ok &= good
         print(f"{name}: 5 V feed, receptacle to U10: narrowest {w:.2f} mm (limit {need}){'' if good else '   <-- too thin'}")
+        led = [p for f, ps in keep if f.GetReference() == "U10" for p in ps if p.GetNumber() in ("5", "6")]
+        end = [p for f, ps in keep if f.GetReference() == "LED1" for p in ps if p.GetNumber() == "3"]
+        if not led or not end:
+            print(f"{name}: no U10 or no LED1 pad 3"); ok = False
+            continue
+        w = widest(b, "/+5V_LED", led, end[0], 0.0, 0.0)
+        lim = LED_RAIL_LIMIT.get(name, 0.5)
+        good = w >= lim - 1e-6
+        ok &= good
+        print(f"{name}: LED rail, U10 to LED1: narrowest {w:.2f} mm (limit {lim}){'' if good else '   <-- too thin'}")
     sys.stdout.flush()
     os._exit(0 if ok else 1)
 

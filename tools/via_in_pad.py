@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Vias whose hole cuts an SMD pad (2026-12-16): the open hole drains the pad's solder in reflow. DRC has no rule for it.
 Run on the key boards that carry their own USB-C port; the hub boards have wanted ones (thermal pads).
-    KiCad-python tools/via_in_pad.py left          exit 1 if there is one"""
+    KiCad-python tools/via_in_pad.py left right    exit 1 if there is one"""
 import os
 import sys
 from pathlib import Path

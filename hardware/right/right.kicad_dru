@@ -8,3 +8,16 @@
 (rule "MX switch holes"
   (condition "A.memberOfFootprint('SW*') && B.memberOfFootprint('SW*')")
   (constraint hole_to_hole (min 0.4mm)))
+# The USB-C port on the key board: the receptacle's own land pattern (0.16 mm between its through-pins, 0.125 mm annular
+# ring, 0.40 mm hole to hole; as on port-module) and 0.15 mm (D6, JLCPCB) in place of the net classes' 0.2 in rule area PORT.
+(rule "port wiring"
+  (condition "A.intersectsArea('PORT') && B.intersectsArea('PORT')")
+  (constraint clearance (min 0.15mm)))
+(rule "module port receptacle pins"
+  (condition "A.memberOfFootprint('J4')")
+  (constraint annular_width (min 0.1mm))
+  (constraint hole_to_hole (min 0.2mm))
+  (constraint edge_clearance (min 0.2mm)))
+(rule "connector silk may reach the board edge"
+  (condition "A.Type == 'Graphic' && A.memberOfFootprint('J4') && B.Layer == 'Edge.Cuts'")
+  (constraint silk_clearance (min -1mm)))

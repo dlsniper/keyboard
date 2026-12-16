@@ -55,7 +55,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   | MOSI | RX1+/RX2+ (B11, A11) | TX1+/TX2+ (A2, B2) | data with data: both settle before the SCK edge |
   | MISO | RX1-/RX2- (B10, A10) | TX1-/TX2- (A3, B3) | as above |
   | CS | D+ (A6, B6) | D+ | slow; 1 k + 100 pF and a 100 k pull-up at the module |
-  | INT | D- (A7, B7) | D- | open drain, 10 k pull-up on the module's port board (`left`: on the key board; none at the hub, so a port that is off is not back-fed) |
+  | INT | D- (A7, B7) | D- | open drain, 10 k pull-up on the module's port board (`left` and `right`: on the key board; none at the hub, so a port that is off is not back-fed) |
   | LED data, 5 V level | SBU1 = SBU2 (A8, B8) | SBU1 = SBU2 | 330 R at the hub, 220 R in front of the first LED |
   | 5 V | VBUS x 4 | VBUS x 4 | 3 A cable |
   | GND | GND x 4, shell | GND x 4, shell | |
@@ -72,15 +72,15 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   sink (Rd). That gives module detect and the per-module rail switch, and makes
   mis-plugs harmless: a module in a charger or laptop is just powered and idle
   (INT is open drain, MISO is off while CS is high, CS is held high by the port
-  board's pull-up; on `left` the key board's); a phone in a hub port is charged, sees CS (3.3 V) on D+ and no
+  board's pull-up; on `left` and `right` the key board's); a phone in a hub port is charged, sees CS (3.3 V) on D+ and no
   clock or data. The hub drives SCK and MOSI on a port only while that port's CS is
   low, and holds LED data low while a module's LED rail is off.
 - Modules are told apart by expander address, so **any module works in any hub
   port**: `left` 0, `numpad` 1, `right` 2 and 3 (MCP23S17 address pins, HAEN).
 - Other consequences: there is no 3.3 V wire, so 3.3 V is made on the module's port
-  board (`left`: on the key board, since 2026-12-16); there is one 5 V wire, so the LED rail is switched **on the key board** by
+  board (`left` and `right`: on the key board, since 2026-12-16); there is one 5 V wire, so the LED rail is switched **on the key board** by
   an expander pin; the 24-pin receptacle (**Shou Han TYPE-C 24P QCHT**, JLC C456013, horizontal, hybrid, same pin grid; user, 2026-11-24, the Amphenol 12401548E4-2A chosen at M2 went obsolete; the JAE part drawn at M1
-  was an upright type) sits on the small port board (`left`: on the key board, see "Left" below).
+  was an upright type) sits on the small port board (`left` and `right`: on the key board, see "Left and right" below).
 - **Port bay (D3, user, 2026-11-13):** the USB-C receptacle is not on the key board.
   Each key board has a frozen through-hole **2x6 header** in a rear bay (about
   30 x 25 mm), 2.54 mm pitch, pins on the key board, socket on the port board:
@@ -94,7 +94,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   | 9 | MISO | 10 | MOSI |
   | 11 | GND | 12 | SCK |
 
-  (Detect needs no pin: it is done on CC, on the port board.) A small **port board**
+  (Detect needs no pin: it is done on CC, by the 5.1 k resistors at the receptacle.) A small **port board**
   (receptacle, Rd, 3.3 V regulator, CS filter and pull-up, INT pull-up, 1 k in INT and 150 R in MISO (robustness review, 2026-11-14; MISO was 33 R), ESD arrays and a VBUS TVS) plugs onto it, held
   by two M2 screws placed off-centre so it cannot go on reversed. A worn port is a
   two-screw swap, and a different cable later needs only new port boards.
@@ -107,8 +107,8 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   rear edge midway between the two screws, socket underneath, all SMD parts on top. Placed by `tools/pcb_port.py`
   (which checks its socket pins and holes against the bays of the three routed key boards), routed by
   `tools/route_hub.sh port-module`; DRC 0 errors, 0 unconnected, parity 0. +5V runs on inner 2 (**1 oz, user, 2026-11-14**, as `hub-conn`): a 1 mm bar at the receptacle inside the `5V_in2` area (copper 1.4 mm at its narrowest, measured 2026-11-24: about 4 mOhm, 8 mV at 1.87 A), then 2 mm and wider to the header.
-- **Left: the port is on the key board (user, 2026-12-16; `right` and `numpad` keep `port-module` until their own
-  sessions).** The same circuit as `port-module` is placed and routed on `left` (J4 receptacle, U20 AP2112K-3.3 with
+- **Left and right: the port is on the key board (user, 2026-12-16; `numpad` keeps `port-module` until its own
+  session).** The same circuit as `port-module` is placed and routed on `left` (J4 receptacle, U20 AP2112K-3.3 with
   output net +3V3_LDO, U21 / U22 TPD4E1U06, D1 TVS0500, R11 1 k and R12 100 k on CS, R13 1 k and R14 10 k on INT,
   R15 150 R in MISO, R16 / R17 5.1 k on CC, C7-C9 1 u, C10 100 p; `tools/sch_keys.py`, `tools/pcb_keys.py`,
   `tools/route_keys.py` `PORT_TRACKS`), with one addition: **D2, a Schottky B5819W between the regulator and +3V3.**
@@ -124,6 +124,23 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   is drawn by script (1.2 mm track, 0.8 mm at the narrowest) and checked by `tools/power_path.py`: the autorouter's
   finishing pass had drawn it at 0.2 mm, which DRC accepts and 1.3 A does not. `tools/check_interconnect.py` checks
   J4 against the hub's wire plan; `tools/esd_stub.py` covers `left`.
+  **`right` (user, 2026-12-16, PCB session 3)**: the same answers (2 layers; receptacle under the board at the rear
+  edge between the bay screws; bay header J1 always fitted; swappable port board given up; D2 behind the regulator, 3.3 V
+  rail about 3.1 V when wired). References on `right`: J4, U20, U21 / U22, D1, D2, R18 1 k and R19 100 k on CS, R20 1 k and
+  R21 10 k on INT, R22 150 R in MISO, R23 / R24 5.1 k on CC, C9, C10 and C11 1 u, C12 100 p. What differs from `left`:
+  **the chips are on the other side of the bay** and the LEDs of `right` are fed at the split edge, so a switch beside
+  the chips would have carried 5 V out (about 40 mm) and 1.8 A of +5V_LED back (about 60 mm) through the port. **U10
+  with C1-C4, R2 and the 220 R R1 now stand between the bay header and the split edge** (chosen with the options UI;
+  not chosen: the switch stays by the chips, most likely a 4-layer board): the 5 V path from the header pins is about 4 mm
+  (0.9 mm at the narrowest, 1.5 mm mostly), the LED rail 1.4 mm wide and about 4 mm long to the 1.0 mm bus on the
+  split edge. **LED_EN moved from U2 GPB7 to U1 GPB7** (as on `left` and `numpad`; 36 mm shorter wire, user, options UI);
+  the spare header J2 carries SP_U2_GPB7 in place of SP_U1_GPB7. `tools/power_path.py` checks the 5 V feed (`left` 0.8,
+  `right` 0.9 mm) and the LED rail from U10 to LED1 (0.8 mm on both); `tools/esd_stub.py`, `tools/via_in_pad.py` and
+  `tools/check_interconnect.py` cover `right` too. `port-module` is now needed by `numpad` only (1 per keyboard).
+  Routed 2026-12-17 on 2 layers (second try of `tools/route_board.sh`, one spare INT loop of the router taken off by hand):
+  DRC 0 errors, 0 warnings, parity 0, 0 unconnected; 5 V feed 0.90 mm and LED rail 0.80 mm at the narrowest, ESD stubs
+  0.0 mm, no via in a solder pad. The port, the 5 V feed, the LED rail, the bus to both expanders, LED data, LED_EN and
+  COL0 are drawn by script (`tools/route_keys.py` `RIGHT_TRACKS`).
 - **Cable-free modules are a wanted upgrade (user, 2026-11-13), not rev 9's first
   build.** The module's cable connector doubles as a **pod socket**: a later pod
   (its own controller with radio, its own AA pack and converter) plugs in where the
@@ -199,8 +216,8 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   | Columns | GPA0-6 | GPA0-3 | GPA0-7 = col 0-7, GPB0-2 = col 8-10 | |
   | Rows | GPB0-5 | GPB0-5 | | GPA0-5 |
   | Dial A, B | | | GPB3, GPB4 | |
-  | LED rail enable | GPB7 | GPB7 | | GPB7 |
-  | Spare, on the header | GPA7, GPB6 | GPA4-7, GPB6 | GPB5-7 | GPA6-7, GPB0-6 |
+  | LED rail enable | GPB7 | GPB7 | GPB7 | |
+  | Spare, on the header | GPA7, GPB6 | GPA4-7, GPB6 | GPB5-6 | GPA6-7, GPB0-7 |
 
   On `right` one 4-byte read of U1 returns all columns and the dial, so a full scan
   is 6 row writes and 6 reads. INT outputs are open drain, wired together. The LED
@@ -241,11 +258,11 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   bottom row, inner along the split, rear parallel to the F-row chord), 4 mm beyond the caps at the sides, 6 mm at
   the front; all SMD parts on the back; provisional M2 holes, final with the case (M3). On `right` the split edge mirrors
   left's angle (user, 2026-11-13), which leaves a wedge of empty board in front of N / Space; the port bay is the same on
-  every module (one port board), only its place in the strip mirrors (`left` since 2026-12-16: the receptacle is on the key board, no port board). **Board house (D6): JLCPCB
+  every module (one port board), only its place in the strip mirrors (`left` and `right` since 2026-12-16: the receptacle is on the key board, no port board). **Board house (D6): JLCPCB
   makes and assembles.** Placement is generated by `tools/pcb_keys.py`, routing by
   `tools/route_keys.py` (one scripted pattern per key cell, the rear strip autorouted; all three key boards routed
   2026-11-13, DRC 0 with parity). The rows start at the west end on every module, so the LED supply enters along the
-  west edge: on `right` that is the split edge, and its LED rail switch sits beside the bay instead of mid-strip.
+  west edge: on `right` that is the split edge, and its LED rail switch sits beside the bay instead of mid-strip (since 2026-12-16, with the port on the key board, between the bay header and the split edge).
 - **Key LEDs: SK6812MINI-E chain (D10, user, 2026-11-13)**, one per key, reverse
   mount through a 3.4 x 3.0 mm board window south of the switch, one data wire per
   module. Chain order (M2): every row west to east, top row first; the index of each key's LED is in `layout/keys.json`. Chosen over rev 8's IS31FL3733 matrix (I2C would add 2-3 cable wires, no
@@ -280,8 +297,16 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   plug head is assumed a box 7.0 mm high reaching 18.0 mm from the plug centre: **to be checked with the fit print
   `build/case/left/left-fit-bay.stl`**. 0 clashes (62 pairs). The pod variant of `left` has the
   groove but no window: the receptacle is hidden behind the pod's rail. Not chosen: 13.5 mm straight-only window, slot
-  open to the top, low or flat lid, solder jumper, rails joined. `right` and `numpad` keep the 13.5 x 7.5 mm cable
-  opening in the cover.
+  open to the top, low or flat lid, solder jumper, rails joined. `numpad` keeps the 13.5 x 7.5 mm cable opening in
+  the cover.
+- **Right, wired, port on the key board (user, 2026-12-16)**: as `left`, mirrored: closed 25.5 x 7.5 mm window and
+  groove (9.6 x 0.53 mm) in the tray's rear wall, bay header always fitted with the tall cover, cable opening closed.
+  Window in bay coordinates a -8.00 .. 17.50 (6.75 mm to the split side, 18.75 mm to the outer side), z 1.02 .. 8.52,
+  1.02 mm of material under it, wall 1.87 mm behind the groove, 0.33 mm of air each side of the receptacle, 3.41 mm to
+  the strip-hole boss. Bay sleeves 12.64 mm, bay screws still M2 x 22. The tent-base rear insert on the split side
+  moved from (-15.4, 11.5) to (+17.7, 11.4) in bay coordinates, out from under the LED switch parts; tray size
+  unchanged. 77 pairs wired, 82 pairs pod, 0 clashes; the pod variant has the groove only, no window. Fit print
+  `build/case/right/right-fit-bay.stl` (same assumptions as `left`'s).
 - **D8 (user, 2026-11-14)**: **negative tilt by screwed-on front foot bars, swappable, 4 and 7 degrees**, the tray
   bottom stays flat (flat = no bar; two inserts set from below in the tray); **tenting by a separate printed base
   per alpha half** (the numpad stays untented; angle to be taken from the user's K860, about 7 degrees from memory);
@@ -1097,7 +1122,7 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
 - **Loads at 5 V.** SK6812MINI-E: 12 mA per colour, so 36 mA per LED at full white
   and 1 mA dark: `left` 1.30 A, `right` 1.87 A, `numpad` 0.79 A, all 110 LEDs 3.96 A;
   0.11 A with the rails on and the LEDs dark. Expander 1 mA, port-board regulator
-  0.06 mA (on `left`: the key board's). Pico 2 W: not in its datasheet, 0.1 A allowed, to measure at M4.
+  0.06 mA (on `left` and `right`: the key board's). Pico 2 W: not in its datasheet, 0.1 A allowed, to measure at M4.
 - **Module cable and port.** Receptacle: 4 VBUS and 4 GND contacts at 1.25 A, other
   contacts 0.25 A; a 3 A cable drops at most 0.25 V on VBUS and 0.25 V on GND (Type-C
   figures from memory, not from a file). TPS25810: limit 3.16 / 3.40 / 3.64 A at the
@@ -1105,7 +1130,7 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   LEDs work down to 3.7 V and the AP2112K (0.4 V dropout at 0.6 A) needs 3.7 V.
   Ground shift up to 0.16 V, harmless for 3.3 V SPI.
 - **LED rail switch (key boards).** TPS22918: 2 A at 70 C, 59 mOhm max; firmware
-  caps `right` at 1.8 A.
+  caps `right` at 1.8 A (the switch of `right` stands by the bay since 2026-12-16).
 - **Ports stay at 3 A and the hub rail is raised to 3 A or more (user, 2026-11-13).**
   The TPS630701 was a 2 A part, so three 3.4 A ports could pull the rail down (the M1
   review's one must-fix finding). **Drawn at M1 task 5: TPS552892** (§3a): average
@@ -1336,7 +1361,7 @@ See [`roadmap.md`](roadmap.md). Hardware first (user, 2026-11-13).
 ## 7. Open items
 
 - O1 closed 2026-11-13: full-featured USB-C cable, receptacle on a swappable port
-  board (not on `left` since 2026-12-16, §1), 2x6 bay header on the key boards (D3, §1). Open under it, for M1: the wire
+  board (not on `left` and `right` since 2026-12-16, §1), 2x6 bay header on the key boards (D3, §1). Open under it, for M1: the wire
   plan checked against the USB-C cable wiring, the CC detect and mis-plug
   protection, how ports and cables are marked.
 - **O2** SPI at 4 MHz over a 1 m full-featured USB-C cable: prove on the bench at M4

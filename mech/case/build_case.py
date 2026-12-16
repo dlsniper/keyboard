@@ -17,15 +17,17 @@ the key board on its 2x6 header, on two printed sleeves; one long M2 screw at ea
 pillar, port board, sleeve and key board into the tray's insert. The cover carries the cable opening and prints
 upside down without supports.
 
-Port merged into the key board (MERGED; left since PCB session 2 of the cost study, 2026-12-16, right and numpad
-later): the USB-C receptacle (Shou Han TYPE-C 24P QCHT) hangs under the key board, mouth to the rear, REC_OUT past the
-board's rear edge. Wired: a CLOSED window in the tray's rear wall (WIN_H high on the receptacle's axis, WIN_IN to the
-split side, WIN_IN + WIN_ANGLED to the outer side, so a side-angled plug's head fits) and a GROOVE in the wall's
-inside face from there to the wall top, so the board drops in past the wall with the mouth standing out. The bay
-header stays fitted and the cover stays as tall as before, its cable opening closed; the sleeves are PORT_T longer
-(they stand where the port board stood), so the cover, its pillars and the M2 x 22 screws do not change. Pod: the
-receptacle is dead behind the battery rail: the groove only, no window. Posts and the bosses from below keep clear of
-the receptacle's body (REC_KEEP) and, through the dump, of every back-side pad.
+Port merged into the key board (MERGED; left since PCB session 2 of the cost study, right since session 3, both
+2026-12-16; numpad follows): the USB-C receptacle (Shou Han TYPE-C 24P QCHT) hangs under the key board, mouth to the
+rear, REC_OUT past the board's rear edge. Wired: a CLOSED window in the tray's rear wall (WIN_H high on the
+receptacle's axis, WIN_IN to the split side, WIN_IN + WIN_ANGLED to the outer side, so a side-angled plug's head
+fits) and a GROOVE in the wall's inside face from there to the wall top, so the board drops in past the wall with the
+mouth standing out. The bay header stays fitted and the cover stays as tall as before, its cable opening closed; the
+sleeves are PORT_T longer (they stand where the port board stood), so the cover, its pillars and the M2 x 22 screws
+do not change. Pod: the receptacle is dead behind the battery rail: the groove only, no window. Posts and the bosses
+from below keep clear of the receptacle's body (REC_KEEP) and, through the dump, of every back-side pad. The bay is
+never mirrored, only its place: on right (inner_sign -1) the split side is at -a, so the window's long reach and the
+angled head go to +a.
 """
 import json
 import math
@@ -71,8 +73,8 @@ SKIRT_GAP = 0.3        # skirts end this far above the plate
 PLUG_W, PLUG_H = 13.5, 7.5     # cable opening: lets a 12.35 x 6.5 mm USB-C overmould in
 PILLAR_D0, PILLAR_D1 = 4.6, 6.4    # cover pillar on the port board / under the cover top
 HEAD_D, HEAD_H = 4.2, 2.2      # M2 socket head recess
-# ---- port merged into the key board (user, 2026-12-16, PCB session 2): per module; the others keep the port board
-MERGED = {"left"}
+# ---- port merged into the key board (user, 2026-12-16, PCB sessions 2 and 3): per module; numpad keeps the port board
+MERGED = {"left", "right"}
 REC_OUT, REC_PEG = 0.53, 8.15  # receptacle under the key board: mouth past the board's rear edge; pegs to mouth (Shou Han TYPE-C 24P QCHT)
 WIN_H, WIN_IN, WIN_ANGLED, WIN_R = 7.5, 6.75, 12.0, 1.2   # rear-wall window: height on the axis; reach from the centre line to the split
                                # side; extra reach to the outer side for a side-angled plug's head; corner radius (2.0 would touch

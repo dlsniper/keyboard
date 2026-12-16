@@ -1,10 +1,43 @@
 # Next
 
-State 2026-12-16 (after PCB session 2, left: **port-module's circuit is merged into `left` (2 layers, receptacle under the board, window in the tray's rear wall), left routed again, case and docs follow; `tools/all.sh --fab all` all ok; next is PCB session 3, port-module into `right`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-12-17 (after PCB session 3, right: **port-module's circuit is merged into `right` (2 layers, as on left; LED rail switch moved to the split side of the bay, LED_EN on U1 GPB7), right routed again, case and docs follow; `tools/all.sh --fab all` all ok; next is PCB session 4, port-module into `numpad`**; before it PCB session 2, left: **the same merge into `left`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Module-port merge, PCB session 3 (2026-12-16/17): port-module merged into `right`
+- **User, options UI (only where right differs):** **LED rail switch on the split side of the bay**: U10, C1-C4, R2 and the 220 R
+  (R1) stand between the bay header and the split edge, where the LED bus starts (not chosen: the switch stays by the chips; 5 V
+  out for about 40 mm and 1.8 A back for about 60 mm through the port, most likely 4 layers). **LED_EN on U1 GPB7**, as on left and
+  numpad (was U2 GPB7; 36 mm shorter); the spare header J2 carries SP_U2_GPB7 in place of SP_U1_GPB7. All else as on left: 2 layers,
+  receptacle under the board at the rear edge, closed 25.5 x 7.5 mm window + groove, J1 always fitted + tall cover, Schottky D2.
+- References on right: J4, U20, U21 / U22, D1, D2, R18-R24, C9-C12. `port-module` is now for `numpad` only: one keyboard needs 1,
+  `fab.py` `ORDER` still has 5 boards, 2 assembled (unchanged, it goes away with session 4).
+- Scripts: `sch_keys.py` `MERGED`, right's `en`; `pcb_keys.py` `PORT_MOVED` and `RAIL` (per board); `route_keys.py` `PORT_TRACKS` /
+  `PORT_VIAS` are now the common part, `LEFT_*` and `RIGHT_*` the rest, `PORT_BY` picks, `PORT_AT` checks that the chips stand where
+  the lists expect them; `build_case.py` `MERGED`. `power_path.py` has limits per board (left 0.8, right 0.9 mm) and now also measures
+  the LED rail from U10 to LED1 (0.8 mm); `via_in_pad.py`, `esd_stub.py`, `route_board.sh`, `all.sh`, `check_interconnect.py` cover right.
+- **What routing taught (use it for numpad):** with LED_EN, COL0 and the whole bus drawn by script (straight lanes across both chips
+  on the front, each pin tapped by a via and a short back track) the router had only COL, ROW, DIAL, RESET and spare nets left: try 1
+  failed on 2 `lib_footprint_mismatch` warnings alone, try 2 was clean (about 35 min a try with `PASSES=20`). DRC does not see
+  **closed loops**: the router had added about 40 mm of INT from R21 back to the split edge, though R21 was already on the INT
+  lane; taken off by hand (5 tracks, 1 via), zones filled again, all checks repeated. So a new run does not reproduce the accepted
+  board. Look for such loops on numpad. Five "no room for a GND via" warnings (C1, C11, C12, R2, U10) are
+  harmless: those pads get their GND by script.
+- right: 0 errors, 0 parity, 0 unconnected, 0 warnings, ESD stubs 0.0 mm, 5 V feed 0.90 mm, LED rail 0.80 mm, no via in a solder pad.
+- Case: 0 clashes (right 77 pairs, right-pod 82); same window, groove (wall 1.87 mm behind it, 1.02 mm under the window), sleeves
+  12.64 mm and M2 x 22 bay screws as left; window 3.41 mm from the strip hole's boss; the tent base's rear insert on the split side
+  moved from a -15.4 to a +17.7; tray size unchanged.
+- Found on the way: `docs/parts-by-supplier.md` had 6 MCP23S17 for the key boards, it is **8** (right has two a board).
+- Pictures (git-ignored): `build/views/right-{before,after}-merge-{top,bottom}.png`, `right-after-merge-strip-copper.png`,
+  `right-rail-switch-options.png`, `right-case-{before,after}-merge-rear.png`, `right-case-after-merge-rear-window.png`.
+- **To check at the fit print / first board:** as for left, with `build/case/right/right-fit-bay.stl`; the angled plug's head comes
+  within 0.05 mm of the window's corner (box model, same on left); LED rail's voltage drop at 1.8 A.
+- **For session 4 (numpad):** like left (port frame x: U1 -32, U10 -54, R1 -52), so start from `LEFT_TRACKS` / `LEFT_VIAS`, add numpad
+  to every `MERGED`, `PORT_BY`, `PORT_AT` and to the left / right lists of the checks, and **draw LED_EN by script too** (left's list does not
+  have it). After it `port-module` goes away: hardware, `pcb_port.py`, its parts of `sch_keys.py`, `route_hub.sh`, `fab.py`,
+  `check_interconnect.py` and `all.sh`, the two docs.
 
 ## Module-port merge, PCB session 2 (2026-12-16): port-module merged into `left`
 - **User, options UI:** left stays **2 layers** (not chosen: 4 layers, my estimate EUR 30-45 more for 5 left boards, +/- 50 %, no
@@ -14,8 +47,8 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   closed (not chosen: low lid, flat lid). **Closed window + groove** in the tray's rear wall (not chosen: slot open to the top).
   **Schottky D2 (B5819W) behind the 3.3 V regulator** so a pod cannot feed it backwards (not chosen: solder jumper, joined);
   the key board's 3.3 V is about 3.1 V when wired, checked against the MCP23S17 datasheet (spec 1).
-- Same circuit as port-module plus D2: J4, U20 AP2112K, U21 / U22 arrays, D1 TVS, R11-R17, C7-C10. `right` and `numpad` still use
-  port-module: **keep it** (5 boards, 2 assembled: now exactly what one keyboard needs).
+- Same circuit as port-module plus D2: J4, U20 AP2112K, U21 / U22 arrays, D1 TVS, R11-R17, C7-C10. `right` followed in
+  session 3, `numpad` still uses port-module: **keep it** until session 4.
 - Scripts: `sch_keys.py` `MERGED`, `port_on_board`; `pcb_keys.py` `PORT`, `REC_A` / `REC_T`, rule area PORT (0.15 mm gaps);
   `route_keys.py` `PORT_TRACKS` / `PORT_VIAS`; `build_case.py` `MERGED`; `check_interconnect.py` item 7 (hub wire plan against
   left's J4, and against port-module for the other two; the hub-to-module plan was not checked there before).
@@ -89,9 +122,9 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   `fab.py` `MASK`, `SILK`). White mask holds a wider least dam than green: fine-pitch pads (receptacles at 0.5 mm) may get one open window; the board-house question says so.
 - **PCB sessions, in this order (one per session):**
   1. usb-port into hub-conn: **done 2026-12-16** (block above).
-  2. port-module into the key boards, one board per session: **left done 2026-12-16** (block above). **Next: right**, then numpad,
+  2. port-module into the key boards, one board per session: **left and right done 2026-12-16/17** (blocks above). **Next: numpad**,
      then port-module goes away. The user's answers for left (2 layers, under the board, wider window, header always fitted,
-     closed window, Schottky) are the proposal for both; ask where a board differs.
+     closed window, Schottky) are the proposal for numpad too; ask where it differs.
   3. **hub-radio into hub-core; dial into right** (encoder height and the right case opening).
   4. Case and panels: left + numpad as one panel (board-house question), cases updated, `tools/all.sh --fab all`,
      estimate again.
@@ -731,7 +764,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   layer swappable; up to 5 AA modules; hub is the differentiator, never drop it) + key modules left 36 / right 52 + dial /
   numpad 22 keys + pods (radio-only bay boards for wireless, later upgrade). ANSI. Key LEDs: SK6812MINI-E chain (D10),
   every row west to east, rail off when LEDs off. Sourcing parked (user): no stock/price lookups; user reports at build.
-- Module cable: full-featured USB-C cable as plain wiring (D3); port on the key board on `left` (2026-12-16), swappable port board in the rear bay on the frozen 2x6 header on right and numpad until their sessions;
+- Module cable: full-featured USB-C cable as plain wiring (D3); port on the key board on `left` and `right` (2026-12-16), swappable port board in the rear bay on the frozen 2x6 header on numpad until its session;
   CC as real USB-C (hub port = source, powers only on Rd); modules told apart by expander address. Spec §1, §2.
 - Mated headers: lower board PinHeader top, upper board PinSocket on BOTTOM (see Pitfalls). Bay geometry frozen: `BAY`.
 - D6: JLCPCB makes and assembles; rules in `tools/pcb_keys.py` `RULES` (0.15 mm track/gap, 0.25/0.2 default, via 0.6/0.3,
@@ -789,8 +822,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - `tools/kicad-check.sh` = format check + ERC + netlist/cross checks + DRC (fails on DRC errors only); run after schematic edits.
 - `tools/pcb_check.sh <boards>` DRC + parity (not for plates); run after any board change.
 - `tools/pcb_keys.py <name> [--force]` placement of key boards; `tools/route_keys.py <name> --strip`; `tools/route_board.sh
-  <name> [tries]` does place + route + check, ~10-15 min/try (`PASSES=20`); failed tries in `build/route/<name>/`. For `left` it also
-  asks `tools/power_path.py` (5 V feed 0.8 mm or wider), `tools/via_in_pad.py` and `tools/esd_stub.py`. Stopping it: kill the script, the
+  <name> [tries]` does place + route + check, ~10-15 min/try (`PASSES=20`; right with its port ~35); failed tries in `build/route/<name>/`. For `left` and `right` it also
+  asks `tools/power_path.py` (5 V feed: left 0.8, right 0.9 mm or wider; LED rail 0.8), `tools/via_in_pad.py` and `tools/esd_stub.py`. Stopping it: kill the script, the
   python and the java process (the java one survives and writes the same .ses file).
 - `tools/pcb_hub.py [--force] [board]` hub placement; `tools/pcb_port.py` port-module; `tools/pcb_pod.py [--force]
   [--check]` pod/pod-power (--check = antenna keep-out); `tools/route_hub.sh <board> [tries]` place+route+tidy+silk+check
@@ -881,7 +914,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   screw head, M2 head against the cells, pin tail length (1 mm / 1.5 mm assumed).
 - battery: BC4AAPC footprint redrawn 2026-11-23 (two pins, two screw holes); on a real holder: which pin is + (pad 1 = +
   read off the cell symbols) and the pins' side of the screw holes. Do not order battery before it.
-- Shou Han QCHT (hub-conn, port-module): 0.4 mm holes in 0.65 mm pads (0.125 mm annular ring) and 0.40 mm hole to
+- Shou Han QCHT (hub-conn, port-module, left, right): 0.4 mm holes in 0.65 mm pads (0.125 mm annular ring) and 0.40 mm hole to
   hole inside the part, tails short of the far side of a 1.6 mm board: asked in `docs/board-house-questions.md` (not sent yet).
 - Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
 - hub-conn's host receptacle: USB4085 matches GCT's drawing (2026-11-23), 0.45 mm hole to hole: in

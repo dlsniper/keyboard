@@ -40,7 +40,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import silk_keys  # noqa: E402
-from pcb_keys import BAY, PITCH, REAR, REC_A, REC_T, ROOT, frame, meet, rot, strip_frame  # noqa: E402
+from pcb_keys import BAY, PITCH, RAIL, REAR, REC_A, REC_T, ROOT, frame, meet, rot, strip_frame  # noqa: E402
 
 JAR = Path.home() / ".kicad-mcp/freerouting.jar"
 CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
@@ -68,6 +68,7 @@ FEED_LANE = {"left": REAR - 1.8}      # left: 0.7 mm further back than FEED_T (u
 FEED_BULK = {"right"}                # right (user, 2026-11-23): the leg from the bus to the bulk capacitor runs at the capacitor's own t
                                      # (14.0), straight into its pad: at 16.9 it lay in the seats of H8 and of the two bay screws
                                      # (a rear lane would need t 24.1 for the bay screws at t 20: 0.4 mm from the edge, not chosen)
+RAIL_T = 10.2                        # a board in pcb_keys.RAIL (`right` since 2026-12-16): the bus ends at the rail's 10 u, beside the switch
 SEAT_R = 3.53 + 0.13                 # screw seat: the SCREW rule area's corner radius (tools/pcb_keys.py) + margin
 COL_LANES = (-9.1, -9.7, -10.3, -10.9, -11.5, -12.1, -8.5, -7.9, -7.3)   # long sideways column runs, y in the lower key's frame
 COL_MID = (-8.0, 8.0)                # column passing through a key of another column: x in that key's frame
@@ -80,8 +81,8 @@ F, B = pcbnew.F_Cu, pcbnew.B_Cu
 
 
 class Router:
-    def __init__(self, board, keys, inner_sign, origin, phi, lines, feed_t=FEED_T, feed_bulk=False):
-        self.feed_bulk = feed_bulk
+    def __init__(self, board, keys, inner_sign, origin, phi, lines, feed_t=FEED_T, feed_bulk=False, name=""):
+        self.feed_bulk, self.name = feed_bulk, name
         self.b, self.inner, self.origin, self.phi, self.lines = board, inner_sign, origin, phi, lines
         self.feed_t, self._obs, self._dip, self.why = feed_t, None, {}, None
         self.keys = [k for k in keys if k["kind"] == "switch"]
@@ -399,6 +400,7 @@ class Router:
             wd = -pcbnew.ToMM(self.b.GetBoardEdgesBoundingBox().GetLeft())
         bus = (wn, wd - BUS_X)
         ends = []
+        rail = self.name in RAIL                                # switch beside the bus: its copper is in port_copper
         for p, net, k in taps:                                  # straight west; along the key's own row where the edge is slanted
             if straight:
                 e = (-bus[1], p[1])
@@ -414,6 +416,9 @@ class Router:
         sx = lambda q: self.inner * rot(pcbnew.ToMM(q.x) - self.origin[0], pcbnew.ToMM(q.y) - self.origin[1], -self.phi)[0]
         sgn = lambda v: 1 if v >= 0 else -1
         nr, dr = self.lines["rear"]
+        if rail:
+            self.track(net, [meet(bus, (nr, dr - REAR + RAIL_T)), max(ends, key=lambda e: e[1])], W_BUS)
+            return
         sw = next(f for f in self.b.GetFootprints() if "TPS22918" in f.GetValue())
         outs = sorted((st(p) for p in sw.Pads() if p.GetNetname() == net.GetNetname()), key=lambda q: q[1])
         bulk = max((p for f in self.b.GetFootprints() if f.GetReference()[0] == "C" and not f.GetReference().startswith("CL")
@@ -553,7 +558,7 @@ class Router:
 # Every conductor enters its array pad before it goes anywhere else (tools/esd_stub.py). 0.15 mm gaps where it is tight
 # (rule area PORT).
 _F, _B = pcbnew.F_Cu, pcbnew.B_Cu
-PORT_TRACKS = [
+PORT_TRACKS = [                                 # on every board with the port
     # tie + way to the array, receptacle end first
     ("CS_CONN", _B, 0.2, [(-0.25, 16.82), (-0.25, 16.1), (-0.3, 16.0), (-0.3, 10.9), (-0.6, 10.6), (-3.7, 10.6)]),
     ("CS_CONN", _F, 0.2, [(0.4, 18.03), (0.4, 17.5), (-0.3, 16.8), (-0.3, 16.0)]),
@@ -583,8 +588,6 @@ PORT_TRACKS = [
     ("CS_CONN", _B, 0.2, [(1.1, 11.4), (1.2, 10.4)]),
     ("CS", _B, 0.25, [(3.2, 10.4), (2.52, 9.72), (2.52, 8.27)]),
     ("INT_CONN", _B, 0.2, [(-6.3, 10.6), (-7.95, 10.6), (-8.35, 10.2)]),
-    ("INT", _B, 0.25, [(-10.35, 10.2), (-12.3, 10.3)]),
-    ("+3V3", _B, 0.3, [(-12.3, 8.3), (-13.0, 8.3), (-13.6, 8.9), (-13.6, 13.0)]),
     ("CC1", _B, 0.2, [(-3.7, 12.5), (-3.7, 14.1), (-4.1, 14.5), (-6.2, 14.5), (-6.6, 14.9)]),
     ("CC2", _B, 0.2, [(10.3, 14.05), (12.3, 14.05)]),
     ("LED_DIN", _B, 0.2, [(-6.3, 12.5), (-5.5, 12.1), (-4.7, 11.3), (-4.7, 11.0)]),
@@ -602,9 +605,34 @@ PORT_TRACKS = [
     ("+5V", _B, 0.3, [(1.25, 16.82), (1.25, 16.3), (1.35, 16.2), (1.35, 15.0), (1.5, 14.8), (1.5, 13.3), (1.45, 13.0), (1.45, 12.2)]),
     ("+5V", _F, 1.3, [(1.15, 12.55), (-7.1, 12.55)]),
     ("+5V", _B, 0.3, [(-7.4, 13.0), (-8.31, 13.0), (-8.31, 12.2), (-7.4, 12.2)]),
-    ("+5V", _F, 0.8, [(-6.2, 12.55), (-6.2, 9.37), (-5.1, 8.27), (-5.1, 5.73)]),
     ("+5V", _B, 0.4, [(11.66, 7.65), (10.6, 7.65), (10.6, 9.55), (11.66, 9.55), (12.1, 11.5)]),
     ("+3V3_LDO", _B, 0.4, [(13.94, 7.65), (13.8, 5.7), (14.45, 3.4)]),
+    # the regulator's input (under 0.1 A) and its output over D2 to the CS pull-up
+    ("+5V", _F, 0.3, [(1.45, 12.2), (2.5, 11.15), (9.3, 11.15), (10.2, 12.2), (10.75, 12.75), (12.06, 12.75)]),
+    ("+5V", _B, 0.4, [(12.06, 12.75), (12.06, 11.5)]),
+    ("CS", _B, 0.25, [(2.52, 8.27), (1.25, 7.0), (1.25, 3.3)]),
+    ("GND", _B, 0.4, [(-1.14, 3.3), (-1.9, 4.4), (-2.56, 5.73)]),
+    ("GND", _B, 0.2, [(-2.75, 16.82), (-2.8, 18.03)]),
+    ("GND", _B, 0.2, [(2.75, 16.82), (2.8, 18.03)]),
+    ("GND", _B, 0.2, [(1.75, 16.82), (1.75, 17.54), (2.8, 18.03)]),
+    ("GND", _B, 0.3, [(-6.3, 11.55), (-7.2, 11.55), (-7.35, 11.4)]),
+    ("GND", _B, 0.3, [(7.7, 13.1), (6.2, 13.1)]),
+    ("GND", _B, 0.3, [(11.66, 8.6), (12.75, 8.6)]),
+    ("GND", _B, 0.3, [(-10.09, 13.2), (-10.09, 11.9)]),
+    ("GND", _B, 0.4, [(-9.2, 12.55), (-10.09, 12.55)]),
+    ("GND", _B, 0.4, [(-10.09, 13.2), (-10.5, 13.7)]),
+    ("GND", _B, 0.4, [(-10.09, 11.9), (-10.9, 11.5)]),
+]
+PORT_VIAS = [("CS_CONN", -0.3, 16.0), ("INT_CONN", 0.35, 15.45), ("LED_DIN", 0.9, 13.65), ("LED_DIN", -5.5, 13.85),
+             ("MISO_CONN", -2.15, 15.45), ("MISO_CONN", 2.0, 15.5), ("MOSI", -2.75, 14.9), ("MOSI", 9.2, 12.15),
+             ("SCK", 3.0, 14.05), ("CC2", 9.2, 14.05), ("CS_CONN", -2.6, 11.35), ("CS_CONN", 1.1, 11.4), ("LED_DIN", -4.7, 11.0),
+             ("MOSI", 10.3, 11.2), ("+5V", -1.7, 13.0), ("+5V", -2.5, 13.0), ("+5V", 1.45, 13.0), ("+5V", 1.45, 12.2),
+             ("+5V", -7.4, 13.0), ("+5V", -7.4, 12.2), ("+5V", 12.06, 12.75), ("GND", -7.35, 11.4), ("GND", 6.2, 13.1),
+             ("GND", 12.75, 8.6), ("GND", -10.5, 13.7), ("GND", -10.9, 11.5)]
+LEFT_TRACKS = [
+    ("INT", _B, 0.25, [(-10.35, 10.2), (-12.3, 10.3)]),
+    ("+3V3", _B, 0.3, [(-12.3, 8.3), (-13.0, 8.3), (-13.6, 8.9), (-13.6, 13.0)]),
+    ("+5V", _F, 0.8, [(-6.2, 12.55), (-6.2, 9.37), (-5.1, 8.27), (-5.1, 5.73)]),
     # the feed to the LED rail switch U10 (2026-12-16): on the front along the rear edge, between the screws H3 and H6. The
     # autorouter left it open on five runs of five and the finishing pass closed it with 0.2 mm track (0.2 ohm at 1.3 A);
     # tools/power_path.py checks its width
@@ -614,11 +642,7 @@ PORT_TRACKS = [
     ("+5V", _B, 0.8, [(-56.9, 7.05), (-56.9, 5.4)]),
     ("+5V", _B, 0.8, [(-56.9, 7.05), (-55.05, 7.05)]),
     ("+5V", _B, 0.5, [(-56.9, 5.4), (-56.9, 4.0), (-57.3, 3.6), (-61.39, 3.6), (-61.79, 4.0), (-61.79, 5.0)]),
-    # the regulator's input (under 0.1 A) and its output over D2 to the CS pull-up
-    ("+5V", _F, 0.3, [(1.45, 12.2), (2.5, 11.15), (9.3, 11.15), (10.2, 12.2), (10.75, 12.75), (12.06, 12.75)]),
-    ("+5V", _B, 0.4, [(12.06, 12.75), (12.06, 11.5)]),
     ("+3V3", _B, 0.4, [(11.18, 3.37), (11.0, 3.3), (5.0, 3.3), (5.0, 2.2), (4.7, 1.9), (-7.5, 1.9), (-8.2, 2.6), (-8.2, 5.2)]),
-    ("CS", _B, 0.25, [(2.52, 8.27), (1.25, 7.0), (1.25, 3.3)]),
     ("CS", _B, 0.25, [(0.94, 3.3), (3.0, 3.3)]),
     # header to expander (2026-12-16): down from the header on the front, west in lanes 0.4 mm apart (the westernmost pin
     # nearest to the header), up again at x -15 to -18.25, then on the back under the expander, each to its pin. The
@@ -647,25 +671,86 @@ PORT_TRACKS = [
     ("+3V3", _B, 0.3, [(-13.64, 13.0), (-13.64, 14.0), (-14.64, 15.0), (-21.5, 15.0), (-23.75, 17.25), (-23.75, 18.5)]),
     # grounds the pours do not reach by themselves
     ("GND", _B, 0.3, [(-11.56, 13.0), (-10.5, 13.7)]),
-    ("GND", _B, 0.4, [(-1.14, 3.3), (-1.9, 4.4), (-2.56, 5.73)]),
-    ("GND", _B, 0.2, [(-2.75, 16.82), (-2.8, 18.03)]),
-    ("GND", _B, 0.2, [(2.75, 16.82), (2.8, 18.03)]),
-    ("GND", _B, 0.2, [(1.75, 16.82), (1.75, 17.54), (2.8, 18.03)]),
-    ("GND", _B, 0.3, [(-6.3, 11.55), (-7.2, 11.55), (-7.35, 11.4)]),
-    ("GND", _B, 0.3, [(7.7, 13.1), (6.2, 13.1)]),
-    ("GND", _B, 0.3, [(11.66, 8.6), (12.75, 8.6)]),
-    ("GND", _B, 0.3, [(-10.09, 13.2), (-10.09, 11.9)]),
-    ("GND", _B, 0.4, [(-9.2, 12.55), (-10.09, 12.55)]),
-    ("GND", _B, 0.4, [(-10.09, 13.2), (-10.5, 13.7)]),
-    ("GND", _B, 0.4, [(-10.09, 11.9), (-10.9, 11.5)]),
 ]
-PORT_VIAS = [("CS_CONN", -0.3, 16.0), ("INT_CONN", 0.35, 15.45), ("LED_DIN", 0.9, 13.65), ("LED_DIN", -5.5, 13.85),
-             ("MISO_CONN", -2.15, 15.45), ("MISO_CONN", 2.0, 15.5), ("MOSI", -2.75, 14.9), ("MOSI", 9.2, 12.15), ("SCK", 3.0, 14.05),
-             ("CC2", 9.2, 14.05), ("CS_CONN", -2.6, 11.35), ("CS_CONN", 1.1, 11.4), ("LED_DIN", -4.7, 11.0), ("MOSI", 10.3, 11.2),
-             ("+5V", -1.7, 13.0), ("+5V", -2.5, 13.0), ("+5V", 1.45, 13.0), ("+5V", 1.45, 12.2), ("+5V", -7.4, 13.0), ("+5V", -7.4, 12.2),
-             ("+5V", -56.9, 7.05), ("+5V", -56.9, 6.2), ("+5V", -56.9, 5.4), ("+5V", 12.06, 12.75), ("+3V3", -8.2, 5.2), ("+3V3", -15.0, 6.2), ("+3V3", -12.3, 7.0),
-             ("CS", -15.65, 6.85), ("SCK", -18.25, 7.5), ("MOSI", -16.95, 8.15), ("MISO", -17.6, 8.8), ("INT", -16.3, 9.45), ("INT", -12.2, 11.35),
-             ("GND", -7.35, 11.4), ("GND", 6.2, 13.1), ("GND", 12.75, 8.6), ("GND", -10.5, 13.7), ("GND", -10.9, 11.5)]
+LEFT_VIAS = [("+5V", -56.9, 7.05), ("+5V", -56.9, 6.2), ("+5V", -56.9, 5.4), ("+3V3", -8.2, 5.2), ("+3V3", -15.0, 6.2),
+             ("+3V3", -12.3, 7.0), ("CS", -15.65, 6.85), ("SCK", -18.25, 7.5), ("MOSI", -16.95, 8.15), ("MISO", -17.6, 8.8),
+             ("INT", -16.3, 9.45), ("INT", -12.2, 11.35)]
+# `right` (2026-12-16): the rail switch, its capacitors and the 220 R stand between the bay header and the split edge
+# (tools/pcb_keys.py RAIL), the chips are on the header's other side. The firmware caps the LEDs at 1.8 A there.
+RIGHT_TRACKS = [
+    # 5 V: the bar, down to the header pins 1 and 2 (their plated holes change the side), C1, the switch
+    ("+5V", _F, 1.5, [(-6.05, 12.55), (-6.05, 9.2), (-5.1, 8.27), (-5.1, 5.73)]),
+    ("+5V", _B, 1.2, [(-5.1, 8.27), (-7.35, 8.2)]),
+    ("+5V", _B, 0.9, [(-7.35, 8.2), (-9.4, 8.2)]),
+    # switch output and the two bulk capacitors to the bus along the split edge (Router.leds)
+    ("+5V_LED", _B, 1.4, [(-12.0, 7.7), (-15.8, 7.7)]),
+    ("+5V_LED", _B, 0.5, [(-12.0, 7.2), (-12.0, 8.15)]),
+    ("+5V_LED", _B, 1.0, [(-14.24, 10.2), (-15.49, 10.2)]),
+    ("+5V_LED", _B, 1.0, [(-14.46, 1.8), (-16.52, 1.8)]),
+    ("LED_CT", _B, 0.25, [(-12.0, 6.25), (-12.26, 5.9), (-12.26, 4.45)]),
+    ("GND", _B, 0.3, [(-9.4, 7.2), (-8.5, 7.2), (-7.6, 6.3), (-7.35, 6.06)]),
+    ("GND", _B, 0.4, [(-7.35, 6.06), (-7.0, 4.0)]),
+    ("GND", _B, 0.4, [(-12.16, 10.2), (-10.9, 11.5)]),
+    ("GND", _B, 0.4, [(-7.35, 6.06), (-8.55, 5.4)]),
+    ("GND", _B, 0.4, [(-7.0, 4.0), (-6.0, 3.2)]),
+    ("GND", _B, 0.4, [(7.22, 3.3), (7.6, 5.73)]),
+    # LED_EN: from the switch on the front to U1's pin 8
+    ("LED_EN", _B, 0.25, [(-9.4, 6.25), (-9.4, 4.4), (-9.0, 4.0), (-9.0, 2.7)]),
+    ("LED_EN", _F, 0.2, [(-9.0, 2.7), (-8.3, 2.0), (46.01, 2.0), (46.61, 2.6)]),
+    ("LED_EN", _B, 0.2, [(46.61, 2.6), (46.61, 4.35)]),
+    # LED data to the 220 R; the last piece, to LED1, is in port_copper
+    ("LED_DIN", _B, 0.2, [(-2.56, 8.27), (-3.83, 7.0), (-3.83, 3.6), (-2.9, 2.67), (-2.9, 2.2)]),
+    # column 0 crosses the bay too: on the front, then up past the chip's end to its pull-up
+    ("COL0", _F, 0.2, [(-7.76, 0.55), (-6.96, 1.35), (36.5, 1.35)]),
+    ("COL0", _B, 0.2, [(36.5, 1.35), (36.5, 16.8)]),
+    ("COL0", _F, 0.2, [(36.5, 16.8), (41.7, 16.8)]),
+    ("COL0", _B, 0.2, [(41.7, 16.8), (41.95, 17.1), (41.95, 18.5)]),
+    # 3.3 V from D2: C11, the CS pull-up, header pin 5
+    ("+3V3", _B, 0.4, [(11.15, 3.4), (9.3, 3.3)]),
+    ("+3V3", _B, 0.4, [(9.3, 3.3), (9.3, 2.3), (8.7, 1.7), (5.9, 1.7), (5.3, 2.3), (5.3, 3.3)]),
+    ("+3V3", _B, 0.25, [(5.9, 1.7), (0.5, 1.7), (-0.1, 2.3), (-0.1, 4.6), (-0.02, 5.72)]),
+    ("+3V3", _B, 0.4, [(11.15, 3.4), (12.6, 2.75)]),
+    ("CS", _B, 0.25, [(0.94, 3.3), (3.3, 3.3)]),
+    # header to both chips: lanes 0.65 mm apart on the front, right across both chips, so on the back each pin hangs on one
+    # straight piece from a via on its lane. The way there: INT, MISO, CS and 3.3 V under the header, SPARE between its
+    # rows, SCK and MOSI above it.
+    ("INT", _B, 0.25, [(-10.35, 10.2), (-10.7, 8.95)]),
+    ("INT", _F, 0.2, [(-10.7, 8.95), (-10.7, 4.6), (-10.1, 4.0), (12.7, 4.0), (16.1, 7.4), (81.35, 7.4)]),
+    ("INT", _F, 0.2, [(2.52, 5.73), (2.52, 4.0)]),
+    ("MISO", _F, 0.2, [(5.06, 5.73), (5.06, 5.0), (5.61, 4.45), (12.45, 4.45), (16.05, 8.05), (74.99, 8.05)]),
+    ("CS", _F, 0.2, [(2.11, 3.3), (2.36, 3.55), (12.95, 3.55), (16.15, 6.75), (78.81, 6.75)]),
+    ("+3V3", _F, 0.3, [(12.6, 2.75), (12.95, 2.75), (16.3, 6.1), (81.34, 6.1)]),
+    ("SPARE", _F, 0.2, [(-0.02, 8.27), (1.25, 7.0), (13.6, 7.0), (15.3, 8.7), (84.0, 8.7)]),
+    ("SCK", _F, 0.2, [(7.6, 8.27), (8.17, 7.7), (13.3, 7.7), (14.95, 9.35), (77.54, 9.35)]),
+    ("MOSI", _F, 0.2, [(10.3, 11.2), (11.5, 10.0), (76.26, 10.0)]),
+    # taps: pull-up of INT, U1, its reset pull-up, U2
+    ("+3V3", _B, 0.3, [(19.5, 6.1), (19.5, 4.4)]),
+    ("INT", _B, 0.2, [(21.5, 7.4), (21.5, 4.4)]),
+    ("MISO", _B, 0.2, [(38.99, 8.05), (38.99, 4.35)]),
+    ("MOSI", _B, 0.2, [(40.26, 10.0), (40.26, 4.35)]),
+    ("SCK", _B, 0.2, [(41.54, 9.35), (41.54, 4.35)]),
+    ("CS", _B, 0.2, [(42.8, 6.75), (42.8, 4.35)]),
+    ("+3V3", _B, 0.3, [(45.34, 6.1), (45.34, 4.35)]),
+    ("INT", _B, 0.2, [(45.34, 7.4), (45.34, 13.65)]),
+    ("+3V3", _B, 0.3, [(37.6, 6.1), (37.6, 15.4), (40.26, 15.4), (40.26, 13.65)]),
+    ("+3V3", _B, 0.3, [(40.26, 15.4), (40.26, 19.1), (41.66, 20.5), (41.95, 20.5)]),
+    ("+3V3", _B, 0.3, [(59.75, 6.1), (59.75, 8.0)]),
+    ("MISO", _B, 0.2, [(74.99, 8.05), (74.99, 4.35)]),
+    ("MOSI", _B, 0.2, [(76.26, 10.0), (76.26, 4.35)]),
+    ("SCK", _B, 0.2, [(77.54, 9.35), (77.54, 4.35)]),
+    ("CS", _B, 0.2, [(78.81, 6.75), (78.81, 4.35)]),
+    ("+3V3", _B, 0.3, [(81.34, 6.1), (81.34, 4.35)]),
+    ("INT", _B, 0.2, [(81.35, 7.4), (81.35, 13.65)]),
+    ("+3V3", _B, 0.3, [(73.8, 6.1), (73.8, 13.65), (76.26, 13.65)]),
+]
+RIGHT_VIAS = [("GND", -8.55, 5.4), ("GND", -6.0, 3.2),
+              ("LED_EN", -9.0, 2.7), ("LED_EN", 46.61, 2.6), ("COL0", 36.5, 1.35), ("COL0", 36.5, 16.8), ("COL0", 41.7, 16.8),
+              ("+3V3", 12.6, 2.75), ("CS", 2.11, 3.3), ("INT", -10.7, 8.95), ("+3V3", 19.5, 6.1), ("INT", 21.5, 7.4),
+              ("MISO", 38.99, 8.05), ("MOSI", 40.26, 10.0), ("SCK", 41.54, 9.35), ("CS", 42.8, 6.75), ("+3V3", 45.34, 6.1),
+              ("INT", 45.34, 7.4), ("+3V3", 37.6, 6.1), ("+3V3", 59.75, 6.1), ("MISO", 74.99, 8.05), ("MOSI", 76.26, 10.0),
+              ("SCK", 77.54, 9.35), ("CS", 78.81, 6.75), ("+3V3", 81.34, 6.1), ("INT", 81.35, 7.4), ("+3V3", 73.8, 6.1)]
+PORT_BY = {"left": (LEFT_TRACKS, LEFT_VIAS), "right": (RIGHT_TRACKS, RIGHT_VIAS)}
+PORT_AT = {"right": (("U10", "1", -9.4, 8.15), ("U1", "11", 42.8, 4.35), ("U2", "11", 78.81, 4.35), ("R5", "2", 41.95, 18.5))}
 PORT_FENCE = ((-6.9, 9.4), (11.0, REAR))        # what the strip router must stay out of, both layers
 PORT_OWN_GND = re.compile(r"(?:J4|U2\d|D1)$")  # grounded by the list above, not by stitch()
 
@@ -702,15 +787,22 @@ def port_copper(r, name):
     _, sb = strip_frame(r.lines, r.origin, r.phi, r.inner)
     P = lambda x, t: r.at(sb + r.inner * (x + REC_A), t)
     for ref, pad, x, t in (("J4", "A1", -2.75, 16.82), ("J4", "B2", 2.4, 18.73), ("U21", "1", -6.3, 10.6), ("U22", "4", 10.3, 14.05),
-                           ("U20", "5", 13.937, 7.65), ("J1", "12", 7.6, 8.27)):
+                           ("U20", "5", 13.937, 7.65), ("J1", "12", 7.6, 8.27)) + PORT_AT.get(name, ()):
         q = b.FindFootprintByReference(ref).FindPadByNumber(pad).GetPosition()
         if math.dist((pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)), P(x, t)) > 0.02:
             sys.exit(f"port: {ref}.{pad} is not at ({x}, {t})")
     net = lambda n: b.FindNet("GND" if n == "GND" else "/" + n)
-    for n, layer, w, pts in PORT_TRACKS:
+    tracks, vias = PORT_BY[name]
+    for n, layer, w, pts in PORT_TRACKS + tracks:
         r.track(net(n), [P(*p) for p in pts], w, layer)
-    for n, x, t in PORT_VIAS:
+    for n, x, t in PORT_VIAS + vias:
         r.via(net(n), P(x, t))
+    if name in RAIL:                                        # the 220 R to LED1, and column 0 from its first key's via to the lane
+        k = min((k for k in r.keys if k.get("led") is not None), key=lambda k: k["led"])
+        ix, iy = r.pad(k, "LED", "2")[0]
+        r.track(net("LED_D0"), [P(-4.9, 2.2), P(-10.5, -3.4)] + [r.P(k, *p) for p in [(-10.2, 2.8), (-8.8, CAP_CH), (-5.6, CAP_CH),
+                                                                                        (ix - 1.6, iy), (ix, iy)]], W_SIG)
+        r.track(net("COL0"), [r.P(k, *COL_VIA), P(-7.76, 0.55)], 0.2, F)
     (x0, t0), (x1, t1) = PORT_FENCE
     z = pcbnew.ZONE(b)
     z.SetIsRuleArea(True)
@@ -995,7 +1087,7 @@ def main():
     if len(b.GetTracks()):
         sys.exit(f"{pcb.name} already has tracks; re-run tools/pcb_keys.py {name} --force first")
     keys, inner_sign, (lines, _, origin, phi, _) = frame(name)
-    r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR), name in FEED_BULK)
+    r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR), name in FEED_BULK, name)
     r.field()
     port_copper(r, name)
     print(f"{name}: key field, {r.count} locked segments and vias")
