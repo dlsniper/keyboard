@@ -133,7 +133,7 @@
             }
           },
           "int": {
-            "INTA": "INT (bay pin 7, open drain, 10k pull-up on the port board)",
+            "INTA": "INT (bay pin 7, open drain, 10k pull-up on this board)",
             "INTB": "not connected"
           },
           "interrupt_inputs": [
@@ -538,6 +538,6 @@
     }
   },
   "port_module": {
-    "note": "hardware/port-module has no expander; INT on the bay pin 7 has a 10k pull-up to 3V3 here (1k series to the cable), none in the hub"
+    "note": "for right and numpad (left has the port on board since 2026-12-16, same circuit); hardware/port-module has no expander; INT on the bay pin 7 has a 10k pull-up to 3V3 here (1k series to the cable), none in the hub"
   }
 }

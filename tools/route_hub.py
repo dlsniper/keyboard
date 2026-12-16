@@ -1265,7 +1265,7 @@ def seg_seg(a, b_):
     return min(pt(a[0], a[1], b_), pt(a[2], a[3], b_), pt(b_[0], b_[1], a), pt(b_[2], b_[3], a))
 
 
-def finish(b, pcb, name, extra=()):
+def finish(b, pcb, name, extra=(), anchor=None):
     """Close the connections KiCad's DRC still lists as open. Lee / A* on a 0.1 mm grid (0.05 mm for gaps under 6 mm)
     over F, In2 and B (never In1),
     0.2 mm tracks and 0.6 / 0.3 vias, obstacles taken from the board as it is (other nets' tracks, vias, pads, holes,
@@ -1274,12 +1274,20 @@ def finish(b, pcb, name, extra=()):
     see there) the autorouter's own tracks would stop counting as obstacles in a last try and those in the way be
     taken out. Zones are ignored: they are refilled afterwards. What it cannot close stays open for the next try of
     tools/route_hub.sh.
-    `extra`: (ref, pad) of GND pads that got no via; each is taken to the nearest GND via."""
+    `extra`: (ref, pad) of GND pads that got no via; each is taken to the nearest GND via.
+    `anchor`: (net -> item, inside(x, y)): an open end inside that area starts at the given item instead (left's port);
+    with it no via goes into an SMD pad (it would drain the solder; DRC does not say so)
+    and none closer than 0.5 mm, hole to hole, to one of the same net."""
     import heapq
     import json
     rpt = ROOT / "build" / "kicad-check" / f"{name}-finish.json"
     subprocess.run([CLI, "pcb", "drc", "--severity-all", "--format", "json", "-o", str(rpt), str(pcb)], capture_output=True)
     todo = json.loads(rpt.read_text())["unconnected_items"]
+    for u in todo if anchor else ():
+        for k, it in enumerate(u["items"][:2]):
+            m = re.search(r"\[(\S+)\]", it["description"])
+            if m and m.group(1) in anchor[0] and anchor[1](it["pos"]["x"], it["pos"]["y"]):
+                u["items"][k] = anchor[0][m.group(1)]
     gv = [t.GetPosition() for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetNetname() == "GND"]
     extra = list(extra)
     for u in todo:                                  # a GND pad that only its pour island holds: same cure
@@ -1366,6 +1374,8 @@ def finish(b, pcb, name, extra=()):
             if t.Type() == pcbnew.PCB_VIA_T:
                 p, r = t.GetPosition(), MM(t.GetWidth(F)) / 2
                 item("seg", (MM(p.x), MM(p.y), MM(p.x), MM(p.y), r), (0, 1, 2), n)
+                if anchor and n == net:                         # use the net's old via or keep 0.5 mm between the holes
+                    stamp(vblock, "seg", (MM(p.x), MM(p.y), MM(p.x), MM(p.y), MM(t.GetDrillValue()) / 2), 0.15 + 0.5 + 0.05)
             elif t.GetLayer() in layers:
                 item("seg", (MM(t.GetStart().x), MM(t.GetStart().y), MM(t.GetEnd().x), MM(t.GetEnd().y), MM(t.GetWidth()) / 2),
                      (layers.index(t.GetLayer()),), n)
@@ -1377,6 +1387,8 @@ def finish(b, pcb, name, extra=()):
                 if att == pcbnew.PAD_ATTRIB_SMD:
                     if p.IsOnLayer(F) or p.IsOnLayer(B):
                         item("box", g, (0,) if p.IsOnLayer(F) else (2,), p.GetNetname())
+                        if anchor and p.GetNetname() == net:    # no via in a solder pad, the net's own included
+                            stamp(vblock, "box", g, 0.35)
                 else:
                     item("box", g, (0, 1, 2), p.GetNetname() if att == pcbnew.PAD_ATTRIB_PTH else "-", 0.2 if att == pcbnew.PAD_ATTRIB_NPTH else 0.0)
         for zn in b.Zones():                                    # rule areas that take no tracks (LED windows, standoffs)

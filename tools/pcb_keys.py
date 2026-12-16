@@ -12,6 +12,7 @@ What it does, all from data (a changed layout or decision is a re-run):
   and the LED's 100 n west of it; stabiliser holes for keys of 2u and more;
 - board outline with straight edges (user, 2026-11-13): outer, front (parallel to the bottom row), inner (along
   the split) and rear (parallel to the F-row chord, REAR mm behind the caps: the full-width rear strip);
+- a board whose schematic has the USB-C port (tools/sch_keys.py MERGED): its parts on the back of the bay (PORT);
 - rear strip: port bay at the inner end (2x6 header on the FRONT side, pins up, user 2026-11-13), expander,
   LED rail switch, passives, spare header; provisional M2 holes (user: place now, the case may move them at M3);
 - writes the board-house rules (D6: JLCPCB, they assemble; all SMD parts on the back) into the .kicad_pro.
@@ -65,6 +66,31 @@ SCREW_KEEP = 7.0        # screw seat (user, 2026-11-23): a circle of this diamet
 # Port bay, frozen: local frame (a along the rear edge towards the inner end, t rearwards from the F-row cap
 # line), origin on the bay centre line. Port board about 30 x 25 mm; its receptacle looks out of the rear edge.
 BAY = {"width": 30.0, "header": (0.0, 7.0), "screws": ((-11.5, 20.0), (9.0, 20.0))}
+# The USB-C port on the key board itself (user, 2026-12-16; boards that have it: MERGED in tools/sch_keys.py, read here from
+# the netlist). Receptacle under the board with every other SMD part, between the two bay screws, mouth to the rear. Frame
+# PORT: x from its centre line (bay a = x + REC_A), t as the bay's. (ref prefix, nets, x, t, angle). The ESD arrays stand
+# left and right of the wiring that leaves the receptacle, the regulator's group on the split side of the header, away
+# from the expander on `left`. Copper: tools/route_keys.py port_copper.
+REC_A = -1.25
+REC_T = REAR - 3.26     # footprint origin: mouth 0.53 mm past the board edge (RECEPTACLE_EDGE in tools/pcb_hub.py)
+PORT = [
+    ("U", ("INT_CONN", "LED_DIN", "CS_CONN", "CC1", "GND"), -5.0, 11.55, 0),
+    ("U", ("MISO_CONN", "SCK", "MOSI", "CC2", "GND"), 9.0, 13.1, 0),
+    ("D", ("+5V", "+5V", "+5V", "GND", "GND", "GND", "GND"), -9.2, 12.55, 0),      # VBUS TVS
+    ("R", ("CC1", "GND"), -7.6, 14.9, 180),
+    ("R", ("CC2", "GND"), 13.3, 14.05, 0),
+    ("R", ("CS", "CS_CONN"), 2.2, 10.4, 0),
+    ("R", ("MISO", "MISO_CONN"), 6.1, 10.2, 0),
+    ("R", ("INT", "INT_CONN"), -9.35, 10.2, 180),
+    ("R", ("+3V3", "INT"), -12.3, 9.3, 90),
+    ("C", ("+3V3", "GND"), -12.6, 13.0, 0),
+    ("U", ("+5V", "+5V", "GND", "+3V3_LDO"), 12.8, 8.6, 0),
+    ("C", ("+5V", "GND"), 13.1, 11.5, 0),
+    ("C", ("+3V3_LDO", "GND"), 12.8, 5.7, 180),
+    ("D", ("+3V3", "+3V3_LDO"), 12.8, 3.4, 0),
+    ("R", ("+3V3", "CS"), 4.0, 3.3, 180),
+    ("C", ("CS", "GND"), -0.1, 3.3, 180),
+]
 
 # D6 (user, 2026-11-13): JLCPCB makes and assembles. Their 2-layer limits with margin.
 RULES = {"min_clearance": 0.15, "min_track_width": 0.15, "min_via_diameter": 0.5, "min_via_annular_width": 0.13,
@@ -388,6 +414,35 @@ def strip_frame(lines, origin, phi, inner_sign):
     return at, sb
 
 
+def place_port(bd, at, sb, A, inner_sign):
+    """The USB-C port's parts, on the back (PORT); nothing on a board whose schematic has no receptacle."""
+    j = next((r for r, c in bd.comps.items() if c["value"].startswith("USB-C 24P")), None)
+    if j is None:
+        return []
+    P = lambda x, t: at(sb + inner_sign * (x + REC_A), t)
+    bd.place(j, *P(0.0, REC_T), A, back=True)
+    for prefix, nets, x, t, ang in PORT:
+        got = [r for r in bd.comps if r not in bd.placed and r.rstrip("0123456789") == prefix
+               and sorted(n.lstrip("/") for n in bd.comps[r]["nets"].values() if not n.startswith("unconnected")) == sorted(nets)]
+        if prefix == "C" and nets == ("+3V3", "GND") or prefix == "C" and nets == ("+5V", "GND"):
+            got = [r for r in got if bd.comps[r]["value"] == "1u"]             # not the expander's 100 n, the rail's 10 u
+        if len(got) != 1:
+            sys.exit(f"port part {prefix} on {nets}: {got}")
+        bd.place(got[0], *P(x, t), A + ang, back=True)
+    a1, want = bd.pad_xy(j, "A1"), P(-2.75, REC_T - 4.92)
+    z = pcbnew.ZONE(bd.b)                                       # rule area PORT forbids nothing: the board's rules allow 0.15 mm in it
+    z.SetIsRuleArea(True)
+    z.SetLayerSet(pcbnew.LSET.AllCuMask())
+    z.SetZoneName("PORT")
+    for f in (z.SetDoNotAllowTracks, z.SetDoNotAllowVias, z.SetDoNotAllowPads, z.SetDoNotAllowZoneFills, z.SetDoNotAllowFootprints):
+        f(False)
+    z.Outline().NewOutline()
+    for x, t in ((-6.9, 9.4), (11.0, 9.4), (11.0, REAR - 0.5), (-6.9, REAR - 0.5)):
+        z.Outline().Append(vec(*P(x, t)))
+    bd.b.Add(z)
+    return [] if math.dist(a1, want) < 0.01 else [f"{j}: A1 at {a1}, want {want}"]
+
+
 def place_strip(bd, lines, origin, phi, inner_sign, keys):
     """Rear strip. Local frame: s along the rear edge from the outer board edge towards the split, t rearwards."""
     at, sb = strip_frame(lines, origin, phi, inner_sign)
@@ -402,6 +457,8 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
     fp.Move(vec(want[0] - pcbnew.ToMM(c.x), want[1] - pcbnew.ToMM(c.y)))
     for a, t in BAY["screws"]:                                  # one port board for all modules: the bay itself is
         bd.mech(HOLE_FP, "H", *at(sb + inner_sign * a, t))      # never mirrored, only its place in the strip is
+    for e in place_port(bd, at, sb, A, inner_sign):
+        sys.exit(e)
     # expander(s), outwards of the bay, long axis along s. Where the rows start at the bay end (`right`: the LED supply
     # enters the field at the split edge) the rail switch sits between the bay and the first chip, so +5V does not
     # cross the strip and come back
@@ -507,6 +564,22 @@ DRU = """(version 1)
 """
 
 
+DRU_PORT = """# The USB-C port on the key board: the receptacle's own land pattern (0.16 mm between its through-pins, 0.125 mm annular
+# ring, 0.40 mm hole to hole; as on port-module) and 0.15 mm (D6, JLCPCB) in place of the net classes' 0.2 in rule area PORT.
+(rule "port wiring"
+  (condition "A.intersectsArea('PORT') && B.intersectsArea('PORT')")
+  (constraint clearance (min 0.15mm)))
+(rule "module port receptacle pins"
+  (condition "A.memberOfFootprint('J4')")
+  (constraint annular_width (min 0.1mm))
+  (constraint hole_to_hole (min 0.2mm))
+  (constraint edge_clearance (min 0.2mm)))
+(rule "connector silk may reach the board edge"
+  (condition "A.Type == 'Graphic' && A.memberOfFootprint('J4') && B.Layer == 'Edge.Cuts'")
+  (constraint silk_clearance (min -1mm)))
+"""
+
+
 def as_kicad(classes):
     """Net classes as KiCad itself saves them (Default first, the rest by name; keys in alphabetical order, with its empty
     "tuning_profile"): written any other way, opening and saving a project in KiCad changes the .kicad_pro without
@@ -514,8 +587,8 @@ def as_kicad(classes):
     return [dict(sorted({"tuning_profile": "", **c}.items())) for c in sorted(classes, key=lambda c: (c["name"] != "Default", c["name"]))]
 
 
-def write_rules(name):
-    (HW / name / f"{name}.kicad_dru").write_text(DRU)
+def write_rules(name, port=False):
+    (HW / name / f"{name}.kicad_dru").write_text(DRU + (DRU_PORT if port else ""))
     p = HW / name / f"{name}.kicad_pro"
     pro = json.loads(p.read_text())
     pro.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {}).update(RULES)
@@ -557,7 +630,7 @@ def main():
         if not inside(lines, (pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)), 1.0):
             errors.append(f"{ref} is outside the outline")
     pcbnew.SaveBoard(str(bd.path), bd.b)
-    write_rules(name)
+    write_rules(name, any(c["value"].startswith("USB-C 24P") for c in bd.comps.values()))
     xs, ys = [c[0] for c in corners], [c[1] for c in corners]
     print(f"{name}: {len(bd.placed)} schematic parts + {bd.extra} board-only (stabilisers, holes); "
           f"outline {max(xs) - min(xs):.1f} x {max(ys) - min(ys):.1f} mm bounding box, "

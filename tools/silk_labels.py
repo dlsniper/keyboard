@@ -322,6 +322,9 @@ def add(b, name):
             fp = fps[ref]
             L.pin1(fp)
             L.text_near(f"hdr/{ref}", [label], fp.IsFlipped(), fp_box(fp), angles=along(fp))
+        for ref, fp in sorted(fps.items()):    # USB-C receptacle (left since the port merge, 2026-12-16): bottom side, by its part
+            if ref.startswith("J") and "USB_C_Receptacle" in fp.GetFPIDAsString():
+                L.text_near(f"usbc/{ref}", ["USB-C"], fp.IsFlipped(), fp_box(fp), angles=along(fp))
     elif name == "battery":                    # CHAIN UP header (top), CHAIN DOWN target pads (bottom)
         L.pin1(fps["J1"])
         L.pin1(fps["J2"])

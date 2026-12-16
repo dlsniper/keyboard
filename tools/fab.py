@@ -31,10 +31,19 @@ KEY_ASM = ("All SMD parts are on the BOTTOM side (hot-swap sockets, diodes, reve
            "windows, expander, rail switch). The two pin headers go on the TOP side, by hand.")
 # name: layers, inner copper oz (None for 2 layers), boards per keyboard, assembly, extra notes
 BOARDS = {
-    "left": (2, None, "1", KEY_ASM, []),
+    "left": (2, None, "1",
+             KEY_ASM.replace("rail switch). The two pin headers", "rail switch, and since the port merge of 2026-12-16 the USB-C receptacle J4, "
+                             "the 3.3 V regulator U20, the ESD arrays U21 / U22, the VBUS TVS D1, the Schottky D2 and their passives). "
+                             "The two pin headers (J1 bay, always fitted, and J2 spare)") + " J4 is assembled by JLC: its tails are reflowed.",
+             ["Port merged into the key board (user, 2026-12-16): the module-side USB-C port of `port-module` sits on this 2-layer board, "
+              "lead-free HASL (no ENIG, no inner copper).",
+              "Receptacle J4 Shou Han TYPE-C 24P QCHT (JLC C456013, bottom side): 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring), "
+              "0.5 mm pitch SMD row on HASL: ask the board house (docs/board-house-questions.md).",
+              "Hole to hole: 0.40 mm between the receptacle's own 0.4 mm holes (its drawing); no via pair under 0.50 mm.",
+              "AP2112K-3.3 (U20, SOT-23-5) feeds +3V3 through the Schottky D2 B5819W, so a pod's 3.3 V on the bay header cannot feed back into it."]),
     "right": (2, None, "1", KEY_ASM + " J3 (dial connector) is on the bottom.", []),
     "numpad": (2, None, "1", KEY_ASM, []),
-    "port-module": (4, 1.0, "3 (one per key module)",
+    "port-module": (4, 1.0, "2 (right and numpad; left carries its own port since 2026-12-16)",
                     "SMD parts and the USB-C receptacle (SMD + through-hole pins) on the TOP side; the 2x6 socket J2 on the BOTTOM side, by hand.",
                     ["Inner copper 1 oz (user, 2026-11-14): +5V runs on inner 2.",
                      "Receptacle Shou Han TYPE-C 24P QCHT (JLC C456013): 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring): ask the board house.",

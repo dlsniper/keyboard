@@ -16,6 +16,16 @@ posts, printed spacers, plate; tray wall to just above the plate. Port bay: the 
 the key board on its 2x6 header, on two printed sleeves; one long M2 screw at each bay hole goes through cover
 pillar, port board, sleeve and key board into the tray's insert. The cover carries the cable opening and prints
 upside down without supports.
+
+Port merged into the key board (MERGED; left since PCB session 2 of the cost study, 2026-12-16, right and numpad
+later): the USB-C receptacle (Shou Han TYPE-C 24P QCHT) hangs under the key board, mouth to the rear, REC_OUT past the
+board's rear edge. Wired: a CLOSED window in the tray's rear wall (WIN_H high on the receptacle's axis, WIN_IN to the
+split side, WIN_IN + WIN_ANGLED to the outer side, so a side-angled plug's head fits) and a GROOVE in the wall's
+inside face from there to the wall top, so the board drops in past the wall with the mouth standing out. The bay
+header stays fitted and the cover stays as tall as before, its cable opening closed; the sleeves are PORT_T longer
+(they stand where the port board stood), so the cover, its pillars and the M2 x 22 screws do not change. Pod: the
+receptacle is dead behind the battery rail: the groove only, no window. Posts and the bosses from below keep clear of
+the receptacle's body (REC_KEEP) and, through the dump, of every back-side pad.
 """
 import json
 import math
@@ -61,6 +71,16 @@ SKIRT_GAP = 0.3        # skirts end this far above the plate
 PLUG_W, PLUG_H = 13.5, 7.5     # cable opening: lets a 12.35 x 6.5 mm USB-C overmould in
 PILLAR_D0, PILLAR_D1 = 4.6, 6.4    # cover pillar on the port board / under the cover top
 HEAD_D, HEAD_H = 4.2, 2.2      # M2 socket head recess
+# ---- port merged into the key board (user, 2026-12-16, PCB session 2): per module; the others keep the port board
+MERGED = {"left"}
+REC_OUT, REC_PEG = 0.53, 8.15  # receptacle under the key board: mouth past the board's rear edge; pegs to mouth (Shou Han TYPE-C 24P QCHT)
+WIN_H, WIN_IN, WIN_ANGLED, WIN_R = 7.5, 6.75, 12.0, 1.2   # rear-wall window: height on the axis; reach from the centre line to the split
+                               # side; extra reach to the outer side for a side-angled plug's head; corner radius (2.0 would touch
+                               # the head's box corners: 0.25 mm of air above and below it)
+GROOVE_W, MOUTH_AIR, WALL_MIN = 9.6, 0.3, 1.2   # groove in the wall's inside face: width; air in front of the mouth; least wall behind it
+PLUG = (12.35, 6.5, 20.0)      # straight plug's overmould (USB Type-C at most), length modelled for the checks
+HEAD = (7.0, 6.2, 18.0, 12.0)  # side-angled plug's head as a box: height on the axis, reach to the split / outer side, length from the mouth
+HDR_BODY, HDR_PIN = 2.54, 8.54  # bay header on a merged board: plastic body, pin tops above the board top
 TILT = (4.0, 7.0)      # negative tilt: screwed-on front foot bars, swappable (user, 2026-11-14); flat = no bar
 BUMP_H = 2.2           # Bumpon height: the bar's underside is the desk plane less its own Bumpons
 BAR_DEPTH = 18.0
@@ -174,6 +194,11 @@ def build(name):
     P = [c(p) for p in d["corners"]]              # front x outer, outer x rear, rear x inner, inner x front
     side = 2 if name == "numpad" else 0           # the rail's side leg: on the numpad's bay side (its right), on left / right the outer side
     Tq = offs(P, [CLEAR + WALL] * 4)
+    sg = d.get("inner_sign", 1)                   # the bay is at the inner end: +sg points to the split side
+    merged = name in MERGED
+    t_mouth = d["rear"] + REC_OUT
+    z_rec = Z_BOARD - REC_H / 2                   # merged: receptacle axis (under the key board)
+    rec_keep = [(REC_A - REC_W / 2, REC_A + REC_W / 2, t_mouth - REC_PEG, t_mouth)] if merged else []
 
     # ---- board, plate, port board, caps (reference solids)
     board = prism(board_f, Z_BOARD, Z_BTOP)
@@ -189,6 +214,16 @@ def build(name):
                       B(REC_A - REC_W / 2, pt1)]), Z_PORT_TOP, Z_PORT_TOP + REC_H)
     hdr = prism(poly([B(-7.7, 4.4), B(7.7, 4.4), B(7.7, 9.6), B(-7.7, 9.6)]), Z_BTOP, Z_PORT)
     port = Part.makeCompound([port, rec, hdr])
+    bbox = lambda a0, a1, t0, t1, z0, z1: prism(poly([B(min(a0, a1), min(t0, t1)), B(max(a0, a1), min(t0, t1)),
+                                                     B(max(a0, a1), max(t0, t1)), B(min(a0, a1), max(t0, t1))]), z0, z1)
+    mref = {}
+    if merged:                                    # receptacle under the key board; wired: the bay header alone and two plugs
+        mref["usb"] = bbox(REC_A - REC_W / 2, REC_A + REC_W / 2, t_mouth - REC_PEG, t_mouth, Z_BOARD - REC_H, Z_BOARD)
+        if VARIANT != "pod":
+            port = Part.makeCompound([bbox(-7.7, 7.7, 4.4, 9.6, Z_BTOP, Z_BTOP + HDR_BODY),
+                                      bbox(-6.67, 6.67, 5.41, 8.59, Z_BTOP + HDR_BODY, Z_BTOP + HDR_PIN)])
+            mref["plug"] = bbox(REC_A - PLUG[0] / 2, REC_A + PLUG[0] / 2, t_mouth, t_mouth + PLUG[2], z_rec - PLUG[1] / 2, z_rec + PLUG[1] / 2)
+            mref["plug-angled"] = bbox(REC_A + sg * HEAD[1], REC_A - sg * HEAD[2], t_mouth, t_mouth + HEAD[3], z_rec - HEAD[0] / 2, z_rec + HEAD[0] / 2)
     caps = []
     for k in d["keys"]:
         if k["kind"] != "switch":
@@ -224,6 +259,8 @@ def build(name):
             return False
         if any((p - q).Length - s / 2 < m for q, s in pads_b) or any((p - h).Length < m + BOSS_D / 2 for h in holes):
             return False
+        if any(a0 - m < aa(p) < a1 + m and t0 - m < tt(p) < t1 + m for a0, a1, t0, t1 in rec_keep):
+            return False                          # merged: the receptacle's body (its pads come with the next dump)
         return not any(x0 - m < p.x < x1 + m and y0 - m < p.y < y1 + m for x0, x1, y0, y1 in boxes)
     aa = lambda p: (p - b0).dot(ua)
     tt = lambda p: (p - b0).dot(ut)
@@ -260,6 +297,16 @@ def build(name):
         a_d = aa(c((dial["x"], dial["y"])))
         tray = tray.cut(prism(poly([B(a_d - 8.5, d["rear"]), B(a_d - 1.5, d["rear"]), B(a_d - 1.5, d["rear"] + CLEAR + 1.4),
                                     B(a_d - 8.5, d["rear"] + CLEAR + 1.4)]), FLOOR, Z_WALL + 1))
+    if merged:                                    # groove (both variants) and, wired, the closed window in the rear wall
+        tw_ = d["rear"] + CLEAR
+        tray = tray.cut(bbox(REC_A - GROOVE_W / 2, REC_A + GROOVE_W / 2, tw_ - 0.5, t_mouth + MOUTH_AIR, FLOOR, Z_WALL + 1))
+        if VARIANT != "pod":
+            w0, w1 = sorted((REC_A + sg * WIN_IN, REC_A - sg * (WIN_IN + WIN_ANGLED)))
+            win = Part.makeBox(w1 - w0, WALL + 1.0, WIN_H, V(w0, tw_, z_rec - WIN_H / 2))
+            win = win.makeFillet(WIN_R, [e for e in win.Edges if abs(e.tangentAt(e.FirstParameter).y) > 0.99])
+            win.rotate(V(0, 0, 0), V(0, 0, 1), math.degrees(math.atan2(ua.y, ua.x))); win.translate(b0)
+            tray = tray.cut(win)
+        assert (d["rear"] + CLEAR + WALL) - (t_mouth + MOUTH_AIR) >= WALL_MIN, "too little wall behind the groove"
     tray0 = tray
     if VARIANT == "pod":
         dist = [CLEAR + WALL] * 4
@@ -313,7 +360,6 @@ def build(name):
         bars[f"tilt{ang:.0f}"] = (bar.removeSplitter(), -zz(min(tt(p) for p in foot_boss)))
 
     # ---- bay cover
-    sg = d.get("inner_sign", 1)                   # the bay is at the inner end: its open side (skirt) faces the outer end
     half = lambda a0, t0: poly([B(sg * a0, t0), B(sg * FAR, t0), B(sg * FAR, FAR), B(sg * a0, FAR)])
     region = outer_f.common(half(SKIRT_A[0], SKIRT_T[0]))
     void = cavity_f.common(half(SKIRT_A[1], SKIRT_T[1]))
@@ -325,11 +371,13 @@ def build(name):
     for s in bay_screws:
         cover = cover.cut(cyl(s, SCREW_D, Z_PORT_TOP - 1, Z_COVER + 1)).cut(cyl(s, HEAD_D, Z_COVER - HEAD_H, Z_COVER + 1))
     zc = Z_PORT_TOP + REC_H / 2
-    win = Part.makeBox(PLUG_W, 12.0, PLUG_H, V(REC_A - PLUG_W / 2, pt1 - 3.0, zc - PLUG_H / 2))
-    win = win.makeFillet(2.0, [e for e in win.Edges if abs(e.tangentAt(e.FirstParameter).y) > 0.99])
-    ang = math.degrees(math.atan2(ua.y, ua.x))
-    win.rotate(V(0, 0, 0), V(0, 0, 1), ang); win.translate(b0)
-    cover = cover.cut(win).removeSplitter()
+    if not merged:                                # merged: the cable opening is closed (plain rear wall)
+        win = Part.makeBox(PLUG_W, 12.0, PLUG_H, V(REC_A - PLUG_W / 2, pt1 - 3.0, zc - PLUG_H / 2))
+        win = win.makeFillet(2.0, [e for e in win.Edges if abs(e.tangentAt(e.FirstParameter).y) > 0.99])
+        ang = math.degrees(math.atan2(ua.y, ua.x))
+        win.rotate(V(0, 0, 0), V(0, 0, 1), ang); win.translate(b0)
+        cover = cover.cut(win)
+    cover = cover.removeSplitter()
 
     # ---- dial (right; user, 2026-11-14): the dial board (hardware/dial, 20 x 34 mm) lies on the plate, long end to the
     # rear; two M2 screws (front M2 x 6, rear M2 x 10 through the hood) into nuts held by a printed frame between key
@@ -392,7 +440,8 @@ def build(name):
     # ---- small printed parts
     tube = lambda p, dia, z0, z1: cyl(p, dia, z0, z1).cut(cyl(p, SCREW_D, z0 - 1, z1 + 1))
     spacers = Part.makeCompound([tube(h, SPACER_D, Z_BTOP, Z_PLATE) for h in plate_holes])
-    sleeves = Part.makeCompound([tube(s, PILLAR_D0, Z_BTOP, Z_PORT) for s in bay_screws])
+    z_sleeve = Z_PORT_TOP if merged and VARIANT != "pod" else Z_PORT      # merged, wired: the sleeves stand where the port board stood
+    sleeves = Part.makeCompound([tube(s, PILLAR_D0, Z_BTOP, z_sleeve) for s in bay_screws])
 
     # ---- fit-print pieces (cut from the tray)
     bb = tray.BoundBox
@@ -406,6 +455,7 @@ def build(name):
     parts.update({k_: v[0] for k_, v in bars.items()})
     parts.update(dparts)
     refs = {"board": board, "plate": plate, "port": port, "caps": caps}
+    refs.update(mref)
     if dref:
         refs["dial"] = dref
     fits = {"fit-bay": fit_bay, "fit-front": fit_front, "fit-plate": fit_plate, "fit-plate-strip": fit_strip}
@@ -421,17 +471,22 @@ def build(name):
     bb = parts["tray"].BoundBox
     rep.append(f"{name}: tray {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.1f} mm; cover top at {Z_COVER:.2f}, "
                f"plate top {Z_PTOP:.2f}, cap tops about {Z_PTOP + CAP_Z[1]:.1f}")
-    rep.append(f"levels: board {Z_BOARD:.2f}-{Z_BTOP:.2f}, plate {Z_PLATE:.2f}-{Z_PTOP:.2f}, wall top {Z_WALL:.2f}, "
-               f"port board {Z_PORT:.2f}-{Z_PORT_TOP:.2f}, receptacle axis {zc:.2f}")
+    if merged and VARIANT != "pod":
+        rep.append(f"levels: board {Z_BOARD:.2f}-{Z_BTOP:.2f}, plate {Z_PLATE:.2f}-{Z_PTOP:.2f}, wall top {Z_WALL:.2f}, "
+                   f"bay header pins to {Z_BTOP + HDR_PIN:.2f}, receptacle axis {z_rec:.2f} (under the key board)")
+    else:
+        rep.append(f"levels: board {Z_BOARD:.2f}-{Z_BTOP:.2f}, plate {Z_PLATE:.2f}-{Z_PTOP:.2f}, wall top {Z_WALL:.2f}, "
+                   f"port board {Z_PORT:.2f}-{Z_PORT_TOP:.2f}, receptacle axis {zc:.2f}")
     rep.append(f"{len(holes)} bosses with inserts from the top ({len(plate_holes)} through the plate, 2 in the bay), {len(under)} with inserts from below "
                f"(2 at the front for the tilt bar{', 2 at the rear for the tent base' if rear_boss else ''}), {len(posts)} support posts, 4 feet")
     if dref:
         rep.append(f"dial: board on the plate {Z_PTOP:.2f}-{zt:.2f}, shaft top {zt + 15.0:.1f} (15 mm shaft), hood top {zh:.1f}; screws M2 x 6 (front) and "
                    f"M2 x 10 (rear, through the hood) into nuts in the frame ({zf0:.2f}-{zf1:.2f}); wire notch 7.0 x 1.4 mm in the rear wall")
     rep.append(f"screws: plate M2 x {PLATE_T + (Z_PLATE - Z_BTOP) + PCB_T + 4:.1f} for a full insert (M2 x 10); "
-               f"bay M2 x {(Z_COVER - HEAD_H - Z_PORT_TOP) + PORT_T + PORT_GAP + PCB_T + 4:.1f} for a full insert (M2 x 22)")
+               f"bay M2 x {(Z_COVER - HEAD_H - Z_PORT_TOP) + PORT_T + PORT_GAP + PCB_T + 4:.1f} for a full insert (M2 x 22)"
+               + (" (through cover pillar, sleeve and key board)" if merged and VARIANT != "pod" else ""))
     rep.append("tilt bars (M2 x 6 into 2 inserts set from below): " + ", ".join(f"{k_} {v[1]:.1f} mm at the screws" for k_, v in bars.items()))
-    rep.append(f"spacers {Z_PLATE - Z_BTOP:.2f} mm, bay sleeves {PORT_GAP:.2f} mm")
+    rep.append(f"spacers {Z_PLATE - Z_BTOP:.2f} mm, bay sleeves {z_sleeve - Z_BTOP:.2f} mm")
     bb = pplate.BoundBox
     far = max(((a - b).Length, i, j) for i, a in enumerate(plate_holes) for j, b in enumerate(plate_holes))
     wa, wb, tk, hr = 19.05 - 14.1, 19.05 - 15.6, pp["thickness"], zs - Z_BTOP - RIB_GAP      # weakest section: through a row of cut-outs
@@ -468,6 +523,50 @@ def build(name):
         pose = ps.build(dict(globals(), **locals()), parts, refs)
         pairs += pose[0]
         rep += pose[1]
+    if merged:                                    # receptacle (and wired: the plugs) against every part near or under the tray
+        tr = parts["tray"]
+
+        def probe(a0, t0, z0, a1, t1, z1):
+            """Material of the tray along a line, as (from, to) distances from its start."""
+            p0, p1 = B(a0, t0) + V(0, 0, z0), B(a1, t1) + V(0, 0, z1)
+            return sorted(tuple(sorted(((v.Point - p0).Length for v in e_.Vertexes))) for e_ in tr.common(Part.makeLine(p0, p1)).Edges)
+
+        def gap(mat, x):                          # the air interval round x between material intervals
+            lo = max([m[1] for m in mat if m[1] <= x], default=float("nan"))
+            return lo, min([m[0] for m in mat if m[0] >= x], default=float("nan"))
+        tw_ = d["rear"] + CLEAR
+        z_up = (z_rec + WIN_H / 2 + Z_WALL) / 2 if VARIANT != "pod" else Z_WALL - 2.0
+        g_t = [m for m in probe(REC_A, 20.0, z_up, REC_A, 80.0, z_up) if m[1] > 4.0]
+        g_a = gap(probe(-40.0, tw_ + 0.2, z_up, 40.0, tw_ + 0.2, z_up), REC_A + 40.0)
+        gb = 20.0 + g_t[0][0]
+        line = (f"USB-C on the key board (merged): receptacle a = {REC_A - REC_W / 2:.2f} .. {REC_A + REC_W / 2:.2f}, t = {t_mouth - REC_PEG:.2f} .. "
+                f"{t_mouth:.2f} (mouth {REC_OUT} past the board edge), z {Z_BOARD - REC_H:.2f} .. {Z_BOARD:.2f}, axis {z_rec:.2f}; groove in the rear wall's "
+                f"inside face a = {g_a[0] - 40.0:.2f} .. {g_a[1] - 40.0:.2f} ({g_a[1] - g_a[0]:.2f} wide), {gb - tw_:.2f} deep, {gb - t_mouth:.2f} mm of air "
+                f"in front of the mouth, wall behind it {g_t[0][1] - g_t[0][0]:.2f} mm (at z {z_up:.1f})")
+        if VARIANT != "pod":
+            wa = gap(probe(-60.0, tw_ + WALL / 2, z_rec, 60.0, tw_ + WALL / 2, z_rec), REC_A + 60.0)
+            wz = gap(probe(REC_A, tw_ + WALL / 2, -1.0, REC_A, tw_ + WALL / 2, 30.0), z_rec + 1.0)
+            line += (f"; closed window a = {wa[0] - 60.0:.2f} .. {wa[1] - 60.0:.2f} ({wa[1] - wa[0]:.2f} wide: {abs(REC_A - (wa[0] if sg < 0 else wa[1]) + 60.0):.2f} "
+                     f"to the split side, {abs(REC_A - (wa[1] if sg < 0 else wa[0]) + 60.0):.2f} to the outer side), z {wz[0] - 1.0:.2f} .. {wz[1] - 1.0:.2f} "
+                     f"(corners r {WIN_R}); wall {Z_WALL - (wz[1] - 1.0):.2f} high over it ({g_t[0][1] - g_t[0][0]:.2f} thick at the groove), "
+                     f"{wz[0] - 1.0:.2f} under it; bay cover's cable opening closed")
+            hd = mref["plug-angled"]
+            ins = Part.makeCompound([cyl(p, INSERT_D, -1, FOOT_INSERT) for p in rear_boss])
+            ft = Part.makeCompound([cyl(q, FOOT_D, -BUMP_H, FOOT_DEPTH) for q in feet])
+            line += (f"; angled head (box {HEAD[0]} high, {HEAD[1]} / {HEAD[2]} mm to the split / outer side, {HEAD[3]} long): "
+                     f"{hd.distToShape(ins)[0]:.1f} mm to the nearest rear-boss insert, {hd.distToShape(ft)[0]:.1f} to the nearest foot")
+        else:
+            line += "; no window (the rail stands behind the wall): wall from the groove to the next cavity " + ", ".join(
+                f"{m[1] - m[0]:.2f} mm (t {20.0 + m[0]:.2f} .. {20.0 + m[1]:.2f})" for m in g_t[:1]) + \
+                f"; receptacle {mref['usb'].distToShape(refs['power'])[0]:.1f} mm from the power board"
+            mat = probe(REC_A, 20.0, z_rec, REC_A, 80.0, z_rec)
+            line += f"; at the axis: wall {mat[0][1] - mat[0][0]:.2f} mm, then air from t {20.0 + mat[0][1]:.2f}" if mat else ""
+        rep.append(line)
+        near_ = ["tray", "cover"] + [k_ for k_ in parts if k_.startswith(("tilt", "tent", "palm"))]
+        refs_ = ["usb", "plug", "plug-angled"] if VARIANT != "pod" else ["usb"]
+        pairs += [(a_, parts[a_], r_, refs[r_]) for r_ in refs_ for a_ in near_]
+        if VARIANT == "pod":
+            pairs += [(r_, refs[r_], "usb", refs["usb"]) for r_ in ("power", "cells")] + [(a_, parts[a_], "usb", refs["usb"]) for a_ in ("lid-rear", "lid-side")]
     for na, a, nb, b in pairs:
         vol = a.common(b).Volume
         if vol > 0.01:
@@ -481,7 +580,8 @@ def build(name):
 
 COLOURS = {"tray": (0.25, 0.27, 0.30), "cover": (0.85, 0.45, 0.10), "spacers": (0.9, 0.8, 0.1), "sleeves": (0.9, 0.8, 0.1),
            "board": (0.05, 0.35, 0.15), "plate": (0.75, 0.70, 0.50), "plate-print": (0.80, 0.25, 0.25), "port": (0.10, 0.45, 0.25), "caps": (0.85, 0.85, 0.88), "dial-hood": (0.85, 0.45, 0.10), "dial-frame": (0.9, 0.8, 0.1), "dial": (0.10, 0.45, 0.25), "tilt4": (0.85, 0.45, 0.10), "tilt7": (0.6, 0.3, 0.1),
-           "palm": (0.35, 0.55, 0.75), "tent7-long": (0.85, 0.45, 0.10)}
+           "palm": (0.35, 0.55, 0.75), "tent7-long": (0.85, 0.45, 0.10), "usb": (0.75, 0.75, 0.78), "plug": (0.15, 0.15, 0.15),
+           "plug-angled": (0.15, 0.15, 0.15)}
 SHOWN = ("tent7-long",)    # of the pose parts that share a place (tent*, tiltp*), the GUI shows these
 
 
@@ -500,7 +600,7 @@ def main():
         o = doc.addObject("Part::Feature", n_); o.Shape = s
         if App.GuiUp:
             o.ViewObject.ShapeColor = COLOURS.get(n_, (0.5, 0.5, 0.55))
-            if n_ == "caps":
+            if n_ in ("caps", "plug", "plug-angled"):
                 o.ViewObject.Transparency = 60
             if (n_.startswith("tent") or n_.startswith("tiltp")) and n_ not in SHOWN:
                 o.ViewObject.Visibility = False

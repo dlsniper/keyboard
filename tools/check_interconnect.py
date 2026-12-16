@@ -9,6 +9,12 @@ Reads the PARTS tables of the sch_*.py scripts (the schematics' source of truth)
      error unless allowlisted with its reason (spec §6 table);
   5. every power net has >= 2 contacts, and every non-GND net on >= 2 contacts is a power net;
   6. pin counts are unique per header type (the battery pair shares 4 by design).
+  7. hub port wire plan (added 2026-12-16): every hub receptacle pin (sch_hub.RECEPTACLE_HUB), through the cable's
+     crossing, meets the module-side net the plan names (sch_keys.RECEPTACLE), and the board at the far end really
+     has it: wired `left` on its own receptacle J4, through its series resistors (CS_CONN-1k-CS, INT_CONN-1k-INT,
+     MISO_CONN-150-MISO, CC1 / CC2 5.1k to GND); `right` and `numpad` still through port-module J1 (until their
+     merge sessions). The pod on a key board's bay header: left J1 and the pod's J1 both equal sch_keys.BAY.
+     Reads the schematics on disk through kicad-cli, like sch_keys.py --verify.
 
 Run with the venv python (the scripts import kicad-sch-api): ../.venv/bin/python check_interconnect.py
 """
@@ -62,10 +68,67 @@ def cls(board, net):
     return "power" if net in POWER[board] else "signal"
 
 
+# hub receptacle net base -> (net at the module receptacle, series part value, net behind it); cable pins: the four
+# high-speed pairs cross (sch_hub.cross_checks), every other pin meets the same pin name
+WIRE_PLAN = {"SCK": ("SCK", None, None), "MOSI": ("MOSI", None, None), "MISO": ("MISO_CONN", "150", "MISO"),
+             "CSO": ("CS_CONN", "1k", "CS"), "INTO": ("INT_CONN", "1k", "INT"), "LEDO": ("LED_DIN", None, None),
+             "VBUS": ("+5V", None, None), "CC1": ("CC1", "5.1k", "GND"), "CC2": ("CC2", "5.1k", "GND")}
+CABLE = {"A2": "B11", "B2": "A11", "A3": "B10", "B3": "A10", "B11": "A2", "A11": "B2", "B10": "A3", "A10": "B3"}
+# board -> receptacle ref; right and numpad move to their own boards when their merge sessions are done
+PORTS = {"left": "J4", "right": "J1", "numpad": "J1"}
+PORT_SCH = {"left": "left", "right": "port-module", "numpad": "port-module"}
+HW = Path(__file__).resolve().parent.parent / "hardware"
+
+
+def port_checks(err, notes):
+    """Item 7. A hub pin's net (SCK_{p} ...) has its base before the underscore; GND is checked too."""
+    import sch_hub
+    import sch_keys
+    mod = {pin: net for net, pins in sch_keys.RECEPTACLE.items() for pin in pins}
+    for net, pins in sch_hub.RECEPTACLE_HUB.items():
+        base = net.split("_")[0]
+        for hp in pins:
+            want = "GND" if base in ("GND",) else WIRE_PLAN[base][0]
+            got = mod.get(CABLE.get(hp, hp))
+            if got != want and not (base == "GND" and hp == "SH"):
+                err(f"wire plan: hub {hp} {net} meets module pin {CABLE.get(hp, hp)} {got}, want {want}")
+    want_bay = {p: v for p, v in sch_keys.BAY.items() if v != "SPARE"}
+    for board, ref in PORTS.items():
+        sch = HW / PORT_SCH[board] / f"{PORT_SCH[board]}.kicad_sch"
+        comps, net_of, nodes = sch_keys.read_netlist(sch)
+        chk = sch_keys.Checker(f"{board} (port {ref} on {PORT_SCH[board]})", comps, net_of, nodes)
+        if board == "left":     # the pod's socket meets left's bay header J1 pin for pin
+            chk.eq("bay header J1 (pod socket)", {p: net_of.get(("J1", str(p))) for p in want_bay}, want_bay)
+        if ref not in comps:
+            err(f"{board}: no receptacle {ref} in {sch.name}")
+            for e in chk.errors:
+                err(e)
+            continue
+        for net, pins in sch_keys.RECEPTACLE.items():
+            for p in pins:
+                chk.eq(f"{ref}.{p}", chk.net(ref, p), net)
+        for conn, rv, behind in WIRE_PLAN.values():
+            if rv:
+                pin = sch_keys.RECEPTACLE[conn][0]
+                chk.eq(f"{conn} series part", sorted((v, o) for _r, v, o in chk.partner(ref, pin, "R")), [(rv, behind)])
+        for e in chk.errors:
+            err(e)
+        notes.append(f"{'ok ' if not chk.errors else '-- '} hub port -> {board}: {chk.n} assertions")
+    pod = HW / "pod" / "pod.kicad_sch"
+    if pod.exists():
+        _c, net_of, _n = sch_keys.read_netlist(pod)
+        got = {p: net_of.get(("J1", str(p))) for p in want_bay}
+        if got != want_bay:
+            err(f"pod J1 (socket) vs the key boards' bay header: {got} vs {want_bay}")
+        else:
+            notes.append("ok  pod J1 (socket) <-> key board bay header J1: same nets, pin for pin")
+
+
 def main():
     headers = load()
     errors, notes = [], []
     err = errors.append
+    port_checks(err, notes)
 
     mated = set()
     for a, b, alias in MATES:

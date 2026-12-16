@@ -11,8 +11,9 @@ Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key
 pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
 2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod, pod-power and hub-radio are in
 this first order too (deferred, then put back by the user the same day); Samtec ESQ and DW asked for as free
-samples first. In this first order JLC places about 1,460 parts (right 468, left 320, numpad 202, hub-conn 322, pod-power 64,
-pod 56, port-module 30).
+samples first. In this first order JLC places about 1,494 parts (right 468, left 354, numpad 202, hub-conn 322, pod-power 64,
+pod 56, port-module 30). **Port merge, 2026-12-16:** `left` carries its own USB-C port (17 more placed parts per board, 2 assembled);
+`port-module` is needed for right and numpad only (5 boards, 2 assembled, as ordered); right and numpad follow in their own sessions.
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -23,7 +24,7 @@ cart, pick the listed part. Numbers found:
 | B5819W (JSCJ) | C8598 | **Basic** | 384,842 |
 | HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 220) |
 | GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
-| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 8) |
+| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1, left J4; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 10: 6 + 2 + 2) |
 | TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
 | Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
 | TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
@@ -51,6 +52,12 @@ cart, pick the listed part. Numbers found:
 | C&K PTS647SM38SMTR2LFS | C2689502 | Extended | 6,799 |
 
 Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common values (100n, 10u, 10k, 1k, 4.7k, ...).
+
+**Counted for `left` (2 assembled boards; 2026-12-16, from `build/fab/left/left-bom.csv`, 177 parts a board):** per board Shou Han receptacle 1 (J4), AP2112K-3.3 1 (U20), TPD4E1U06 2 (U21, U22), TVS0500 1 (D1),
+B5819W 1 more (D2, beside the matrix diodes), 0805 resistors 1k x2, 100k, 10k, 150, 5.1k x2 (7), capacitors 1u x3, 100p (4);
+x 2 boards = receptacle 2, AP2112K 2, TPD4E1U06 4, TVS0500 2, B5819W +2, resistors 14, capacitors 8. The AP2112K,
+TPD4E1U06 and TVS0500 come from port-module (2 boards), hub-conn and left (2 boards each) until right and numpad
+merge too; the stock figures above cover it.
 
 ## 2. JLC assembly, not in JLC stock today: JLC sources them (pre-order from LCSC or global sourcing, whichever is cheaper in the cart)
 

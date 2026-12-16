@@ -40,7 +40,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import silk_keys  # noqa: E402
-from pcb_keys import PITCH, REAR, ROOT, frame, meet, rot  # noqa: E402
+from pcb_keys import BAY, PITCH, REAR, REC_A, REC_T, ROOT, frame, meet, rot, strip_frame  # noqa: E402
 
 JAR = Path.home() / ".kicad-mcp/freerouting.jar"
 CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
@@ -75,7 +75,7 @@ COL_MID = (-8.0, 8.0)                # column passing through a key of another c
 STEP = {"data": ((9.2, 7.9), (-8.0, 0.225)), "v5": ((8.3, 8.1), (-9.0, 0.325)), "row": (-10.05, 0.775),
         "ret": (6.1, (-10.65, 1.675))}
 
-mm = pcbnew.FromMM
+mm, MM = pcbnew.FromMM, pcbnew.ToMM
 F, B = pcbnew.F_Cu, pcbnew.B_Cu
 
 
@@ -541,6 +541,190 @@ class Router:
         self.decouple()
 
 
+# ---- the USB-C port on the key board (2026-12-16) ----------------------------------------------------------------------
+# Frame as tools/pcb_keys.py PORT: x from the receptacle's centre line, t rearwards from the F-row cap line. The whole port
+# is drawn here and locked; the strip router gets a fence round it and only joins the header pins to the expander.
+# Two layers do it because every signal of a Type-C receptacle has a pin on each side of the centre (both tied, spec 1):
+# the A row (SMD, back) leaves towards the keys on the back, the B row (through-pins) on the front, and each net's tie is
+# a west-east lane on the front, t 13.65 to 16, that ends in a via on the net's A-row track. Lanes nest, outermost pin =
+# lane furthest from the receptacle, so none cross. Each net goes on from the side its header pin is on: LED data and CC1,
+# CS, INT to U21 on the left, SCK, MISO, MOSI, CC2 to U22 on the right. B8 (LED data) and B5 (CC2) stand in the rear pin
+# row with 0.15 mm to their neighbours: they leave under the receptacle's body and go round its shell pins, on the front.
+# Every conductor enters its array pad before it goes anywhere else (tools/esd_stub.py). 0.15 mm gaps where it is tight
+# (rule area PORT).
+_F, _B = pcbnew.F_Cu, pcbnew.B_Cu
+PORT_TRACKS = [
+    # tie + way to the array, receptacle end first
+    ("CS_CONN", _B, 0.2, [(-0.25, 16.82), (-0.25, 16.1), (-0.3, 16.0), (-0.3, 10.9), (-0.6, 10.6), (-3.7, 10.6)]),
+    ("CS_CONN", _F, 0.2, [(0.4, 18.03), (0.4, 17.5), (-0.3, 16.8), (-0.3, 16.0)]),
+    ("INT_CONN", _B, 0.2, [(0.25, 16.82), (0.25, 16.2), (0.35, 16.1), (0.35, 10.3), (0.0, 9.95), (-5.65, 9.95), (-6.3, 10.6)]),
+    ("INT_CONN", _F, 0.2, [(-0.4, 18.03), (-0.4, 17.5), (-0.95, 16.95), (-0.95, 15.75), (-0.65, 15.45), (0.35, 15.45)]),
+    ("CC1", _B, 0.2, [(-0.75, 16.82), (-0.75, 16.5), (-0.85, 16.4), (-0.85, 12.7), (-1.15, 12.4), (-3.2, 12.4), (-3.7, 12.5)]),
+    ("LED_DIN", _B, 0.2, [(0.75, 16.82), (0.75, 16.2), (0.95, 16.0), (0.95, 13.8), (0.9, 13.65)]),
+    ("LED_DIN", _F, 0.2, [(0.9, 13.65), (-4.85, 13.65)]),
+    ("LED_DIN", _F, 0.2, [(-0.8, 18.73), (-0.8, 19.64), (-4.85, 19.64), (-4.85, 13.65), (-5.3, 13.65), (-5.5, 13.85)]),
+    ("LED_DIN", _B, 0.2, [(-5.5, 13.85), (-5.9, 13.45), (-6.3, 12.95), (-6.3, 12.5)]),
+    ("MISO_CONN", _F, 0.15, [(1.6, 18.73), (1.84, 18.39), (1.84, 16.8)]),
+    ("MISO_CONN", _F, 0.2, [(1.84, 16.8), (2.0, 16.5), (2.0, 15.2), (1.7, 14.9), (-1.6, 14.9), (-2.15, 15.45)]),
+    ("MISO_CONN", _B, 0.2, [(-1.75, 16.82), (-1.75, 16.3), (-2.15, 15.9), (-2.15, 15.45)]),
+    ("MISO_CONN", _B, 0.2, [(2.0, 15.5), (2.0, 12.5), (2.35, 12.15), (7.7, 12.15)]),
+    ("MOSI", _F, 0.15, [(2.4, 18.73), (2.16, 18.39), (2.16, 17.4), (2.55, 17.0)]),
+    ("MOSI", _F, 0.2, [(2.55, 17.0), (2.55, 14.9), (2.2, 14.55), (-2.4, 14.55), (-2.75, 14.9)]),
+    ("MOSI", _B, 0.2, [(-2.25, 16.82), (-2.25, 16.3), (-2.75, 15.8), (-2.75, 14.9)]),
+    ("MOSI", _F, 0.2, [(2.55, 15.8), (4.4, 15.8), (8.05, 12.15), (9.2, 12.15)]),
+    ("MOSI", _B, 0.2, [(9.2, 12.15), (10.3, 12.15)]),
+    ("SCK", _F, 0.2, [(-2.4, 18.73), (-2.08, 18.35), (-2.05, 18.0), (-2.05, 17.5), (-3.3, 16.25), (-3.3, 14.5), (-3.0, 14.2), (2.85, 14.2), (3.0, 14.05)]),
+    ("SCK", _B, 0.2, [(2.25, 16.82), (2.25, 16.3), (2.65, 15.9), (2.65, 14.4), (3.0, 14.05), (7.7, 14.05)]),
+    ("CC2", _F, 0.2, [(0.8, 18.73), (0.8, 19.64), (4.85, 19.64), (4.85, 16.6), (7.4, 14.05), (9.2, 14.05)]),
+    ("CC2", _B, 0.2, [(9.2, 14.05), (10.3, 14.05)]),
+    # behind the arrays
+    ("CS_CONN", _B, 0.2, [(-3.7, 10.6), (-3.1, 10.75), (-2.6, 11.25), (-2.6, 11.35)]),
+    ("CS_CONN", _F, 0.2, [(-2.6, 11.35), (-2.45, 11.2), (0.9, 11.2), (1.1, 11.4)]),
+    ("CS_CONN", _B, 0.2, [(1.1, 11.4), (1.2, 10.4)]),
+    ("CS", _B, 0.25, [(3.2, 10.4), (2.52, 9.72), (2.52, 8.27)]),
+    ("INT_CONN", _B, 0.2, [(-6.3, 10.6), (-7.95, 10.6), (-8.35, 10.2)]),
+    ("INT", _B, 0.25, [(-10.35, 10.2), (-12.3, 10.3)]),
+    ("+3V3", _B, 0.3, [(-12.3, 8.3), (-13.0, 8.3), (-13.6, 8.9), (-13.6, 13.0)]),
+    ("CC1", _B, 0.2, [(-3.7, 12.5), (-3.7, 14.1), (-4.1, 14.5), (-6.2, 14.5), (-6.6, 14.9)]),
+    ("CC2", _B, 0.2, [(10.3, 14.05), (12.3, 14.05)]),
+    ("LED_DIN", _B, 0.2, [(-6.3, 12.5), (-5.5, 12.1), (-4.7, 11.3), (-4.7, 11.0)]),
+    ("LED_DIN", _F, 0.2, [(-4.7, 11.0), (-2.56, 8.86), (-2.56, 8.27)]),
+    ("MISO_CONN", _B, 0.2, [(7.7, 12.15), (7.1, 11.55), (7.1, 10.2)]),
+    ("MISO", _B, 0.2, [(5.1, 10.2), (4.3, 9.4), (3.79, 8.89), (3.79, 7.0), (5.06, 5.73)]),
+    ("MOSI", _B, 0.2, [(10.3, 12.15), (10.3, 11.2)]),
+    ("MOSI", _F, 0.25, [(10.3, 11.2), (9.1, 10.0), (6.2, 10.0), (5.06, 8.86), (5.06, 8.27)]),
+    ("SCK", _B, 0.2, [(7.7, 14.05), (8.2, 14.05), (8.55, 13.7), (8.55, 9.55), (7.6, 8.6), (7.6, 8.27)]),
+    # supply: the two pin pairs to a 1.3 mm bar on the front (36 LEDs at full white: 1.3 A), the TVS at its end, header pins 1 and 2
+    ("+5V", _B, 0.3, [(-1.25, 16.82), (-1.2, 18.03)]),
+    ("+5V", _B, 0.3, [(1.25, 16.82), (1.2, 18.03)]),
+    ("+5V", _B, 0.3, [(-1.25, 16.82), (-1.25, 14.8), (-1.5, 14.4)]),
+    ("+5V", _B, 0.5, [(-1.5, 14.4), (-1.5, 13.3), (-1.7, 13.0), (-2.5, 13.0)]),
+    ("+5V", _B, 0.3, [(1.25, 16.82), (1.25, 16.3), (1.35, 16.2), (1.35, 15.0), (1.5, 14.8), (1.5, 13.3), (1.45, 13.0), (1.45, 12.2)]),
+    ("+5V", _F, 1.3, [(1.15, 12.55), (-7.1, 12.55)]),
+    ("+5V", _B, 0.3, [(-7.4, 13.0), (-8.31, 13.0), (-8.31, 12.2), (-7.4, 12.2)]),
+    ("+5V", _F, 0.8, [(-6.2, 12.55), (-6.2, 9.37), (-5.1, 8.27), (-5.1, 5.73)]),
+    ("+5V", _B, 0.4, [(11.66, 7.65), (10.6, 7.65), (10.6, 9.55), (11.66, 9.55), (12.1, 11.5)]),
+    ("+3V3_LDO", _B, 0.4, [(13.94, 7.65), (13.8, 5.7), (14.45, 3.4)]),
+    # the feed to the LED rail switch U10 (2026-12-16): on the front along the rear edge, between the screws H3 and H6. The
+    # autorouter left it open on five runs of five and the finishing pass closed it with 0.2 mm track (0.2 ohm at 1.3 A);
+    # tools/power_path.py checks its width
+    ("+5V", _F, 1.2, [(-7.1, 12.6), (-14.25, 12.6), (-14.25, 14.5)]),
+    ("+5V", _F, 0.85, [(-14.25, 14.5), (-14.25, 22.2)]),        # what the two screw seats leave
+    ("+5V", _F, 1.2, [(-14.25, 22.2), (-15.25, 23.2), (-55.9, 23.2), (-56.9, 22.2), (-56.9, 5.4)]),
+    ("+5V", _B, 0.8, [(-56.9, 7.05), (-56.9, 5.4)]),
+    ("+5V", _B, 0.8, [(-56.9, 7.05), (-55.05, 7.05)]),
+    ("+5V", _B, 0.5, [(-56.9, 5.4), (-56.9, 4.0), (-57.3, 3.6), (-61.39, 3.6), (-61.79, 4.0), (-61.79, 5.0)]),
+    # the regulator's input (under 0.1 A) and its output over D2 to the CS pull-up
+    ("+5V", _F, 0.3, [(1.45, 12.2), (2.5, 11.15), (9.3, 11.15), (10.2, 12.2), (10.75, 12.75), (12.06, 12.75)]),
+    ("+5V", _B, 0.4, [(12.06, 12.75), (12.06, 11.5)]),
+    ("+3V3", _B, 0.4, [(11.18, 3.37), (11.0, 3.3), (5.0, 3.3), (5.0, 2.2), (4.7, 1.9), (-7.5, 1.9), (-8.2, 2.6), (-8.2, 5.2)]),
+    ("CS", _B, 0.25, [(2.52, 8.27), (1.25, 7.0), (1.25, 3.3)]),
+    ("CS", _B, 0.25, [(0.94, 3.3), (3.0, 3.3)]),
+    # header to expander (2026-12-16): down from the header on the front, west in lanes 0.4 mm apart (the westernmost pin
+    # nearest to the header), up again at x -15 to -18.25, then on the back under the expander, each to its pin. The
+    # autorouter left MOSI and SCK open on most runs and the finishing pass led them round the board's edge (100 mm) and
+    # joined SCK at the receptacle, its ESD array on a 16 mm stub
+    ("+3V3", _F, 0.25, [(-0.02, 5.72), (-0.02, 4.75), (-0.22, 4.55), (-7.0, 4.55), (-7.65, 5.2), (-14.7, 5.2), (-15.0, 5.5), (-15.0, 6.2)]),
+    ("CS", _F, 0.2, [(2.52, 8.27), (1.25, 7.0), (1.25, 4.3), (1.05, 4.1), (-15.45, 4.1), (-15.65, 4.3), (-15.65, 6.85)]),
+    ("INT", _F, 0.2, [(2.52, 5.73), (2.52, 3.9), (2.32, 3.7), (-16.1, 3.7), (-16.3, 3.9), (-16.3, 9.45)]),
+    ("MOSI", _F, 0.2, [(5.06, 8.27), (3.79, 7.0), (3.79, 3.5), (3.59, 3.3), (-16.75, 3.3), (-16.95, 3.5), (-16.95, 8.15)]),
+    ("MISO", _F, 0.2, [(5.06, 5.73), (5.06, 3.1), (4.86, 2.9), (-17.4, 2.9), (-17.6, 3.1), (-17.6, 8.8)]),
+    ("SCK", _F, 0.2, [(7.6, 8.27), (6.33, 7.0), (6.33, 2.7), (6.13, 2.5), (-18.05, 2.5), (-18.25, 2.7), (-18.25, 7.5)]),
+    ("+3V3", _B, 0.3, [(-15.0, 6.2), (-33.36, 6.2), (-33.66, 5.9), (-33.66, 4.35)]),
+    ("CS", _B, 0.2, [(-15.65, 6.85), (-36.0, 6.85), (-36.2, 6.65), (-36.2, 4.35)]),
+    ("SCK", _B, 0.2, [(-18.25, 7.5), (-37.27, 7.5), (-37.47, 7.3), (-37.47, 4.35)]),
+    ("MOSI", _B, 0.2, [(-16.95, 8.15), (-38.54, 8.15), (-38.74, 7.95), (-38.74, 4.35)]),
+    ("MISO", _B, 0.2, [(-17.6, 8.8), (-39.81, 8.8), (-40.01, 8.6), (-40.01, 4.35)]),
+    ("INT", _B, 0.2, [(-16.3, 9.45), (-33.46, 9.45), (-33.66, 9.65), (-33.66, 13.65)]),
+    # LED data to R1 at the far end of the strip, on the back below the expander (the old board's way)
+    ("LED_DIN", _B, 0.2, [(-2.56, 8.27), (-3.83, 7.0), (-10.5, 7.0), (-18.3, -0.8), (-86.0, -0.8), (-92.5, 5.7),
+                          (-107.2, 5.7), (-107.59, 5.3), (-107.59, 4.0)]),
+    # pull-up of INT with its 3.3 V, and the 3.3 V on to the column pull-ups
+    ("INT", _B, 0.25, [(-12.3, 10.3), (-12.2, 11.35)]),
+    ("INT", _F, 0.2, [(-12.2, 11.35), (-14.4, 11.35), (-16.3, 9.45)]),
+    ("+3V3", _F, 0.25, [(-12.3, 5.2), (-12.3, 7.0)]),
+    ("+3V3", _B, 0.3, [(-12.3, 7.0), (-12.3, 8.3)]),
+    ("+3V3", _B, 0.3, [(-13.64, 13.0), (-13.64, 14.0), (-14.64, 15.0), (-21.5, 15.0), (-23.75, 17.25), (-23.75, 18.5)]),
+    # grounds the pours do not reach by themselves
+    ("GND", _B, 0.3, [(-11.56, 13.0), (-10.5, 13.7)]),
+    ("GND", _B, 0.4, [(-1.14, 3.3), (-1.9, 4.4), (-2.56, 5.73)]),
+    ("GND", _B, 0.2, [(-2.75, 16.82), (-2.8, 18.03)]),
+    ("GND", _B, 0.2, [(2.75, 16.82), (2.8, 18.03)]),
+    ("GND", _B, 0.2, [(1.75, 16.82), (1.75, 17.54), (2.8, 18.03)]),
+    ("GND", _B, 0.3, [(-6.3, 11.55), (-7.2, 11.55), (-7.35, 11.4)]),
+    ("GND", _B, 0.3, [(7.7, 13.1), (6.2, 13.1)]),
+    ("GND", _B, 0.3, [(11.66, 8.6), (12.75, 8.6)]),
+    ("GND", _B, 0.3, [(-10.09, 13.2), (-10.09, 11.9)]),
+    ("GND", _B, 0.4, [(-9.2, 12.55), (-10.09, 12.55)]),
+    ("GND", _B, 0.4, [(-10.09, 13.2), (-10.5, 13.7)]),
+    ("GND", _B, 0.4, [(-10.09, 11.9), (-10.9, 11.5)]),
+]
+PORT_VIAS = [("CS_CONN", -0.3, 16.0), ("INT_CONN", 0.35, 15.45), ("LED_DIN", 0.9, 13.65), ("LED_DIN", -5.5, 13.85),
+             ("MISO_CONN", -2.15, 15.45), ("MISO_CONN", 2.0, 15.5), ("MOSI", -2.75, 14.9), ("MOSI", 9.2, 12.15), ("SCK", 3.0, 14.05),
+             ("CC2", 9.2, 14.05), ("CS_CONN", -2.6, 11.35), ("CS_CONN", 1.1, 11.4), ("LED_DIN", -4.7, 11.0), ("MOSI", 10.3, 11.2),
+             ("+5V", -1.7, 13.0), ("+5V", -2.5, 13.0), ("+5V", 1.45, 13.0), ("+5V", 1.45, 12.2), ("+5V", -7.4, 13.0), ("+5V", -7.4, 12.2),
+             ("+5V", -56.9, 7.05), ("+5V", -56.9, 6.2), ("+5V", -56.9, 5.4), ("+5V", 12.06, 12.75), ("+3V3", -8.2, 5.2), ("+3V3", -15.0, 6.2), ("+3V3", -12.3, 7.0),
+             ("CS", -15.65, 6.85), ("SCK", -18.25, 7.5), ("MOSI", -16.95, 8.15), ("MISO", -17.6, 8.8), ("INT", -16.3, 9.45), ("INT", -12.2, 11.35),
+             ("GND", -7.35, 11.4), ("GND", 6.2, 13.1), ("GND", 12.75, 8.6), ("GND", -10.5, 13.7), ("GND", -10.9, 11.5)]
+PORT_FENCE = ((-6.9, 9.4), (11.0, REAR))        # what the strip router must stay out of, both layers
+PORT_OWN_GND = re.compile(r"(?:J4|U2\d|D1)$")  # grounded by the list above, not by stitch()
+
+
+def port_parts(b):
+    """References of the port's parts on this board (empty: the board has no port)."""
+    if not any(f.GetValue().startswith("USB-C 24P") for f in b.GetFootprints()):
+        return set()
+    return {"J4", "U20", "U21", "U22", "D1", "D2"}
+
+
+def header_anchor(b, r):
+    """For route_hub.finish(): net -> its bay header pin, and a test for points inside the port. An open end of a port net
+    has to start at the header, behind the ESD array, never at the receptacle (2026-12-16)."""
+    if not port_parts(b):
+        return None
+    _, sb = strip_frame(r.lines, r.origin, r.phi, r.inner)
+    o, a, t = (r.at(sb + r.inner * (x + REC_A), y) for x, y in ((0, 0), (1, 0), (0, 1)))
+    (x0, t0), (x1, t1) = PORT_FENCE
+
+    def inside(x, y):
+        dx, dy = x - o[0], y - o[1]
+        return x0 - 8 <= dx * (a[0] - o[0]) + dy * (a[1] - o[1]) <= x1 + 4 and t0 <= dx * (t[0] - o[0]) + dy * (t[1] - o[1]) <= t1
+    pins = {p.GetNetname(): p for p in b.FindFootprintByReference("J1").Pads() if p.GetNetname() not in ("GND", "/+5V", "/+3V3")}
+    return {n: {"description": f"PTH pad {p.GetNumber()} [{n}] of J1", "pos": {"x": MM(p.GetPosition().x), "y": MM(p.GetPosition().y)}}
+            for n, p in pins.items()}, inside
+
+
+def port_copper(r, name):
+    """Draw PORT_TRACKS / PORT_VIAS (locked); checks first that the receptacle and both arrays are where the list expects them."""
+    b = r.b
+    if not port_parts(b):
+        return
+    _, sb = strip_frame(r.lines, r.origin, r.phi, r.inner)
+    P = lambda x, t: r.at(sb + r.inner * (x + REC_A), t)
+    for ref, pad, x, t in (("J4", "A1", -2.75, 16.82), ("J4", "B2", 2.4, 18.73), ("U21", "1", -6.3, 10.6), ("U22", "4", 10.3, 14.05),
+                           ("U20", "5", 13.937, 7.65), ("J1", "12", 7.6, 8.27)):
+        q = b.FindFootprintByReference(ref).FindPadByNumber(pad).GetPosition()
+        if math.dist((pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)), P(x, t)) > 0.02:
+            sys.exit(f"port: {ref}.{pad} is not at ({x}, {t})")
+    net = lambda n: b.FindNet("GND" if n == "GND" else "/" + n)
+    for n, layer, w, pts in PORT_TRACKS:
+        r.track(net(n), [P(*p) for p in pts], w, layer)
+    for n, x, t in PORT_VIAS:
+        r.via(net(n), P(x, t))
+    (x0, t0), (x1, t1) = PORT_FENCE
+    z = pcbnew.ZONE(b)
+    z.SetIsRuleArea(True)
+    z.SetLayerSet(pcbnew.LSET.AllCuMask())
+    z.SetZoneName("RT_PORT")
+    z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowZoneFills(False); z.SetDoNotAllowFootprints(False)
+    z.Outline().NewOutline()
+    for p in ((x0, t0), (x1, t0), (x1, t1), (x0, t1)):
+        q = P(*p)
+        z.Outline().Append(mm(q[0]), mm(q[1]))
+    b.Add(z)
+
+
 def freeroute(b, name, passes):
     work = ROOT / "build" / "route" / name
     work.mkdir(parents=True, exist_ok=True)
@@ -557,7 +741,11 @@ def freeroute(b, name, passes):
         j += 1
         if depth == 0:
             break
-    dsn.write_text(text[:i] + re.sub(r"\b(?:CL|LED)\d+-\d+\s*", "", text[i:j]) + text[j:])
+    # a board with the port: its grounds are drawn (PORT_TRACKS) or stitched before the router starts, so only the bay
+    # header's two pins stay on the list (2026-12-16: with the port in, 5 to 9 pads found no room for a via afterwards)
+    own = "".join(f"|{ref}" for ref in sorted({f.GetReference() for f in b.GetFootprints() if f.GetReference() != "J1"
+                  and any(p.GetNetname() == "GND" for p in f.Pads())})) if port_parts(b) else ""
+    dsn.write_text(text[:i] + re.sub(r"\b(?:(?:CL|LED)\d+%s)-\w+(?:@\d+)?\s*" % own, "", text[i:j]) + text[j:])
     ses.unlink(missing_ok=True)
     with open(work / "freerouting.log", "w") as log:
         subprocess.run(["java", "-jar", str(JAR), "-de", str(dsn), "-do", str(ses), "-mp", passes,
@@ -590,7 +778,7 @@ def led_windows(b):
         b.Add(z)
 
 
-def stitch(b):
+def stitch(b, lock=False):
     """A GND via beside every GND pad of the strip's SMD parts, so the back pour's pieces there reach the front pour,
     and beside every key LED's 100 n (at CAP_VIA where that spot is free, else the nearest free spot)."""
     gnd = b.FindNet("GND")
@@ -620,7 +808,7 @@ def stitch(b):
     added = 0
     for f in b.GetFootprints():
         ref = f.GetReference()
-        if ref.rstrip("0123456789") in ("LED", "SW", "D", "ST", "H", "TP") or not f.IsFlipped():
+        if ref.rstrip("0123456789") in ("LED", "SW", "D", "ST", "H", "TP") or not f.IsFlipped() or PORT_OWN_GND.match(ref):
             continue
         for p in f.Pads():
             if p.GetNetname() != "GND":
@@ -640,6 +828,8 @@ def stitch(b):
                         continue
                     x = c.x + mm(dist * math.cos(math.radians(ang))) if dist else first[0][0]
                     y = c.y + mm(dist * math.sin(math.radians(ang))) if dist else first[0][1]
+                    if lock and own[0] - mm(0.35) < x < own[2] + mm(0.35) and own[1] - mm(0.35) < y < own[3] + mm(0.35):
+                        continue                            # not in the pad itself: the hole would drain its solder
                     if free(x, y, mm(0.3), own) and all(free(c.x + (x - c.x) * q, c.y + (y - c.y) * q, mm(0.2), own) for q in (0.25, 0.5, 0.75)):
                         t = pcbnew.PCB_TRACK(b)
                         t.SetStart(c); t.SetEnd(pcbnew.VECTOR2I(int(x), int(y)))
@@ -649,6 +839,8 @@ def stitch(b):
                         v.SetPosition(pcbnew.VECTOR2I(int(x), int(y)))
                         v.SetWidth(pcbnew.F_Cu, mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(gnd)
                         b.Add(v)
+                        if lock:
+                            t.SetLocked(True); v.SetLocked(True)
                         dots.append((int(x), int(y), mm(0.4), "GND"))
                         added += 1
                         done = True
@@ -658,6 +850,121 @@ def stitch(b):
             if not done:
                 print(f"WARNING no room for a GND via at {ref} pad {p.GetNumber()}")
     print(f"GND stitching vias in the strip: {added}")
+
+
+def trim(b, pcb, name, fill):
+    """Take off the router's own loose track ends (DRC track_dangling), piece by piece; drawn copper stays."""
+    import json
+    rpt = ROOT / "build" / "kicad-check" / f"{name}-trim.json"
+    for _ in range(12):
+        subprocess.run([CLI, "pcb", "drc", "--severity-all", "--format", "json", "-o", str(rpt), str(pcb)], capture_output=True)
+        loose = {i["uuid"] for v in json.loads(rpt.read_text())["violations"] if v["type"] in ("track_dangling", "via_dangling") for i in v["items"]}
+        gone = [t for t in b.GetTracks() if t.m_Uuid.AsString() in loose and not t.IsLocked()]
+        if not gone:
+            break
+        print(f"loose ends taken off: {len(gone)}")
+        for t in gone:
+            b.Remove(t)
+        pcbnew.SaveBoard(str(pcb), b)
+        subprocess.run(fill, capture_output=True)
+        b = pcbnew.LoadBoard(str(pcb))
+    return b
+
+
+def tie_islands(b):
+    """A GND via for every piece of the filled pours that hangs on nothing but its own pads (2026-12-16): placed where the
+    piece lies over a piece of another group on the other layer, at least 0.2 mm (via to copper) from every other net and
+    0.25 mm (hole to hole 0.5) from every hole. Needs filled zones; refill afterwards. Returns the number of vias."""
+    gnd = b.FindNet("GND")
+    pieces = []                                             # (layer, polygon of one outline)
+    for z in b.Zones():
+        if z.GetIsRuleArea() or z.GetNetname() != "GND":
+            continue
+        for layer in (F, B):
+            if z.IsOnLayer(layer) and z.HasFilledPolysForLayer(layer):
+                ps = z.GetFilledPolysList(layer)
+                pieces += [(layer, pcbnew.SHAPE_POLY_SET(ps.UnitSet(i))) for i in range(ps.OutlineCount())]
+    root = list(range(len(pieces)))
+
+    def find(i):
+        while root[i] != i:
+            i = root[i]
+        return i
+
+    items = [(t, (F, B) if t.Type() == pcbnew.PCB_VIA_T else (t.GetLayer(),)) for t in b.GetTracks()]
+    pads = [(f, p) for f in b.GetFootprints() for p in f.Pads()]
+    items += [(p, [l for l in (F, B) if p.IsOnLayer(l)]) for _, p in pads]
+    join = {}                                               # GND copper that touches each other: tracks, vias, pads
+    own = [(it, ls) for it, ls in items if it.GetNetname() == "GND"]
+    groups = list(range(len(own)))
+
+    def gfind(i):
+        while groups[i] != i:
+            i = groups[i]
+        return i
+    ends = {}
+    for k, (it, ls) in enumerate(own):
+        pts = [it.GetPosition()] if not isinstance(it, pcbnew.PCB_TRACK) or it.Type() == pcbnew.PCB_VIA_T else [it.GetStart(), it.GetEnd()]
+        for q in pts:
+            for l in ls:
+                ends.setdefault((q.x, q.y, l), []).append(k)
+    for ks in ends.values():
+        for k in ks[1:]:
+            groups[gfind(k)] = gfind(ks[0])
+    for k, (it, ls) in enumerate(own):
+        for l in ls:
+            sh = it.GetEffectiveShape(l)
+            for i, (pl, ps) in enumerate(pieces):
+                if pl == l and ps.Collide(sh, 0):           # a thermal pad is touched by its spokes
+                    join.setdefault(gfind(k), []).append(i)
+    for js in join.values():
+        for i in js[1:]:
+            root[find(i)] = find(js[0])
+    area = {}
+    for i, (_, ps) in enumerate(pieces):
+        area[find(i)] = area.get(find(i), 0.0) + ps.Area()
+    main_ = max(area, key=area.get)
+    other = [(it.GetEffectiveShape(l), l) for it, ls in items if it.GetNetname() != "GND" for l in ls]
+    holes = [(t.GetPosition(), t.GetDrillValue() / 2) for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
+    holes += [(p.GetPosition(), max(p.GetDrillSize().x, p.GetDrillSize().y) / 2) for _, p in pads if p.GetDrillSize().x]
+    smd = [(p.GetEffectiveShape(B if p.IsOnLayer(B) else F)) for _, p in pads if p.GetNetname() == "GND" and not p.GetDrillSize().x]
+    shut = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+    added = 0
+    for g in sorted((g for g in area if g != main_), key=lambda g: area[g]):
+        mine = [i for i in range(len(pieces)) if find(i) == g]
+        spot = None
+        for i in mine:
+            layer, ps = pieces[i]
+            bb = ps.BBox()
+            for y in range(bb.GetTop(), bb.GetBottom(), mm(0.1)):
+                for x in range(bb.GetLeft(), bb.GetRight(), mm(0.1)):
+                    q = pcbnew.VECTOR2I(x, y)
+                    if not ps.Contains(q):
+                        continue
+                    if not any(pl != layer and find(j) != g and pj.Contains(q) for j, (pl, pj) in enumerate(pieces)):
+                        continue
+                    c = pcbnew.SHAPE_CIRCLE(q, mm(0.3))
+                    if any(math.hypot(h.x - x, h.y - y) < r + mm(0.15 + 0.51) for h, r in holes) or any(sh.Collide(c, mm(0.21)) for sh, _ in other) \
+                            or any(sh.Collide(c, mm(0.1)) for sh in smd) or any(z.Outline().Collide(q, mm(0.3)) for z in shut):
+                        continue
+                    spot = q
+                    break
+                if spot:
+                    break
+            if spot:
+                break
+        if not spot:
+            p = pieces[mine[0]][1].BBox().GetCenter()
+            print(f"WARNING no room to tie the GND piece at {MM(p.x):.1f}, {MM(p.y):.1f}")
+            continue
+        v = pcbnew.PCB_VIA(b)
+        v.SetPosition(spot); v.SetWidth(F, mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(gnd)
+        b.Add(v)
+        holes.append((spot, mm(0.15)))
+        added += 1
+    if added:
+        print(f"GND pieces tied by a via: {added}")
+    return added
 
 
 def gnd_pours(b):
@@ -690,10 +997,16 @@ def main():
     keys, inner_sign, (lines, _, origin, phi, _) = frame(name)
     r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR), name in FEED_BULK)
     r.field()
+    port_copper(r, name)
     print(f"{name}: key field, {r.count} locked segments and vias")
     led_windows(b)
+    before = bool(port_parts(b)) and "--strip" in sys.argv
+    if before:
+        stitch(b, lock=True)
     if "--strip" in sys.argv:
         freeroute(b, name, next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--passes"), "30"))
+    for z in [z for z in b.Zones() if z.GetZoneName().startswith("RT_")]:
+        b.Remove(z)                                 # only for the router
     # vias the strip router left without a track on the other side
     ends = {}
     for t in b.GetTracks():
@@ -710,7 +1023,8 @@ def main():
         if t.Type() != pcbnew.PCB_VIA_T and not t.IsLocked() and t.GetWidth() < mm(0.15):      # 0.15 mm the board allows
             t.SetWidth(mm(0.15))
     if "--no-pours" not in sys.argv:
-        stitch(b)
+        if not before:
+            stitch(b)
         gnd_pours(b)
     silk_keys.labels(b, name)                       # name, pin-1 marks (tools/silk_labels.py): obstacles of the tidy
     moved, stuck = silk_keys.tidy(b, lines)
@@ -729,13 +1043,21 @@ def main():
                 pcbnew.SaveBoard(str(pcb), b)
                 subprocess.run(fill, capture_output=True)
                 b = pcbnew.LoadBoard(str(pcb))      # a board that had tracks removed gives no track list any more
-            closed = rh.finish(b, pcb, name)
+            closed = rh.finish(b, pcb, name, anchor=header_anchor(b, r))
             if closed:
                 pcbnew.SaveBoard(str(pcb), b)
                 subprocess.run(fill, capture_output=True)
                 b = pcbnew.LoadBoard(str(pcb))
             if not dropped and not closed:
                 break
+        if port_parts(b):
+            b = trim(b, pcb, name, fill)
+            for _ in range(3):
+                if not tie_islands(b):
+                    break
+                pcbnew.SaveBoard(str(pcb), b)
+                subprocess.run(fill, capture_output=True)
+                b = pcbnew.LoadBoard(str(pcb))
     print(f"{name}: {len(b.GetTracks())} segments and vias in all")
     sys.stdout.flush()
     os._exit(0)

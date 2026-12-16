@@ -6,7 +6,7 @@ passes the array before it reaches X).
 
 Run with KiCad's Python:
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 tools/esd_stub.py [--max 2.0] board ...
-Exit 1 if a stub is longer than --max (mm). Tracks and vias only (signal nets have no areas).
+Exit 1 if a stub is longer than --max (mm) or a receptacle pin's way to its array cannot be followed. Tracks and vias only (signal nets have no areas).
 """
 import heapq
 import math
@@ -22,14 +22,21 @@ MM = pcbnew.ToMM
 
 def graph(b, net):
     """Nodes (x, y, layer) in nm; edges with lengths in mm. Track ends that touch another track's middle are joined."""
-    segs, vias = [], []
+    segs, vias, seen = [], [], []
+
+    def snap(p):                                            # ends 1-2 nm apart are one point (rounding; port-module, 2026-12-16)
+        for q in seen:
+            if abs(q[0] - p.x) <= 2000 and abs(q[1] - p.y) <= 2000:
+                return q
+        seen.append((p.x, p.y))
+        return seen[-1]
     for t in b.GetTracks():
         if t.GetNetname() != net:
             continue
         if t.Type() == pcbnew.PCB_VIA_T:
-            vias.append((t.GetPosition().x, t.GetPosition().y))
+            vias.append(snap(t.GetPosition()))
         else:
-            segs.append(((t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y), t.GetLayer(), t.GetWidth()))
+            segs.append((snap(t.GetStart()), snap(t.GetEnd()), t.GetLayer(), t.GetWidth()))
     adj = {}
 
     def link(p, q, d):
@@ -50,6 +57,11 @@ def graph(b, net):
                 k = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / n2
                 if 0 < k < 1 and math.hypot(a[0] + k * dx - q[0], a[1] + k * dy - q[1]) <= w / 2:
                     cuts.append(q)
+        for q in vias:                                      # a via in the middle of a track (left's MISO_CONN, 2026-12-16)
+            dx, dy = e[0] - a[0], e[1] - a[1]
+            k = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)
+            if 0 < k < 1 and q not in cuts and math.hypot(a[0] + k * dx - q[0], a[1] + k * dy - q[1]) <= w / 2:
+                cuts.append(q)
         cuts.sort(key=lambda q: math.hypot(q[0] - a[0], q[1] - a[1]))
         for p, q in zip(cuts, cuts[1:]):
             link((p[0], p[1], layer), (q[0], q[1], layer), MM(math.hypot(p[0] - q[0], p[1] - q[1])))
@@ -93,7 +105,7 @@ def dist(adj, src):
 def board(name, limit):
     b = pcbnew.LoadBoard(str(ROOT / "hardware" / name / f"{name}.kicad_pcb"))
     fps = list(b.GetFootprints())
-    worst = 0.0
+    worst, lost = 0.0, []
     for u in sorted((f for f in fps if f.GetValue() in ("TPD4E1U06", "USBLC6-2SC6")), key=lambda f: f.GetReference()):
         for p in u.Pads():
             net = p.GetNetname()
@@ -113,7 +125,8 @@ def board(name, limit):
             for r, q in jp:
                 kj = ("P", others.index((r, q)))
                 dj = dist(adj, kj)
-                if "A" not in dj:
+                if "A" not in dj:                           # not a pass: the copper could not be followed to the array
+                    lost.append(f"{name} {u.GetReference()}.{p.GetNumber()} {net.lstrip('/')}: no way found from {r}.{q.GetNumber()} to the array")
                     continue
                 stub = 0.0
                 for i, (r2, q2) in enumerate(others):
@@ -128,7 +141,8 @@ def board(name, limit):
                 print(f"{name} {u.GetReference()}.{p.GetNumber()} {net.lstrip('/'):10s} " + "  ".join(f"{n}: {d:.1f} mm to the array, stub {st:.1f}" for n, d, st in line)
                       + ("   <-- stub" if s > limit else ""))
     print(f"{name}: longest stub {worst:.1f} mm (limit {limit})")
-    return worst <= limit
+    print("\n".join(lost) + ("\n" if lost else ""), end="")
+    return worst <= limit and not lost
 
 
 def main():
