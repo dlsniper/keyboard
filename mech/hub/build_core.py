@@ -173,7 +173,6 @@ def build(height="lid", support="shelf", radio=True):
     rab = box(-XI - ri, XI + ri, YF - ri, YR + ri, z0 - 1, zr).fuse(Part.makeLoft([rect(-ri, zr), rect(0, zr + ri)], True))   # 45 degrees above: printable
     rab = rab.cut(box(-XI, XI, YF, YR, z0 - 2, z0 + 5))
     cuts.append(rab.cut(box(g.KEY_X - g.KEY_W / 2, g.KEY_X + g.KEY_W / 2, YF - 2, YF + 1, z0 - 2, z0 + 5)))
-    cuts.append(box(g.UP_REC_X - g.USB4085[0] / 2 - 0.3, g.UP_REC_X + g.USB4085[0] / 2 + 0.3, YR - 1, g.REAR_Y + 1, z0 - 1, z0 + g.HOST_NOTCH))  # host receptacle's top
     for x, y in g.CORE_XY:                              # bosses under the board, fused to the side wall; the screw passes through
         sx = 1 if x > 0 else -1
         sec = sec.fuse(cyl(g.BOSS_D, x, y, z0, ZC)).fuse(box(min(x, sx * (XI + 0.5)), max(x, sx * (XI + 0.5)), y - g.BOSS_D / 2, y + g.BOSS_D / 2, z0, ZC))

@@ -8,8 +8,8 @@ connector, pin map, port circuit, pack priority). The tables below are the sourc
 hub-core: Pico 2 W on pin sockets, three pogo pins to its underside pads (TP2 USB D-, TP3 USB D+,
           TP6 BOOTSEL), the footprints of the former power / reset / boot buttons (cost session B: none fitted), the frozen 2x25 stack connector, expansion header.
 hub-conn: three module ports (24-pin USB-C receptacle, TPS25810 Type-C source switch, 74LVC125 SPI
-          buffer gated by the port's CS, ESD arrays), one 74AHCT125 for LED data, the host-port cable
-          header (hardware/usb-port J502), and the power path: five pack inputs (TVS, Schottky diode onto
+          buffer gated by the port's CS, ESD arrays), one 74AHCT125 for LED data, the host USB-C
+          receptacle with its eFuse (TPS25942A) and ESD parts, and the power path: five pack inputs (TVS, Schottky diode onto
           VBAT: the packs drain together), UVLO, battery and USB switches, 5 V buck-boost
           (TPS552892, 3.5 A).
 battery:  passive 4xAA module: holder, PTC, chain in / chain out with the one-line shift.
@@ -38,7 +38,9 @@ FP_R0603 = "Resistor_SMD:R_0603_1608Metric"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SOD123 = "Diode_SMD:D_SOD-123"
 FP_USBC24 = "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
-FP_GH11 = "Connector_JST:JST_GH_SM11B-GHS-TB_1x11-1MP_P1.25mm_Horizontal"
+FP_USBHOST = "Connector_USB:USB_C_Receptacle_GCT_USB4085"     # through-hole, soldered by hand
+FP_WQFN20 = "Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm"    # TPS25810, TPS25942A
+FP_TVS2200 = "keyboard:TI_WSON-6-1EP_2x2mm_P0.65mm_DRV0006A_TVS2200"
 FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
 # stack: the same stack-through socket on both boards, both on the top side (user, 2026-11-13: rev 8's ESQ, 17.5 mm)
 FP_STACK = "Connector_PinSocket_2.54mm:PinSocket_2x25_P2.54mm_Vertical"
@@ -65,7 +67,7 @@ STACK = {
     49: "GND", 50: "GND",
 }
 # stack nets the connector layer does not use (reserved for later boards)
-STACK_RESERVED = {"RUN", "SDA", "SCL", "SP1", "SP2", "SP3", "SP4", "GP22"}   # GP22: spare since the pack divider is fixed
+STACK_RESERVED = {"RUN", "SDA", "SCL", "SP1", "SP2", "SP3", "SP4"}
 
 # ---- hub pin map: Pico 2 W GPIO -> net ---------------------------------------------------------------
 PICO_GPIO = {
@@ -91,9 +93,10 @@ RECEPTACLE_HUB = {"SCK_{p}": ["A2", "B2"], "GND": ["A3", "B3", "A1", "B1", "A12"
 # ---- battery chain, 2x8, reversal-safe (pin k meets 17-k) --------------------------------------------
 CHAIN = {1: "PACK1", 2: "GND", 3: "PACK2", 4: "PACK3", 5: "GND", 6: "PACK4", 7: "PACK5", 8: "AUX_5V",
          9: "AUX_5V", 10: "PACK5", 11: "PACK4", 12: "GND", 13: "PACK3", 14: "PACK2", 15: "GND", 16: "PACK1"}
-# host port cable header = hardware/usb-port J502
-J_USB = {1: "VBUS_IN", 2: "GND", 3: "CC1", 4: "GND", 5: "USB_DP", 6: "VBUS_IN", 7: "USB_DN", 8: None,
-         9: "CC2", 10: "GND", 11: "VBUS_IN"}
+# host receptacle, USB 2.0, 16 contacts; SBU unused
+HOST_USB = {"A4": "VBUS_CONN", "A9": "VBUS_CONN", "B4": "VBUS_CONN", "B9": "VBUS_CONN",
+            "A1": "GND", "A12": "GND", "B1": "GND", "B12": "GND", "SH": "GND", "A5": "CC1", "B5": "CC2",
+            "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN", "A8": None, "B8": None}
 
 
 class Board:
@@ -236,7 +239,7 @@ def build_port(b, p):
     b.part("J", "keyboard:USB_C_Receptacle_24P", f"MODULE PORT {p}", FP_USBC24, (40, 24), nets,
            {"MPN": "Shou Han TYPE-C 24P QCHT (JLC C456013; 24-pin, horizontal, hybrid SMD + through-hole)"})
     # Type-C source switch: Rp on CC, VBUS on only with Rd, UFP low = sink attached
-    b.part("U", "Interface_USB:TPS25810RVC", "TPS25810", "Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm",
+    b.part("U", "Interface_USB:TPS25810RVC", "TPS25810", FP_WQFN20,
            (44, 30),
            {1: "PORT_FLT", 2: "+5V", 3: "+5V", 4: "+5V", 5: "+5V", 6: f("EN_{p}"), 7: "+5V", 8: "CHG_HI",
             9: f("REFR_{p}"), 10: f("REF_{p}"), 11: f("CC1_{p}"), 12: "GND", 13: f("CC2_{p}"), 14: f("VBUS_{p}"),
@@ -287,11 +290,40 @@ def build_pack_input(b, i):
            {1: pk, 2: pk, 3: "VBAT"}, {"MPN": "Nexperia PMEG045T050EPDZ"})
 
 
+def build_host(b):
+    """Host port: the receptacle's VBUS through the eFuse onto VBUS_IN, Rd and ESD parts (spec sections 3a, 3b)."""
+    b.group = "host"
+    # TPS25942A: lockout 2.3 V (a host sagging to 4.0 V at 3 A keeps the hub), 20 V abs. max, blocks reverse current.
+    # DMODE low = normal operation, PGTH / PGOOD unused, dVdT open = internal ramp (30 V/ms).
+    b.part("U", "keyboard:TPS25942ARVC", "TPS25942A", FP_WQFN20, (48, 40),
+           {1: "GND", 2: None, 3: "GND", **{p: "VBUS_IN" for p in range(4, 9)}, **{p: "VBUS_CONN" for p in range(9, 14)},
+            14: "VBUS_CONN", 15: "HOST_OVP", 16: "GND", 17: "HOST_ILIM", 18: None, 19: "HOST_IMON", 20: "GP22", 21: "GND"},
+           {"MPN": "TI TPS25942ARVCR"})
+    b.r("62k", "VBUS_CONN", "HOST_OVP")  # 0.99 V x (1 + 62k / 13k) = 5.71 V (5.50-5.92 V), back on below about 5.3 V
+    b.r("13k", "HOST_OVP", "GND")
+    b.r("12k", "HOST_ILIM", "HOST_ILIM_M")  # 89 / (12k + 13k) = 3.56 A (3.25-3.85 A): a 3 A host is not cut off
+    b.r("13k", "HOST_ILIM_M", "GND")
+    b.r("5.1k", "HOST_IMON", "GND")  # 0.27 V/A, probe point
+    b.r("10k", "+3V3", "GP22")  # FLT: low on overvoltage, thermal shutdown or reverse current
+    # 1u: the cable's inductance peaks at about 11 V when the eFuse opens on a short (24 V with 100n alone)
+    b.c("1u", "VBUS_CONN", v="50V")
+    b.c("100n", "VBUS_CONN", v="50V")
+    b.c("1u", "VBUS_IN", v="25V")
+    b.part("D", "Diode:PTVS22VZ1USK", "SMF6.0A", "keyboard:D_SOD-123FL_Littelfuse_SMF", (24, 14), {1: "VBUS_IN", 2: "GND"},
+           {"MPN": "Littelfuse SMF6.0A"})
+    b.part("U", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6", (34, 30),
+           {1: "USB_DP", 6: "USB_DP", 3: "USB_DN", 4: "USB_DN", 5: "VBUS_IN", 2: "GND"}, {"MPN": "ST USBLC6-2SC6"})
+    for cc in ("CC1", "CC2"):
+        b.r("5.1k", cc, "GND")  # 0805: about 78 mW with CC shorted to a 20 V VBUS
+        b.part("D", "Power_Protection:TVS2200DRV", "TVS2200", FP_TVS2200, (30, 20),
+               {1: "GND", 2: "GND", 3: "GND", 7: "GND", 4: cc, 5: cc, 6: cc}, {"MPN": "TI TVS2200DRVR"})
+
+
 def build_conn():
-    b = Board(436)
+    b = Board(440)
     b.part("J", "Connector_Generic:Conn_02x25_Odd_Even", "STACK (ESQ, socket up)",
            FP_STACK, (44, 32), conn(STACK, STACK_RESERVED), {"MPN": MPN_STACK})
-    b.part("J", "Connector_Generic:Conn_01x11", "J_USB (host port board)", FP_GH11, (36, 30), J_USB, {"MPN": "JST SM11B-GHS-TB"})
+    b.part("J", "Connector:USB_C_Receptacle_USB2.0_16P", "HOST PORT", FP_USBHOST, (40, 44), HOST_USB, {"MPN": "GCT USB4085-GF-A"})
     b.part("J", "Connector_Generic:Conn_02x08_Odd_Even", "CHAIN (to AA module 1)",
            FP_TARGET, (40, 24), CHAIN, {"MPN": MPN_TARGET})
     # LED data level shifter, one for the three ports; outputs low by default
@@ -417,7 +449,8 @@ def build_conn():
     b.group = "test"
     for net in TEST_NETS:
         b.part("TP", "Connector:TestPoint", net, FP_TP, (16, 16), {1: net}, {"MPN": "no part: bare 1.5 mm test pad"})
-    for net in ("GND", "SYS", "+3V3", "VBAT"):
+    build_host(b)
+    for net in ("GND", "SYS", "+3V3", "VBAT", "VBUS_CONN"):
         b.flag(net)
     w, h = b.finish(
         "Hub connector layer (spec sections 1, 3, 3a). J1 = frozen stack connector to the core layer; +3V3 comes from the Pico.\n"
@@ -431,7 +464,10 @@ def build_conn():
         "UVLO, battery switch, USB switch, delay: rev 8.1 values (TPS3840PL40, 10k / 1u, 1M, 4.7M, 2.2M / 22n), except:\n"
         f"UVLO hysteresis {UVLO_RH} from PWR_SW_A to UVLO_VDD: off below about 4.3 V at the pack, on again only above about 4.7 V,\n"
         "and only 0.6 s later (1u on CT: a cut-off under load is a full power-down, the firmware starts again with the LEDs off).\n"
-        "Pack divider fixed 3.3k / 1.65k (1/3) from SENSE_K, 1 mA: holds empty inputs down on USB (Schottky leakage) up to about 60 C; GP22 / stack pin 39 spare.\n"
+        "Pack divider fixed 3.3k / 1.65k (1/3) from SENSE_K, 1 mA: holds empty inputs down on USB (Schottky leakage) up to about 60 C.\n"
+        "Host port J2: TPS25942A eFuse, off above 5.71 V (62k / 13k), limit 3.56 A (12k + 13k), lockout 2.3 V, retries about 128 ms after a thermal shutdown;\n"
+        "FLT to GP22 (stack pin 39), low on overvoltage, thermal shutdown or reverse current. CC1 / CC2: 5.1k Rd and TVS2200 each, 100k in series to the Pico.\n"
+        "USBLC6-2SC6 pin 5 is on VBUS_IN, never on the receptacle's VBUS.\n"
         "USB detect TPS3840PL36 (a host sagging to 4.0 V at 3 A stays 'present'), 1k on the USB switch gate (break before make), 220u on SYS (tools/sim_switchover.py).\n"
         "TPS552892 makes +5V from SYS on USB and on battery (3.5 A on USB or several packs; one pack gives about 8-10 W): MODE low = PFM at light load,\n"
         "400 kHz (49.9k), FB 100k / 31.6k, EN/UVLO 100k / 54.9k (on above 3.5 V, off below 2.95 V),\n"
@@ -563,7 +599,7 @@ SIGNALS = {
     "MOSI": ("out", "spi0", "SPI0 TX"),
     "PORT_FLT": ("in", "low", "a port is in current limit or too hot (wired-OR); 10k pull-up"),
     "USB_PRESENT": ("in", "high", "host VBUS present (above about 3.8 V); 10k / 15k divider, no pull needed"),
-    "GP22": ("spare", "-", "spare: reaches stack pin 39 only, no-connect on the connector layer (was BAT_DIV_EN until the pack divider became fixed)"),
+    "GP22": ("in", "low", "host port fault (TPS25942A FLT): overvoltage, thermal shutdown or reverse current; 10k pull-up, high with no host"),
     "CC1_SENSE": ("adc", "analog", "host CC1 through 100k / 10n; Rp level gives the current cap"),
     "CC2_SENSE": ("adc", "analog", "host CC2 through 100k / 10n"),
     "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3, fixed 3.3k / 1.65k + 100n: pack terminal = 3 x reading + about 0.30 V (BAT54C at 1 mA); on USB with no pack it is not 0: empty inputs float up on Schottky leakage (pin volts about 0.04 V at 25 C, 0.12 V at 40 C, 0.44 V at 60 C typ.; worst case 0.39 V at 40 C, 1.1 V at 60 C, near a real pack's reading above 70 C: tools/sim_switchover.py leak)"),

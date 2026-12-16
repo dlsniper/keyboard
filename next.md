@@ -1,10 +1,30 @@
 # Next
 
-State 2026-11-25 (after the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-12-16 (after the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## Host-port merge, PCB session 1 (2026-12-16): usb-port board gone, TPS25942A eFuse on hub-conn
+- **The TPS16630PWPR picked on 2026-11-25 does not fit:** specified from 4.5 V, internal lockout about 4.2 V falling, and a
+  host may sag to 4.0 V at 3 A. **TI TPS25942ARVCR** (user, options UI; JLC C181295; 2.7-18 V, lockout 2.3 V, 20 V abs.
+  max, blocks reverse current; WQFN-20 3 x 4 mm, the TPS25810's package, so hot air and not an iron). Not chosen:
+  TPS16630PWPR, TPS2421-2, keep KTS1693.
+- User, options UI: receptacle (GCT USB4085, J2) at hub x -20, recessed, mouth 0.5 mm past hub-conn's rear edge behind a
+  13 x 7 mm opening (not chosen: flush with a slot open to the seam, centred); eFuse in the rear strip west of it (not
+  chosen: the old header's place); off at 5.71 V (62 k / 13 k), limit 3.56 A; FLT to GP22 (stack pin 39, 10 k pull-up);
+  the unfitted TVS2200 on the receptacle's VBUS dropped, 1 uF + 100 nF at the input instead.
+- Decided by Claude (user: "take the wheel"): 12 k + 13 k in series for ILIM (24.9 k is an extended part); USB4085 by hand
+  (`HAND_FP`); IMON 5.1 k (0.27 V/A) as a probe point only; VBUS_IN as a 3 mm trunk on top at x 62; the debounce of the
+  GP22 rule in `firmware/RULES.md` (3 reads 1 ms apart) is a proposal.
+- Scripts: `sch_hub.py` `build_host`, `pcb_hub.py` `host_port`, `route_hub.py` `host_port`; `hub_geom.py` `HOST_XY`.
+  Removed: `hardware/usb-port`, `tools/sch_usb_port.py`, the 11-pin GH cable, the WLCSP footprint and its board-house question.
+- hub-conn routed (third try of the second run; one loose stub of QB_G taken off by hand afterwards): 0 errors, 0 parity,
+  0 unconnected, 0 warnings, longest ESD stub 0.2 mm. `route_hub.sh` now also asks for the ESD check on hub-conn and
+  port-module: a try can be DRC-clean with an array on a 22 mm stub. D+ / D- are drawn through the USBLC6 to the stack pins.
+- To check on the first board: the overmould of a real cable in the opening (2.5 mm recess, 0.25 mm play in height); the
+  eFuse's trip points; about 11 V peak at the input when it opens on a short (formula, 1 uH assumed).
 
 ## Order and sourcing session (2026-11-25): Farnell added, 2 of 5 assembled, KTS1693 to be replaced
 - Hand parts from Mouser Europe and Farnell Romania, both (user); Farnell codes in `docs/parts-by-supplier.md`
@@ -18,22 +38,16 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   per design / per order (board fab ~330 for 65 boards of which ~26 are used, setup ~80, ~48 unique extended parts
   ~150, shipping ~60). **Taken, done in `fab.py` / `docs/parts-by-supplier.md`:** (pod, pod-power, hub-radio were deferred
   to a second order, then **put back into the first order by the user the same day: wireless is built now**); lead-free HASL on left, right, numpad, hub-core, dial, chain-cap (`HASL`; ENIG stays on
-  battery, hub-conn, usb-port, port-module and the 4-layer boards); Samtec ESQ / DW as free samples first; hand parts
-  for one hub set. **Taken, PCB work still to do (sessions below):** usb-port into hub-conn, port-module into the key
+  battery, hub-conn, port-module and the 4-layer boards); Samtec ESQ / DW as free samples first; hand parts
+  for one hub set. **Taken, PCB work (sessions below):** usb-port into hub-conn (done), port-module into the key
   boards (**the user said yes to losing the swappable port board**; the pods stay swappable), hub-radio into hub-core,
   dial into right, left + numpad on one panel. Not chosen: drop per-key LEDs. The hub-conn + port-module + usb-port
   panel is superseded by the two merges. Study estimate with these cuts: about EUR 510-550 (+/- 30 %) wired only; with the wireless boards
   back about EUR 680-720, before the merges; plus a possible keyboard-PCB surcharge (~70, in the board-house questions).
 - **Solder mask white on every board, black silkscreen** (user, 2026-11-25: options UI said green, then "all white";
-  `fab.py` `MASK`, `SILK`). White mask holds a wider least dam than green: fine-pitch pads (receptacles at 0.5 mm, the
-  KTS1693 until it goes) may get one open window; the board-house question says so.
+  `fab.py` `MASK`, `SILK`). White mask holds a wider least dam than green: fine-pitch pads (receptacles at 0.5 mm) may get one open window; the board-house question says so.
 - **PCB sessions, in this order (one per session):**
-  1. **usb-port into hub-conn, with TI TPS16630PWPR replacing the KTS1693** (user, options UI; HTSSOP-20 0.65 mm +
-     thermal pad, 4.5-60 V, adjustable OVP and 0.6-6 A ILIM, PGOOD; JLC C1849461, 977 in stock 2026-11-24; not chosen:
-     LTC4365 + two FETs + PTC, keep KTS1693). Datasheet pin map, OVP divider for ~5.7 V, ILIM for 3.5 A, PGOOD
-     polarity against firmware's ACOK (J502, `check_interconnect.py`), thermal pad via hole for hand repair, the
-     host receptacle (GCT USB4085, through-hole) on hub-conn's edge against the tower wall; route_hub.py blocks;
-     drop the WLCSP board-house questions if nothing else needs them.
+  1. usb-port into hub-conn: **done 2026-12-16** (block above).
   2. **port-module into left** (then right, then numpad: one board per session if long). First question for the user
      (options UI): key boards to 4 layers, or the USB-C receptacle / CC / power routed on 2 layers. Rear bay
      (`BAY`, frozen 2x6 header) and the case change with it (FreeCAD).
@@ -676,27 +690,27 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   layer swappable; up to 5 AA modules; hub is the differentiator, never drop it) + key modules left 36 / right 52 + dial /
   numpad 22 keys + pods (radio-only bay boards for wireless, later upgrade). ANSI. Key LEDs: SK6812MINI-E chain (D10),
   every row west to east, rail off when LEDs off. Sourcing parked (user): no stock/price lookups; user reports at build.
-- Module cable: full-featured USB-C cable as plain wiring (D3); swappable port board in rear bay on frozen 2x6 header (to be merged into the key boards, user 2026-11-25; usb-port into hub-conn);
+- Module cable: full-featured USB-C cable as plain wiring (D3); swappable port board in rear bay on frozen 2x6 header (to be merged into the key boards, user 2026-11-25);
   CC as real USB-C (hub port = source, powers only on Rd); modules told apart by expander address. Spec §1, §2.
 - Mated headers: lower board PinHeader top, upper board PinSocket on BOTTOM (see Pitfalls). Bay geometry frozen: `BAY`.
 - D6: JLCPCB makes and assembles; rules in `tools/pcb_keys.py` `RULES` (0.15 mm track/gap, 0.25/0.2 default, via 0.6/0.3,
   0.3 mm to edge), SMD on the back of key boards; straight outline edges; `right` split edge mirrors left's 3.3 deg (user).
-- Boards (13+3), all checked DRC 0 / parity 0 / 0 unconnected / ERC 0 at last run:
+- Boards (12+3), all checked DRC 0 / parity 0 / 0 unconnected / ERC 0 at last run:
   left, right, numpad (2 layers, routed); dial (2); port-module (4, inner 1 oz); hub-core (2, 94 mm); battery (2, 94 mm);
-  chain-cap (2); hub-conn (4: top parts, In1 GND plane, In2 power, bottom; 108 x 108 mm; inner 1 oz); usb-port (4, 38 x 15,
-  inner 1 oz); pod (4, 0.5 oz, 30 x 50.7 mm); pod-power (4, 0.5 oz, 48 x 22 mm); hub-radio (2); plates plate-left/right/numpad
+  chain-cap (2); hub-conn (4: top parts, In1 GND plane, In2 power, bottom; 108 x 108 mm; inner 1 oz; carries
+  the host port); pod (4, 0.5 oz, 30 x 50.7 mm); pod-power (4, 0.5 oz, 48 x 22 mm); hub-radio (2); plates plate-left/right/numpad
   (FR4 1.6 mm, no schematic). All SMD on top except hub target pads underneath and LEDs on the back of key boards.
 - Hub tower: 114 x 114 mm outside (user), boards keep 94 mm and sit forward (hub-core, battery, chain-cap final 94 mm by
   user); axis y = 7 (`AXIS_Y`); front wall and module ports unchanged. Stack = Samtec ESQ stack-through, 17.5 mm between
   boards; Pico on standard sockets with Mill-Max 0929-7-15-20-75-14-11-0 long spring pins (TP2/TP3/TP6: USB D-, D+, BOOTSEL);
-  module receptacle Amphenol 12401548E4-2A (horizontal); core screws sit on the screws of the boards below (`CORE_XY`).
+  module receptacle Shou Han TYPE-C 24P QCHT (horizontal); core screws sit on the screws of the boards below (`CORE_XY`).
 - Hub power (cost A, user): per pack input one PMEG045T050EPD Schottky, packs drain together (no priority stage, no
-  LM74610/SQ4184EY, no bleeders, no supervisors); 154 parts; FB 150 k / 47 k (5.03 V), enable 100 k / 27 k + 27 k, OV
+  LM74610/SQ4184EY, no bleeders, no supervisors); 176 parts; FB 150 k / 47 k (5.03 V), enable 100 k / 27 k + 27 k, OV
   200 k / 15 k, COMP 22 n, 4.7 M 0603, BAT54C. Accepted: life -6 % idle, -9-10 % at 2.5 A, one pack alone ~5.5 W, ~1 W per
   diode at 2.5 A, no reserve module rotation. 5 V rail TPS552892 (3.5 A, 400 kHz, PFM, XAL7070 class 4.7 uH), 220 uF
   polymer on +5V and SYS, 1 uF 0603 at VCC (C39), AGND = quiet corner of the plane. Ports TPS25810 (3 A) each, buffer per
-  port; usb-port ISET 2.87 k (3.5 A), OVLO 100 k / 26.4 k. Pack fuse MF-LSMF500/16X. Overvoltage detector TPS3700 (U26)
-  on +5V, trips 5.72 V, CONV_EN low, does not latch (user). Hub `usb-port` keeps through-hole GCT USB4085 (user).
+  port; host port TPS25942A, limit 3.56 A, off at 5.71 V, fault on GP22. Pack fuse MF-LSMF500/16X. Overvoltage detector TPS3700 (U26)
+  on +5V, trips 5.72 V, CONV_EN low, does not latch (user). The host port keeps the through-hole GCT USB4085 (user).
 - Hub seam (cost B, user): chain 2x8 on Preci-Dip 813-S1-016-10-017101 (3.5 A, 7.5 mm, stroke 1.4, 0.85 N/pin), riser
   Samtec DW-08-09-T-D-496 (12.60 mm since 2026-11-24, battery seam 21.0 mm; by the catalogue's rules, made to order, enter at samtec.com), bare ENIG target pads (no
   paste) on hub-conn and battery. No hub buttons: powered = on; SW1 on hub-core is a wire link pads 1-2, SW2/SW3 unfitted,
@@ -719,8 +733,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   lifted 8.0 / 11.3 mm); palm rest 100 x 26 mm pillow top, screwed tongue; dial board on top of plate-right (2 M2 holes);
   wireless tray one piece, two snap lids; hub core lid deep (6 / 14 mm radio), wall shelf + nut sleeve for carrier, tooth
   under pod's rear edge; hex standoffs (M2 x 8 + 6) hold hub-conn; magnets east wall + rear-west corner.
-- Added by me, not asked (tell the user if it comes up): pod/pod-power 4 layers; lids slide in grooves; usb-port inner
-  1 oz was asked later; BM06B-GHS-TBT vertical lead plug; power board front-east corner cut away (15.5 x 6.6 mm).
+- Added by me, not asked (tell the user if it comes up): pod/pod-power 4 layers; lids slide in grooves; BM06B-GHS-TBT vertical lead plug; power board front-east corner cut away (15.5 x 6.6 mm).
 - archive/rev8/ is reference only (hub/battery rework), no tool touches it. Datasheets: `build/ds/` (git-ignored).
 
 ## Tool cheat-sheet
@@ -736,9 +749,9 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - `tools/pcb_check.sh <boards>` DRC + parity (not for plates); run after any board change.
 - `tools/pcb_keys.py <name> [--force]` placement of key boards; `tools/route_keys.py <name> --strip`; `tools/route_board.sh
   <name> [tries]` does place + route + check, ~10-15 min/try (`PASSES=20`); failed tries in `build/route/<name>/`.
-- `tools/pcb_hub.py [--force] [board]` hub placement; `tools/pcb_port.py` port-module/usb-port; `tools/pcb_pod.py [--force]
+- `tools/pcb_hub.py [--force] [board]` hub placement; `tools/pcb_port.py` port-module; `tools/pcb_pod.py [--force]
   [--check]` pod/pod-power (--check = antenna keep-out); `tools/route_hub.sh <board> [tries]` place+route+tidy+silk+check
-  (hub-conn ~10-15 min a try, ~1 in 4 clean; pod/usb-port/port-module ~1 min; hub-core/battery fast; no new run
+  (hub-conn ~10-15 min a try, ~1 in 4 clean; pod/port-module ~1 min; hub-core/battery fast; no new run
   reproduces an accepted board exactly). `route_hub.py <board>` flags: `--finish` (step 5 only), `--tidy` (never alone on
   hub-conn), `--power-areas`, `--reoutline`, `--through-vias`.
 - `tools/silk_keys.py <board>` silkscreen references (runs inside the route scripts). `tools/esd_stub.py [--max 2.0] boards`
@@ -789,7 +802,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - KiCad file format: files must be in the installed KiCad's format; `kicad_sch_api` stamps KiCad 9: `to_current_format()`
   and `tools/kicad_format.sh` fix it; `kicad_format.sh --check` runs first in `kicad-check.sh`.
 - KiCad open while files are rewritten: reload (File, Revert), never save the old view (user had it open for hub-conn,
-  port-module, usb-port, pod, pod-power, hub boards, key boards); close plate-left or KiCad rewrites `plate-left.kicad_pro`.
+  port-module, pod, pod-power, hub boards, key boards); close plate-left or KiCad rewrites `plate-left.kicad_pro`.
   KiCad rewrote `.kicad_pro` files of archive/rev8 and hub-conn on opening: not ours, discard.
 - freecadcmd exits 0 even when the script raises and swallows `print`: use `App.Console`, read `report.txt` (time, clash
   count), grep for `Exception`; for `build_core.py` run via `-c "exec(...)"` with a traceback. STEP writer floods the
@@ -828,8 +841,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Shou Han QCHT (hub-conn, port-module): 0.4 mm holes in 0.65 mm pads (0.125 mm annular ring) and 0.40 mm hole to
   hole inside the part, tails short of the far side of a 1.6 mm board: asked in `docs/board-house-questions.md` (not sent yet).
 - Pico 2 W TP2/TP3/TP6 identity and places match the datasheet (2026-11-23); TP2/TP3 0.17 mm between pin bodies; buzz before first power.
-- usb-port: USB4085 matches GCT's drawing, 2.51 mm right (2026-11-23); KTS1693 0.22 mm lands / 0.18 mm gaps
-  vs JLCPCB limits; CSD25483F4 0.15 mm lands: in `docs/board-house-questions.md`; no two-sided assembly (nothing on the underside, measured 2026-11-24).
+- hub-conn's host receptacle: USB4085 matches GCT's drawing (2026-11-23), 0.45 mm hole to hole: in
+  `docs/board-house-questions.md`; by hand, all other parts on top (one-sided assembly).
 - Module-port receptacle: **Shou Han TYPE-C 24P QCHT** since 2026-11-24/25 (Amphenol 12401548E4-2A obsolete); on the
   first boards: the plug's full seating with the mouth 0.53 mm past the edge, the 3 A rating at the port's limit (feel
   the receptacle at 3 A), 0.40 mm holes as LCSC's footprint (not in the maker's drawing).
@@ -839,7 +852,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Riser DW-08-09-T-D-496 (since 2026-11-24): enter number at samtec.com when ordering (made to order, non-returnable).
 - Preci-Dip price is from a listing for another height code.
 - B5819W forward drop at 0.3 mm A extrapolated (0.12-0.15 V): measure one; HanElectricity socket not measured.
-- All boards 0 warnings (2026-11-24); hidden references accepted (32 on five boards since the receptacle session: hub-conn 6, port-module 2, usb-port 6, pod 1, pod-power 17; was 39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
+- All boards 0 warnings (2026-11-24); hidden references accepted (27 on four boards since the host-port merge: hub-conn 7, port-module 2, pod 1, pod-power 17; was 39 on five boards, assembly drawings in `build/fab/`); SK6812MINI-E right on B.Cu (checked 2026-11-23); PEC11R lug
   centres 11.4 mm since 2026-11-23 (calliper on a real one); SMF4L sheet: 2021 copy only; sheets never opened in KiCad (hub-conn A0).
 - Pod reflow (only if a pod is ever soldered by hand, hot plate or oven; JLCPCB's standard lead-free profile fits): Raytac
   sheet `guide-261110/.../Reflow-MDBT50Q (EN).pdf`: peak 230-255 C, 30-90 s above 220 C, 60-120 s from 150 to 200 C,
@@ -889,7 +902,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - UICR PSELRESET P0.18; hub firmware must not start I2C0 on GP0/GP1 with carrier fitted (`hub-pinmap.json` still says
   I2C0); LED data low while a rail is off; LED budget under 450 mA on battery; EN_5V off at about 1.1 V per cell.
 - Buzz out Pico TP2/TP3 and a real USB-C cable; check Pico underside height; B5819W leakage (6 uA typ, up to 20x; 183 pF).
-- Hub core: `usb-port` copper and ESD stubs: port-module receptacle-to-array run up to about 33 mm (no longer a branch).
+- ESD stubs: port-module receptacle-to-array run up to about 33 mm (no longer a branch).
 - RP2350-E9 only matters on A2 silicon. Pod 3.3 V high-side short remains an accepted risk (finding 8): 3.9 V reached in
   ~3 us with a shorted TPS629210 high side on 10 V pack; hub +5V = SYS 6.4 V max (Pico VSYS 5.5 V).
 - TPS3700 saw-tooth below about 6.7 V with a broken FB divider (does not latch): check behaviour.

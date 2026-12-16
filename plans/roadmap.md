@@ -65,7 +65,7 @@ matrix sizes in the spec are final.
    pin, the 2x6 bay header (D3), spare-pin header. Plus the **port board** (USB-C
    receptacle, 3.3 V regulator, protection), module side and hub side.
 2. Hub: core layer (Pico 2 W sockets, buttons, frozen stack connector), connector
-   layer (3 module slots, rail switches, host port from `hardware/usb-port`), power
+   layer (3 module slots, rail switches, host port, now on `hub-conn`), power
    path and AA module for up to 5 packs. Starting points are rev 8.1's spec and the
    archived generators (`archive/rev8/tools/sch_core.py`, `sch_battery.py`), brought
    out and reworked, not used in place.
@@ -75,8 +75,8 @@ matrix sizes in the spec are final.
    Done 2026-11-13: all findings fixed except the 5 V rail (task 5).
 5. **5 V rail at 3 A or more (user, 2026-11-13)**: TPS552892 in place of the
    TPS630701 on `hub-conn` (application circuit from its datasheet, light-load mode),
-   larger ideal-diode FET, +5 V bulk capacitor, host-port limit and auto-restart on
-   `usb-port`, stale notes on `usb-port`; then a focused review of the changed power
+   larger ideal-diode FET, +5 V bulk capacitor, host-port limit and auto-restart (now the eFuse on
+   `hub-conn`); then a focused review of the changed power
    path (Opus) and the switchover re-checked. Done 2026-11-13 (spec §3a, §3b; new
    `tools/sim_switchover.py`); review findings closed.
 
@@ -97,22 +97,21 @@ met 2026-11-13; signed off by the user 2026-11-13.
    2026-11-13; `hub-conn` arranged for routing 2026-11-14 (4 layers, user; converter per its datasheet layout, port
    clusters, pack columns); cap board `hardware/chain-cap` added. `port-module` placed 2026-11-14 (`tools/pcb_port.py`,
    4 layers, user; bay checked against the three key boards). **Tower grown to 114 mm (user, 2026-11-14)**: `hub-conn`
-   108 x 108 mm (outline only), core screws aligned with the boards below (hub-core placed again); `usb-port` placed
-   2026-11-14 in the new rear strip on two standoffs (38 x 15 mm, 4 layers, user).
+   108 x 108 mm (outline only), core screws aligned with the boards below (hub-core placed again); the host port stands
+   in the rear strip of `hub-conn`.
 2. Routing: matrix, LEDs with wide 5 V, SPI with series resistors at the source. `tools/route_keys.py`: `left`, `right` and
    `numpad` routed 2026-11-13 (DRC 0 errors, 0 unconnected, parity 0 on each; `tools/route_board.sh` repeats the strip
    autorouter until clean), silkscreen pass by `tools/silk_keys.py`. Hub boards: `tools/route_hub.py` (`tools/route_hub.sh`
    repeats until clean): `hub-core`, `battery` and `chain-cap` routed 2026-11-14 (DRC 0 errors, 0 unconnected, parity 0);
    `hub-conn` (4 layers: scripted power copper, autorouter for the thin nets, a finishing maze router) routed 2026-11-14 too,
    DRC 0 errors, 0 unconnected, parity 0. `port-module` routed the same way 2026-11-14 (DRC 0 errors, 0 unconnected,
-   parity 0); tidy pass (`route_hub.py --tidy`) and silkscreen pass on the hub and port boards. `usb-port` routed
-   2026-11-14 (KTS1693 ball field and both VBUS paths scripted; DRC 0 errors, 0 unconnected, parity 0); `hub-core` routed
-   again for its moved screws. All nine boards clean. KiCad file formats: `tools/kicad_format.sh`, checked by `kicad-check.sh`.
+   parity 0); tidy pass (`route_hub.py --tidy`) and silkscreen pass on the hub and port boards. `hub-core` routed
+   again for its moved screws. All boards clean. KiCad file formats: `tools/kicad_format.sh`, checked by `kicad-check.sh`.
 3. DRC with schematic parity; a second independent review, including every Pico pin
    against the RP2350 and Pico 2 W datasheets. Review done 2026-11-14 (Opus, 14 findings; all 40 Pico pins, board-to-board
    mating and the cable wire plan found correct). Closed: converter and port power copper, pack vias (spec §3a).
    **Placement findings closed 2026-11-14** (decoupling at the pins, port TVS at the receptacles, converter VCC and COMP
-   parts at their pins with a 1 uF added at the VCC pin (user), key LED capacitor beside the LED (user): `hub-conn`, `usb-port` and the three key boards placed and
+   parts at their pins with a 1 uF added at the VCC pin (user), key LED capacitor beside the LED (user): `hub-conn` and the three key boards placed and
    routed again, plates re-run; spec §2, §3a). Left: checks on real parts (next.md).
    **Robustness review closed 2026-11-15** (user decisions, options UI; spec §3a): overvoltage detector on +5V (TPS3700
    on `CONV_EN`), unfitted fuse + Schottky in `AUX_5V`, more and larger power vias, PGND vias at the converter, ESD
@@ -127,6 +126,10 @@ met 2026-11-13; signed off by the user 2026-11-13.
 
 **Decisions:** **D6** board house and who assembles. **D7** the order itself, placed
 only after M4 step 2 has proven SPI over the real cable (spec O2).
+
+**Merges (user, 2026-11-25, cost study).** Done: the host port is on `hub-conn` (the usb-port board is gone). Next
+PCB session: `port-module` into the left board. After it: `hub-radio` into `hub-core`, `dial` into `right`, the left
+and numpad boards on one panel (details in `next.md`).
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
 
@@ -196,7 +199,7 @@ with `left` / `right` (M3 session 2).
 Session 4 = M3 session 2 (2026-11-14): decided (options UI, FreeCAD): service port stays at the rear with a
 ground-free band beside the antenna (`pod` routed again), one-piece wireless tray, Keystone 5201 / 5223 contacts
 (springs at both ends of the column), power board notched for the rear cell's spring (`pod-power` placed and routed
-again), two sliding cell lids; "buried" via mark fixed on hub-conn, port-module, usb-port. Wireless numpad shell by
+again), two sliding cell lids; "buried" via mark fixed on hub-conn, port-module. Wireless numpad shell by
 `mech/case/pod_case.py` (`CASE_VARIANT=pod`), 0 clashes, fit pieces. Next: fit prints, `left` / `right` with the
 rail, left's width, hub core section with the carrier.
 Session 5 (2026-11-14): open review items decided (options UI): `pod-power` placed and routed again with a 0603 at
@@ -269,10 +272,10 @@ whoever delegates verifies what comes back.
 | D1 | Key set per module (ANSI decided) | M0 start |
 | D2 | Layout sign-off: signed off 2026-11-13 (print and test cell), M0 exit check passed | done |
 | D3 | Module cable and connector: decided 2026-11-13, full-featured USB-C cable, receptacle on a swappable port board in a pod bay | done |
-| D4 | Host USB port: decided, USB-C port board on `right` | done |
+| D4 | Host USB port: decided, USB-C receptacle with an eFuse (TPS25942A) on `hub-conn`, recessed behind the connector section's rear wall | done |
 | D5 | Retired rev 8 folders: decided, moved to `archive/rev8/` | done |
 | D6 | Board house and assembly: decided 2026-11-13, JLCPCB makes and assembles | done |
-| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` and `port-module` and `usb-port`, user, 2026-11-14; plates 1.6 mm; to ask JLCPCB: KTS1693 lands, receptacle hole rules) | M2 end |
+| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` and `port-module`, user, 2026-11-14; plates 1.6 mm; to ask JLCPCB: receptacle hole rules) | M2 end |
 | D8 | Tenting, tilt, palm rest: decided 2026-11-14 (spec §2a) | done |
 | D9 | Keymap and layers | M5 |
 | D10 | Key LED type: decided 2026-11-13, SK6812MINI-E chain | done |

@@ -23,7 +23,8 @@ in its input):
 - pack column: entry vias, PACK copper to the Schottky's anodes, its cathode tab to VBAT areas and the VBAT vias down to
   the VBAT bus on In2 (along the columns, then up to the battery switch);
 - SYS node on F between the two switches, the bulk capacitors and the converter's input capacitors;
-- VBUS_IN: bar at the host-port header, trunk on B under the header to the USB switch;
+- host port (rear strip): VBUS_CONN from the receptacle on an In2 bar to the eFuse's IN pads, VBUS_IN from its OUT
+  pads as a trunk on F to the front, then on B to the USB switch;
 - converter, as the TPS552892 datasheet layout: VIN and VOUT copper from the strips to the capacitor row, PGND
   between them and out both ends of its strip to vias, SW1 / SW2 through the boot capacitors' pads to the inductor;
 - +5V: vias at the output capacitors, a trunk on In2 to the three ports and the 220 uF, vias at each source switch;
@@ -226,7 +227,7 @@ def stages(c, entry):
 
 
 def sys_node(c):
-    """USB switch, battery switch, bulk capacitors, trunk to the converter's input capacitors; VBUS_IN from the header."""
+    """USB switch, battery switch, bulk capacitors, trunk to the converter's input capacitors, VBUS_IN trunk."""
     ix, iy = ph.CONV
     q20, q18 = c.find("Q", "VBUS_IN", "SYS"), c.find("Q", "QB_G", "SYS")
     tx = 79.6
@@ -247,23 +248,93 @@ def sys_node(c):
     c.track("SYS", [(tx, iy - 3.4), c.pad(c34, "1")], 1.3)
     vx = c.pad(u, "7")[0]
     c.track("SYS", [(vx, iy - 1.4), (vx, iy - 3.2)], 0.25)
-    # VBUS_IN
-    j = c.find("J", "VBUS_IN", "CC1")
-    ys = sorted(MM(p.GetPosition().y) for p in c.fps[j].Pads() if p.GetNetname() == "/VBUS_IN")
-    px = c.pad(j, "1")[0]
-    bx = 56.6
-    c.track("VBUS_IN", [(bx, ys[0]), (bx, ys[-1])], 1.2)
-    for y in ys:
-        c.track("VBUS_IN", [(px, y), (bx, y)], 0.6)
-    for y in (66.0, 67.2, 70.8, 72.0):
-        c.via("VBUS_IN", bx, y)
-    c.track("VBUS_IN", [(bx, 66.0), (bx, 72.0)], 1.2, B)
+    # VBUS_IN: down the trunk of host_port(), under the board to the switch
+    bx = ph.VBUS_TRUNK_X
+    for dx in (-1.0, 0.0, 1.0):
+        for y in (68.35, 69.45):
+            c.via("VBUS_IN", bx + dx, y)
     qx, qy = c.mean(q20, "1", "2", "3")
     c.track("VBUS_IN", [(bx, 68.9), (80.7, 68.9)], 2.5, B)
     for x in (78.5, 79.6, 80.7):
         c.via("VBUS_IN", x, 68.9)
     c.track("VBUS_IN", [(78.5, 68.9), (80.7, 68.9)], 0.8)
     c.track("VBUS_IN", [(qx, qy - 0.35), (qx, 68.9)], 1.5)
+
+
+HOST_VIAS = [(x, y) for x in (70.9, 72.1) for y in (46.9, 47.9, 48.9)]     # VBUS_CONN, inner 2 to the eFuse's side
+
+
+def host_port(c):
+    """Host port in the rear strip (placement: pcb_hub.host_port). VBUS_CONN: the receptacle's pin pairs (A9/B4, A4/B9;
+    their barrels join the layers) onto a 2 mm bar on inner 2 along the front of the pin rows, six vias, an area on top
+    at the IN pads and the input capacitors. VBUS_IN: an area on top at the OUT pads, the SMF6.0A and the output
+    capacitor, then a 3 mm trunk on top to the front. DMODE, PGTH and GND go inwards to the exposed pad, three vias in it.
+    Receptacle: D+ (A6, B6) joined on top and D- (A7, B7) on the bottom, crossing between the rows; CC2 (B5, rear row) out
+    on the bottom through the lane between the rows and past the GND pins. The areas are in power_areas()."""
+    u, j = c.find("U", "HOST_OVP"), c.find("J", "VBUS_CONN", "CC1", "USB_DP")
+    nets = {p.GetNumber(): p.GetNetname().lstrip("/") for p in c.fps[u].Pads()}
+    if {nets[str(n)] for n in range(4, 9)} != {"VBUS_IN"} or {nets[str(n)] for n in range(9, 15)} != {"VBUS_CONN"} \
+            or {nets[n] for n in ("1", "3", "16", "21")} != {"GND"}:
+        sys.exit(f"eFuse pads carry other nets than the copper is drawn for: {nets}")
+    ex, ey = c.pad(u, "21")
+    if not (c.pad(u, "4")[0] < ex < c.pad(u, "13")[0] and c.pad(u, "17")[1] < ey < c.pad(u, "7")[1]):
+        sys.exit("eFuse is not turned as the copper expects")
+    for n in ("1", "3", "16"):
+        x, y = c.pad(u, n)
+        c.track("GND", [(x, y), (ex + (0.5 if x > ex else -0.5), y)], 0.2)
+    for dy in (-0.9, 0.0, 0.9):
+        c.via("GND", ex, ey + dy, 0.6, 0.3)
+    # VBUS_CONN
+    front = c.pad(j, "A9")[1] + 2.19                            # 0.84 mm from the bar to the pin row's pads
+    for a, bb in (("A9", "B4"), ("A4", "B9")):
+        if abs(c.pad(j, a)[0] - c.pad(j, bb)[0]) > 0.01 or {c.fps[j].FindPadByNumber(n).GetNetname() for n in (a, bb)} != {"/VBUS_CONN"}:
+            sys.exit("host receptacle: VBUS pins are not in pairs")
+        c.track("VBUS_CONN", [(c.pad(j, a)[0], front), c.pad(j, bb)], 0.5, I2)
+        c.track("VBUS_CONN", [c.pad(j, a), c.pad(j, bb)], 0.3)
+    vx = sum(x for x, _ in HOST_VIAS) / len(HOST_VIAS)
+    c.track("VBUS_CONN", [(c.pad(j, "A4")[0], front), (vx, front)], 2.0, I2)
+    c.track("VBUS_CONN", [(vx, front), (vx, HOST_VIAS[0][1] + 0.2)], 2.0, I2)
+    for x, y in HOST_VIAS:
+        c.via("VBUS_CONN", x, y, 0.6, 0.3)
+    r_div = c.find("R", "VBUS_CONN", "HOST_OVP")
+    dx, dy = c.pad(r_div, "1")
+    c.track("VBUS_CONN", [(dx, dy), (dx, 46.8)], 0.4)
+    # VBUS_IN trunk
+    c.track("VBUS_IN", [(ph.VBUS_TRUNK_X, 48.2), (ph.VBUS_TRUNK_X, 68.9)], 3.0)
+    # small signals at the eFuse's north pins
+    r_lim, r_gnd, r_ov = c.find("R", "HOST_ILIM", "HOST_ILIM_M"), c.find("R", "HOST_ILIM_M", "GND"), c.find("R", "HOST_OVP", "GND")
+    c.track("HOST_ILIM", [c.pad(u, "17"), c.pad(r_lim, "1")], 0.2)
+    c.track("HOST_ILIM_M", [c.pad(r_lim, "2"), c.pad(r_gnd, "1")], 0.2)
+    (x, y), (rx, ry) = c.pad(u, "19"), c.pad(c.find("R", "HOST_IMON", "GND"), "1")
+    c.track("HOST_IMON", [(x, y), (x, ry + 0.65), (x - 0.65, ry), (rx, ry)], 0.2)
+    (x, y), (rx, ry) = c.pad(u, "20"), c.pad(c.find("R", "GP22", "+3V3"), "2")
+    c.track("GP22", [(x, y - 0.3), (x - 0.25, y - 0.55), (rx + 1.15, y - 0.55), (rx, ry)], 0.2)
+    c.track("GP22", [(x, y), (x, y - 0.3)], 0.2)
+    (x, y), (rx, ry) = c.pad(u, "15"), c.pad(r_ov, "1")
+    gap = (c.pad(r_gnd, "1")[0] + rx) / 2                       # between the two resistors' pads
+    c.track("HOST_OVP", [(x, y), (gap - 0.8, y), (gap, y - 0.8), (gap, ry + 0.5), (gap + 0.5, ry), (rx, ry), c.pad(r_div, "2")], 0.2)
+    # receptacle pairs
+    for a, bb, layer in (("A6", "B6", F), ("A7", "B7", B)):
+        c.track(c.fps[j].FindPadByNumber(a).GetNetname(), [c.pad(j, a), c.pad(j, bb)], 0.2, layer)
+    esd = c.find("U", "USB_DP", "USB_DN", "VBUS_IN")            # its GND via, between the inner-2 bar and the pad
+    (gx, gy) = c.pad(esd, "2")
+    c.track("GND", [(gx, gy), (gx, front + 1.55)], 0.2)
+    c.via("GND", gx, front + 1.55, 0.6, 0.3)
+    # D+ and D- through the array to the stack connector, so that a strike passes it first (tools/esd_stub.py)
+    stack = c.find("J", "USB_DP", "USB_DN", "SCK")
+    dp, dn = [{q.GetNumber() for q in c.fps[esd].Pads() if q.GetNetname() == f"/{n}"} for n in ("USB_DP", "USB_DN")]
+    if (dp, dn) != ({"1", "6"}, {"3", "4"}) or c.pad(esd, "1")[0] < c.pad(esd, "3")[0]:
+        sys.exit("host port: the USBLC6 is not turned as the copper expects")
+    (ax, ay), (p1x, p1y), (p6x, p6y), (sx, sy) = c.pad(j, "A6"), c.pad(esd, "1"), c.pad(esd, "6"), c.pad(stack, "7")
+    c.track("USB_DP", [(ax, ay), (ax, p1y - 1.2 - (p1x - ax)), (p1x, p1y - 1.2), (p1x, p1y), (p6x, p6y),
+                       (p6x, sy - 0.4 - (sx - p6x)), (sx, sy - 0.4), (sx, sy)], 0.2)
+    (ax, ay), (p3x, p3y), (p4x, p4y), (sx, sy) = c.pad(j, "A7"), c.pad(esd, "3"), c.pad(esd, "4"), c.pad(stack, "9")
+    c.track("USB_DN", [(ax, ay), (ax, p3y - 0.7 - (p3x - ax)), (p3x, p3y - 0.7), (p3x, p3y), (p4x, p4y), (p4x, p4y + 1.26)], 0.2)
+    c.via("USB_DN", p4x, p4y + 1.26, 0.6, 0.3)
+    c.track("USB_DN", [(p4x, p4y + 1.26), (sx - (sy - p4y - 1.26), p4y + 1.26), (sx, sy)], 0.2, B)
+    (bx, by), mid = c.pad(j, "B5"), (c.pad(j, "A5")[1] + c.pad(j, "B5")[1]) / 2
+    lane = (c.pad(j, "B1")[0] - 0.35 + min(p.GetPosition().x for p in c.fps[j].Pads() if p.GetNumber() == "SH") / 1e6 + 0.45) / 2   # between the GND pins and the shell lug
+    c.track("CC2", [(bx, by), (bx - 0.425, mid), (lane, mid), (lane, c.pad(j, "A5")[1] + 0.7)], 0.2, B)
 
 
 def converter(c):
@@ -487,6 +558,7 @@ def hub_conn_copper(b):
     decoupling(c)
     entry = chain(c)
     stages(c, entry)
+    host_port(c)
     sys_node(c)
     converter(c)
     rail_5v(c)
@@ -680,119 +752,6 @@ def pod_copper(b):
     c.via("+5V", jx + 1.5, jy)
     c.track("+5V", [(jx + 1.5, jy), (xt, jy + jx + 1.5 - xt), (xt, by - (bx - xt)), (bx, by)], 0.8, I2)
     c.track("+5V", [(bx, by), (ax, ay)], 0.8)
-    return c.count
-
-
-# ---- usb-port: KTS1693 ball field, both VBUS paths, receptacle pairs ---------------------------------------------
-def usb_port_copper(b):
-    """Host port board (tools/pcb_port.py usb_port; 4 layers: F parts and signals, In1 GND plane, In2 the two VBUS
-    paths, B signals). Hub coordinates as in mech/hub/hub_geom.py; H() turns them into KiCad's.
-
-    KTS1693 (WLCSP-20, 4 x 5 balls at 0.4 mm, 0.22 mm lands, 0.18 mm between lands), turned 180 degrees. Its six OUT
-    balls (A2 A3 A4 B2 B3 C2) and six IN balls (C3 D2 D3 E2 E3 E4) each form one connected patch, so each is a mesh
-    of 0.22 mm tracks from land to land that leaves the field on its own side: OUT to the front into a bar with four
-    0.8 mm vias, IN to the rear into a 2 mm patch with six 0.6 mm vias. No via under the chip. The other balls sit
-    on the two outer columns: GND B1 east, C4 + D4 west, each to its own via; ACOK, OVLO, ISET east as 0.2 mm stubs
-    at the 0.4 mm pitch; A1 (CDET) and B4 (OC_MODE) stay open.
-    VBUS_CONN, inner 2: 2 mm from the IN patch east, then on the diagonal past the standoff, then along the front of
-    the receptacle's pin rows, 0.5 mm up each VBUS pin pair (the pins' barrels join the layers).
-    VBUS_LOCAL, inner 2: a 1.2 mm bus behind the cable header's pad row, a 0.8 mm via and a 0.6 mm stub at each of
-    its three VBUS pins (1, 6, 11: 1 A per contact is the header's limit).
-    Receptacle: D+ (A6, B6) joined on top and D- (A7, B7) on the bottom, crossing between the rows; CC2 (B5, rear
-    row) out on the bottom through the lane between the rows and past the GND pins. Inner copper: 1 oz assumed."""
-    c = Cu(b)
-
-    def H(x, y):
-        return 100.0 + x, 100.0 - y
-    u, j, hd = c.find("U", "ISET"), c.find("J", "CC1", "USB_DP", "VBUS_CONN"), c.find("J", "ACOK")
-    kx, ky = MM(c.fps[u].GetPosition().x), MM(c.fps[u].GetPosition().y)
-
-    def L(x, y):                                    # footprint-local ball coordinates (A1 at -0.6, -0.8) of the turned chip
-        return kx - x, ky - y
-    for ball, x, y in (("A1", -0.6, -0.8), ("E4", 0.6, 0.8), ("C2", -0.2, 0.0), ("D1", -0.6, 0.4)):
-        got = c.pad(u, ball)
-        if math.hypot(got[0] - L(x, y)[0], got[1] - L(x, y)[1]) > 0.005:
-            sys.exit(f"usb-port: KTS1693 ball {ball} is not where the copper expects it")
-    nets = {n: c.fps[u].FindPadByNumber(n).GetNetname().lstrip("/") for n in ("A2", "A3", "A4", "B2", "B3", "C2", "C3", "D2", "D3", "E2", "E3", "E4", "B1", "C4", "D4", "C1", "D1", "E1")}
-    if {nets[n] for n in ("A2", "A3", "A4", "B2", "B3", "C2")} != {"VBUS_LOCAL"} or {nets[n] for n in ("C3", "D2", "D3", "E2", "E3", "E4")} != {"VBUS_CONN"} \
-            or {nets[n] for n in ("B1", "C4", "D4")} != {"GND"} or (nets["C1"], nets["D1"], nets["E1"]) != ("ACOK", "OVLO", "ISET"):
-        sys.exit(f"usb-port: KTS1693 balls carry other nets than the copper is drawn for: {nets}")
-    w = 0.22
-    for a, e in (((-0.2, 0.0), (-0.2, -2.3)), ((0.2, -0.4), (0.2, -2.3)), ((0.6, -0.8), (0.6, -2.3)), ((-0.2, -0.8), (0.6, -0.8)), ((-0.2, -0.4), (0.2, -0.4))):
-        c.track("VBUS_LOCAL", [L(*a), L(*e)], w)
-    c.track("VBUS_LOCAL", [L(-0.2, -1.45), L(0.6, -1.45)], 0.5)
-    c.track("VBUS_LOCAL", [L(-1.5, -2.3), L(1.5, -2.3)], 0.7)
-    for x in (-1.5, -0.5, 0.5, 1.5):
-        c.via("VBUS_LOCAL", *L(x, -2.3))
-    for a, e in (((0.2, 0.0), (0.2, 2.0)), ((-0.2, 0.4), (-0.2, 2.0)), ((0.6, 0.8), (0.6, 2.0)), ((-0.2, 0.4), (0.2, 0.4)), ((-0.2, 0.8), (0.6, 0.8))):
-        c.track("VBUS_CONN", [L(*a), L(*e)], w)
-    c.track("VBUS_CONN", [L(-0.4, 2.8), L(0.4, 2.8)], 2.0)
-    for x in (-0.9, 0.0, 0.9):
-        for y in (2.5, 3.3):
-            c.via("VBUS_CONN", *L(x, y), d=0.6, drill=0.3)
-    c.track("GND", [L(-0.6, -0.4), L(-1.1, -0.4), L(-1.7, -1.0)], 0.2)
-    c.via("GND", *L(-1.7, -1.0), d=0.6, drill=0.3)
-    c.track("GND", [L(0.6, 0.0), L(0.6, 0.4)], w)
-    c.track("GND", [L(0.6, 0.2), L(1.45, 0.2)], 0.2)
-    c.via("GND", *L(1.45, 0.2), d=0.6, drill=0.3)
-    cin = c.find("C", "VBUS_CONN", "GND")           # PCB review: input 100 n west of the chip, VBUS pad level with IN ball E4's
-    (ax, ay), (gx, gy) = c.pad(cin, "1"), c.pad(cin, "2")       # mesh line, GND pad at the via of the west GND balls
-    if not (L(1.6, 0)[0] - 1.2 < ax < L(1.6, 0)[0] and L(0, 2.0)[1] + 0.3 < ay < L(0, 0.8)[1] and gy > ay):
-        sys.exit("usb-port: the KTS1693's input capacitor is not beside the IN balls")
-    c.track("VBUS_CONN", [(ax, ay), (L(0.6, 0)[0], ay)], 0.3)
-    c.track("GND", [(gx, gy), L(1.45, 0.2)], 0.3)
-    r_ov, r_div, r_is = c.find("R", "OVLO", "GND"), c.find("R", "VBUS_CONN", "OVLO"), c.find("R", "ISET", "GND")
-    c.track("ACOK", [L(-0.6, 0.0), L(-1.3, 0.0)], 0.2)
-    c.track("OVLO", [L(-0.6, 0.4), c.pad(r_ov, "1"), c.pad(r_div, "2")], 0.2)
-    if abs(c.pad(r_ov, "1")[1] - L(0, 0.4)[1]) > 0.01 or c.pad(r_div, "1")[1] > c.pad(r_div, "2")[1] or c.pad(r_is, "1")[1] < c.pad(r_is, "2")[1]:
-        sys.exit("usb-port: the OVLO / ISET resistors are not turned as the copper expects")
-    px, py = c.pad(r_is, "1")
-    c.track("ISET", [L(-0.6, 0.8), L(-1.85, 0.8), (px, L(0, 0.8)[1] - (px - L(-1.85, 0)[0])), (px, py)], 0.2)
-    # VBUS_CONN on inner 2
-    band_y = MM(c.fps[u].GetPosition().y) - 2.9                 # through the IN vias
-    front = c.pad(j, "A9")[1] + 2.19                            # along the front of the pin rows: 0.54 mm to their pads
-    turn_x = 66.2                                               # the diagonal (1.5 mm wide) passes 0.8 mm from the west hole (9 mm from the
-    end_x = turn_x + (front - band_y)                           # receptacle since 2026-11-23) and 0.55 mm from the VBUS_LOCAL bus's east end
-    c.track("VBUS_CONN", [(L(0.95, 0)[0], band_y), (turn_x, band_y)], 2.0, I2)
-    c.track("VBUS_CONN", [(turn_x, band_y), (end_x, front)], 1.5, I2)
-    c.track("VBUS_CONN", [(end_x, front), (c.pad(j, "A4")[0], front)], 2.0, I2)
-    for a, bb in (("A9", "B4"), ("A4", "B9")):
-        if abs(c.pad(j, a)[0] - c.pad(j, bb)[0]) > 0.01 or c.fps[j].FindPadByNumber(a).GetNetname().lstrip("/") != "VBUS_CONN":
-            sys.exit("usb-port: receptacle VBUS pins are not in pairs")
-        c.track("VBUS_CONN", [(c.pad(j, a)[0], front), c.pad(j, bb)], 0.5, I2)
-        c.track("VBUS_CONN", [c.pad(j, a), c.pad(j, bb)], 0.3)
-    dx, dy = c.pad(r_div, "1")
-    c.track("VBUS_CONN", [(dx, dy), (dx + 1.1, dy)], 0.4)
-    c.via("VBUS_CONN", dx + 1.1, dy, d=0.6, drill=0.3)
-    # VBUS_LOCAL on inner 2: bus behind the header's pad row
-    bus_y = L(0, -2.3)[1]
-    pins = [c.pad(hd, n) for n in ("1", "6", "11")]
-    if any(c.fps[hd].FindPadByNumber(n).GetNetname().lstrip("/") != "VBUS_LOCAL" for n in ("1", "6", "11")) or bus_y > pins[0][1] - 1.4:
-        sys.exit("usb-port: cable header pins 1, 6, 11 are not VBUS_LOCAL in front of the bus")
-    c.track("VBUS_LOCAL", [(pins[0][0], bus_y), (pins[2][0], bus_y)], 1.2, I2)
-    for x, y in pins:
-        c.via("VBUS_LOCAL", x, bus_y)
-        c.track("VBUS_LOCAL", [(x, bus_y), (x, y)], 0.6)
-    # receptacle pairs
-    for a, bb, layer in (("A6", "B6", F), ("A7", "B7", B)):
-        c.track(c.fps[j].FindPadByNumber(a).GetNetname(), [c.pad(j, a), c.pad(j, bb)], 0.2, layer)
-    (bx, by), mid = c.pad(j, "B5"), (c.pad(j, "A5")[1] + c.pad(j, "B5")[1]) / 2
-    lane = (c.pad(j, "B1")[0] - 0.35 + min(p.GetPosition().x for p in c.fps[j].Pads() if p.GetNumber() == "SH") / 1e6 + 0.45) / 2   # between the GND pins and the shell lug
-    c.track("CC2", [(bx, by), (bx - 0.425, mid), (lane, mid), (lane, c.pad(j, "A5")[1] + 0.7)], 0.2, B)
-    for hx, hy in ph.g.UP_MOUNT_XY:                 # standoff below, screw head above: no tracks or vias on the outer layers
-        x, y = H(hx, hy)
-        z = pcbnew.ZONE(b)
-        z.SetIsRuleArea(True)
-        ls = pcbnew.LSET(); ls.AddLayer(F); ls.AddLayer(B)
-        z.SetLayerSet(ls)
-        z.SetZoneName("STANDOFF")
-        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowPads(False)
-        z.SetDoNotAllowZoneFills(False); z.SetDoNotAllowFootprints(False)
-        o = z.Outline()
-        o.NewOutline()
-        for sx, sy in ((-2.4, -2.4), (2.4, -2.4), (2.4, 2.4), (-2.4, 2.4)):
-            o.Append(mm(x + sx), mm(y + sy))
-        b.Add(z)
     return c.count
 
 
@@ -1213,6 +1172,10 @@ def power_areas(c, name):
             x0, y0 = ph.COL_X0 + ph.COL_W * col, ph.COL_Y0
             for lname, layer in (("top", F), ("in2", I2)):
                 areas.append(("VBAT", f"VBAT_heat{n}_{lname}", layer, [(x0 + hx0, y0 + hy0), (x0 + hx1, y0 + hy0), (x0 + hx1, y0 + hy1), (x0 + hx0, y0 + hy1)]))
+        # host port: VBUS_CONN at the eFuse's IN pads and the input capacitors, VBUS_IN at its OUT pads
+        areas.append(("VBUS_CONN", "VBUS_CONN_top", F, [(66.65, 48.05), (67.55, 48.05), (67.55, 46.14), (74.2, 46.14), (74.2, 50.95), (66.65, 50.95)]))
+        areas.append(("VBUS_IN", "VBUS_IN_top", F, [(58.6, 46.4), (64.3, 46.4), (64.3, 46.64), (65.45, 46.64), (65.45, 48.05), (66.35, 48.05),
+                                                    (66.35, 50.0), (60.5, 50.0), (58.6, 48.4)]))
         # robustness review 5: the PGND via 0.65 mm from the strip's end (was 1.1) and a second one behind it
         # (drawn in converter(), before the router: as late additions they found no room in two tries of three)
         vias += [("GND", ix, ys + 2.9)]
@@ -1746,14 +1709,12 @@ def main():
         subprocess.run([CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o", str(ROOT / "build" / "kicad-check" / f"{name}-fill.rpt"), str(pcb)], capture_output=True)
         sys.stdout.flush()
         os._exit(0)
-    if "--reoutline" in sys.argv:                   # routed hub-conn: the outline and holes of hub_geom.py, copper untouched
+    if "--reoutline" in sys.argv:                   # routed hub-conn: the outline of hub_geom.py, copper untouched
         import pcb_keys as pk
         import pcb_hub as ph
         g = ph.g
         pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
-        spare = [pk.load_fp(pk.HOLE_FP) for _ in g.UP_MOUNT_XY]      # before the board: removing items from a loaded board breaks FootprintLoad
         b = pcbnew.LoadBoard(str(pcb))
-        holes = [f for f in b.GetFootprints() if "MountingHole" in str(f.GetFPID().GetLibItemName())]
         x0, y0 = ph.K(-g.CONN_X, g.CONN_REAR)       # the four edge lines are moved in place (removing drawings from a
         x1, y1 = ph.K(g.CONN_X, g.CONN_FRONT)       # loaded board made the next GetFootprints() crash)
         box = b.GetBoardEdgesBoundingBox()
@@ -1763,17 +1724,6 @@ def main():
                 (sx, sy), (ex, ey) = ((MM(q.x), MM(q.y)) for q in (d.GetStart(), d.GetEnd()))
                 d.SetStart(pcbnew.VECTOR2I(mm(x0 if sx < cx else x1), mm(y0 if sy < cy else y1)))
                 d.SetEnd(pcbnew.VECTOR2I(mm(x0 if ex < cx else x1), mm(y0 if ey < cy else y1)))
-        for hx, hy in g.UP_MOUNT_XY:
-            x, y = ph.K(hx, hy)
-            if any(abs(MM(f.GetPosition().x) - x) < 0.01 and abs(MM(f.GetPosition().y) - y) < 0.01 for f in holes):
-                continue
-            fp = spare.pop()
-            fp.SetReference(f"H{len(holes) + 1}")
-            fp.Reference().SetVisible(False)
-            fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
-            b.Add(fp)
-            fp.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-            holes.append(fp)
         old = (MM(box.GetLeft()), MM(box.GetTop()), MM(box.GetRight()), MM(box.GetBottom()))
         pcbnew.SaveBoard(str(pcb), b)
         # the four GND zones keep their settings; only their rectangles grow (remaking them with gnd_pours() on a
@@ -1794,7 +1744,7 @@ def main():
         text, n = re.subn(r"\(polygon\s*\(pts[^()]*(?:\(xy [-\d.]+ [-\d.]+\)\s*)+\)\s*\)", grow, text)
         pcb.write_text(text)
         subprocess.run([CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o", str(ROOT / "build" / "kicad-check" / f"{name}-fill.rpt"), str(pcb)], capture_output=True)
-        print(f"{name}: outline {2 * g.CONN_X:.0f} x {g.CONN_REAR - g.CONN_FRONT:.0f} mm, {len(holes)} holes, pours remade")
+        print(f"{name}: outline {2 * g.CONN_X:.0f} x {g.CONN_REAR - g.CONN_FRONT:.0f} mm, pours remade")
         sys.stdout.flush()
         os._exit(0)
     if "--finish" in sys.argv:                      # on a routed board: only the finishing pass
@@ -1814,14 +1764,14 @@ def main():
     b = pcbnew.LoadBoard(str(pcb))
     if len(b.GetTracks()):
         sys.exit(f"{pcb.name} already has tracks; re-run tools/pcb_hub.py (port boards: pcb_port.py) --force {name} first")
-    four = name in ("hub-conn", "port-module", "usb-port", "pod", "pod-power")
+    four = name in ("hub-conn", "port-module", "pod", "pod-power")
     if name == "chain-cap":
         print(f"{name}: {cap_copper(b)} scripted segments")
         pcbnew.SaveBoard(str(pcb), b)
         sys.stdout.flush()
         os._exit(0)
     if four:
-        copper = {"hub-conn": hub_conn_copper, "port-module": port_module_copper, "usb-port": usb_port_copper,
+        copper = {"hub-conn": hub_conn_copper, "port-module": port_module_copper,
                   "pod": pod_copper, "pod-power": pod_power_copper}[name]
         print(f"{name}: {copper(b)} scripted segments and vias")
         if name == "pod-power":                     # the cut-away front-east corner (pcb_pod.NOTCH): the router, the via

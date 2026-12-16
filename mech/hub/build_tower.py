@@ -19,8 +19,8 @@ stand inside the wall above it). Joint D (user, 2026-11-23): four posts of the c
 under hub-conn through edge notches in the board to the seam, with an insert at the top; the core's bosses stand on them
 and the core's screws (M2 x 14) end in them. hub-conn is held by four M2 x 6 of its own at g.CONN_XY (insert bosses under
 it) and stays down when the core is pulled off the 2x25 stack connector. No standoffs, no second screw length.
-hub-conn goes in from the top with the host port board on it: the rear wall has a slot, open to the seam, for the
-receptacle (the core section closes it).
+hub-conn goes in from the top with the host receptacle on it (mouth 0.5 mm inside the rear wall, behind a PORT_CUT
+opening as the module ports have; ref host_drop checks its way down).
 """
 import os
 import sys
@@ -191,6 +191,12 @@ def module(i, shelves):
     return s, refs
 
 
+def host(zt):
+    """Host receptacle on hub-conn (board top zt): centre line x, mouth y, shell centre z (= opening centre)."""
+    hx, hy = g.HOST_XY
+    return hx, hy, zt + (g.USB4085_SHELL_Z + g.USB4085[2]) / 2
+
+
 def connector(shelves):
     zb, z1 = LV["conn"], LV["core"] - g.SPLIT
     z0, zt = zb - g.SKIRT, zb + g.T_PCB
@@ -203,22 +209,21 @@ def connector(shelves):
     zc = zt + g.USBC[2] / 2
     for x in g.PORT_X:
         cuts.append(box(x - g.PORT_CUT[0] / 2, x + g.PORT_CUT[0] / 2, g.FRONT_Y - 1, YF + 0.01, zc - g.PORT_CUT[1] / 2, zc + g.PORT_CUT[1] / 2))
-    zu = zt + g.UP_STANDOFF
-    rx, (rw, rd, rh) = g.UP_REC_X, g.USB4085
-    cuts.append(box(rx - rw / 2 - 0.3, rx + rw / 2 + 0.3, YR - 0.01, g.REAR_Y + 1, zu + g.T_PCB - 0.3, z1 + 5))        # host port slot, open to the seam
+    hx, hy, zh = host(zt)
+    cuts.append(box(hx - g.PORT_CUT[0] / 2, hx + g.PORT_CUT[0] / 2, YR - 0.01, g.REAR_Y + 1, zh - g.PORT_CUT[1] / 2, zh + g.PORT_CUT[1] / 2))
     s = finish(tube(z0, z1).fuse(up).fuse(lip), cuts)
     sx_, sy_ = g.STACK_XY
-    jx, jy = g.JUSB_XY
     px, py = g.CHAIN_PADS_XY
     parts, refs = {"connector-section": s}, {}
     refs["board"] = (pcb(-g.CONN_X, g.CONN_X, g.CONN_FRONT, g.CONN_REAR, zb, g.CONN_XY, g.CORE_XY), "board")
     refs["parts"] = (Part.makeCompound(
         [box(sx_ - 32.0, sx_ + 32.0, sy_ - g.ESQ_W / 2, sy_ + g.ESQ_W / 2, zt, zt + g.ESQ_BODY_H), box(sx_ - 31.75, sx_ + 31.75, sy_ - 1.6, sy_ + 1.6, zt - g.ESQ_TAIL, zb),
-         cyl(g.CAN[0], 30, 0, zt, zt + g.CAN[1]), box(jx - 3.2, jx + 3.2, jy - 9.1, jy + 9.1, zt, zt + 4.05)]
+         cyl(g.CAN[0], 30, 0, zt, zt + g.CAN[1])]
         + [box(x - g.USBC[0] / 2, x + g.USBC[0] / 2, g.CONN_FRONT - g.USBC_NOSE, g.CONN_FRONT - g.USBC_NOSE + g.USBC[1], zt, zt + g.USBC[2]) for x in g.PORT_X]), "part")
-    refs["usb_port"] = (Part.makeCompound(
-        [box(g.UP_X[0], g.UP_X[1], g.UP_Y[0], g.UP_Y[1], zu, zu + g.T_PCB), box(rx - rw / 2, rx + rw / 2, g.REAR_Y - rd, g.REAR_Y, zu + g.T_PCB, zu + g.T_PCB + rh)]
-        + [cyl(4.0, x, y, zt, zu) for x, y in g.UP_MOUNT_XY]), "pod")
+    rw, rd, rh = g.USB4085
+    refs["host_receptacle"] = (box(hx - rw / 2, hx + rw / 2, hy - rd, hy, zt, zt + rh), "part")
+    refs["host_plug"] = (box(hx - g.PLUG_MOULD[0] / 2, hx + g.PLUG_MOULD[0] / 2, hy, g.REAR_Y + 10, zh - g.PLUG_MOULD[1] / 2, zh + g.PLUG_MOULD[1] / 2), "pod")
+    refs["host_drop"] = (box(hx - rw / 2, hx + rw / 2, hy - rd, hy, zt + rh, z1 + g.RAB_H), "pod")      # hub-conn lowered in: the receptacle's way down
     refs["magnets"] = (Part.makeCompound(magnets), "magnet")
     refs["screws"] = (Part.makeCompound([cyl(2.0, x, y, zt - 6.0, zt).fuse(cyl(3.8, x, y, zt, zt + 2.0)) for x, y in g.CONN_XY]          # hub-conn: M2 x 6
                                         + [cyl(2.0, x, y, LV["core"] + g.T_PCB - 14.0, LV["core"] + g.T_PCB).fuse(cyl(3.8, x, y, LV["core"] + g.T_PCB, LV["core"] + g.T_PCB + 2.0))
@@ -331,7 +336,13 @@ def main():
                       f"hub-conn M2 x 6 at {g.CONN_XY}; battery boards M2 x 6")
         report.append(f"holder bosses: {BOSS_H:.1f} mm under the board at {g.HOLDER_SCREW_XY}, M2 insert; to the holder of the module below "
                       f"{g.BATT_GAP - g.HOLDER[2] - BOSS_H:.2f} mm; M2 x 6 from the cell bay (1 mm holder floor assumed): {6 - 1.0 - g.T_PCB:.1f} mm in the insert")
-        report.append(f"host receptacle top {LV['conn'] + g.T_PCB + g.UP_STANDOFF + g.T_PCB + g.USB4085[2] - (LV['core'] - g.SPLIT):+.2f} mm against the core seam; "
+        zt = LV["conn"] + g.T_PCB
+        hx, hy, zh = host(zt)
+        report.append(f"host opening (rear wall) x {hx - g.PORT_CUT[0] / 2:.2f} .. {hx + g.PORT_CUT[0] / 2:.2f}, y {YR:.2f} .. {g.REAR_Y:.2f}, "
+                      f"z {zh - g.PORT_CUT[1] / 2:.2f} .. {zh + g.PORT_CUT[1] / 2:.2f} (hub-conn top {zt:.2f}); mouth {YR - hy:.2f} mm inside the wall "
+                      f"(module ports {YF - (g.CONN_FRONT - g.USBC_NOSE):.2f}), hub-conn's edge {YR - g.CONN_REAR:.2f} (module ports {g.CONN_FRONT - YF:.2f}); "
+                      f"plug overmould to the opening {(g.PORT_CUT[0] - g.PLUG_MOULD[0]) / 2:.3f} (x) / {(g.PORT_CUT[1] - g.PLUG_MOULD[1]) / 2:.2f} (z) a side")
+        report.append(f"host receptacle top {zt + g.USB4085[2] - (LV['core'] - g.SPLIT):+.2f} mm against the core seam, plug top {zh + g.PLUG_MOULD[1] / 2 - (LV['core'] - g.SPLIT):+.2f}; "
                       f"stack tails end {g.ESQ_TAIL - g.T_PCB - g.SKIRT:.2f} mm under the connector section's seam (base floor is {g.BASE_H - g.BASE_FLOOR:.1f} mm under it)")
         for k, s in list(prints.items()) + list(tp.items()):
             s = s.copy()

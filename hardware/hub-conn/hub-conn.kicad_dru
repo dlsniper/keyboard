@@ -7,7 +7,7 @@
   (condition "A.Reference == 'TP*' || B.Reference == 'TP*'")
   (constraint courtyard_clearance (min -100mm)))
 (rule "module port receptacle pins"
-  (condition "A.memberOfFootprint('J4') || A.memberOfFootprint('J5') || A.memberOfFootprint('J6')")
+  (condition "A.memberOfFootprint('J2') || A.memberOfFootprint('J4') || A.memberOfFootprint('J5') || A.memberOfFootprint('J6')")
   (constraint annular_width (min 0.1mm))
   (constraint hole_to_hole (min 0.2mm))
   (constraint edge_clearance (min 0.2mm)))

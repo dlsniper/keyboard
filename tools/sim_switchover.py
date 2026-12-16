@@ -22,7 +22,8 @@ UVLO (review, 2026-11-21): the pack terminal (behind the PTC, before its Schottk
 fixed 3.3k / 1.65k pack divider and 10k / 1u to UVLO_VDD; TPS3840PL40 on UVLO_VDD (falls at 4.0 V, rises 0.2 V higher,
 50 us delay going low, tct = 0.62 s going high (1u on CT; tct=0 = no capacitor), push-pull output PWR_SW_A = UVLO_VDD or 0) and RH from PWR_SW_A back to UVLO_VDD (hysteresis);
 PWR_SW_A gates the battery switch together with NVBUS. BAT54C: 0.24 V at 0.1 mA, 0.30 V at 1 mA (Diodes BAT54 graph, 25 C).
-Left out: the KTS1693 current limit and its 200 ms restart, the converter's soft start, cable inductance.
+Left out: the host eFuse TPS25942A (blocks reverse current, 42 mOhm typ / 58 max: not in RU, so USB is 0.04-0.06 Ohm
+optimistic; the "into the host" figure is the case without it), its current limit, the converter's soft start, cable inductance.
 """
 import os
 import subprocess

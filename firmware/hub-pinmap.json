@@ -203,9 +203,9 @@
     "GP22": {
       "gpio": 22,
       "net": "GP22",
-      "kind": "spare",
-      "active": "-",
-      "note": "spare: reaches stack pin 39 only, no-connect on the connector layer (was BAT_DIV_EN until the pack divider became fixed)"
+      "kind": "in",
+      "active": "low",
+      "note": "host port fault (TPS25942A FLT): overvoltage, thermal shutdown or reverse current; 10k pull-up, high with no host"
     },
     "GP26": {
       "gpio": 26,

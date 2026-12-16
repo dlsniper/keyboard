@@ -26,7 +26,6 @@ LIBNAME = "keyboard"
 # Rev 9: only the boards still in hardware/. The rev 8 boards live under archive/rev8/ and
 # are not generated, checked or read by any tool; the rev 9 key boards are added at M1.
 PROJECTS = [
-    ("usb-port", 500, 1.6),
     ("dial", 900, 1.6),
     ("left", 1, 1.6),
     ("right", 1, 1.6),
@@ -43,9 +42,7 @@ PROJECTS = [
 KEY_BOARDS = {"left", "right", "numpad"}
 
 # Design-rule minimums from the spec (§12): JLCPCB economy 0.127 mm track/space,
-# 0.2 mm drill; the USB port and link boards carry the KTS1693 0.4 mm WLCSP and
-# are quoted with 0.15 mm vias.
-FINE_PITCH = {"usb-port"}
+# 0.2 mm drill.
 
 # Four copper layers (2026-09-16): the core carries the MCU module, USB D+/D- and two boosts.
 # The dielectric split below is a placeholder until the fab stackup is chosen (spec §12, Phase 4).
@@ -148,17 +145,18 @@ def symbol(name, ref, fp, datasheet, descr, keywords, left, right, bottom=(), to
 
 
 SYMBOLS = [
-    # Kinetic KTS1693 rev 04d, "Pin Descriptions" (p. 2)
+    # TI TPS25942A SLVSCE9, Pin Functions (RVC, WQFN-20 with thermal pad)
     symbol(
-        "KTS1693EVB", "U", f"{LIBNAME}:Kinetic_WLCSP-20_1.935x2.16mm_Layout4x5_P0.4mm",
-        "https://www.kinet-ic.com/uploads/web/KTS1693/KTS1693-04d.pdf",
-        "USB VBUS OVP switch, 30 V abs-max, adjustable OVLO, ISET OCP, ACOK output (KTS1693EVB-TR), WLCSP-20",
-        "OVP VBUS USB protection Kinetic",
-        left=[(p, "IN", "power_in") for p in ("C3", "D2", "D3", "E2", "E3", "E4")]
-        + [("D1", "OVLO", "input"), ("E1", "ISET", "passive"), ("B1", "~{EN}", "input"), ("B4", "OC_MODE", "input")],
-        right=[(p, "OUT", "power_out") for p in ("A2", "A3", "A4", "B2", "B3", "C2")]
-        + [("C1", "~{ACOK}", "open_collector"), ("A1", "CDET", "open_collector")],
-        bottom=[("C4", "GND", "power_in"), ("D4", "GND", "power_in")],
+        "TPS25942ARVC", "U", "Package_DFN_QFN:Texas_RVC0020A_WQFN-20-1EP_3x4mm_P0.5mm_EP1.6x2.6mm",
+        "https://www.ti.com/lit/ds/symlink/tps25942a.pdf",
+        "eFuse, 2.7-18 V, 0.6-5.3 A adjustable limit, OVP, reverse current blocking, auto-retry, WQFN-20 (RVC)",
+        "eFuse OVP current limit reverse blocking TI",
+        left=[(str(p), "IN", "power_in") for p in range(9, 14)]
+        + [("14", "EN/UVLO", "input"), ("15", "OVP", "input"), ("17", "ILIM", "passive"), ("18", "dVdT", "passive"),
+           ("1", "DMODE", "input"), ("3", "PGTH", "input")],
+        right=[(str(p), "OUT", "passive") for p in range(4, 9)]
+        + [("20", "~{FLT}", "open_collector"), ("2", "PGOOD", "open_collector"), ("19", "IMON", "passive")],
+        bottom=[("16", "GND", "power_in"), ("21", "EP", "power_in")],
     ),
     # TI LM66200 SLVSG04, Table 5-1; DRL package shares SOT-583-8 with TPS2116DRL
     symbol(
@@ -1062,10 +1060,6 @@ FOOTPRINTS = {
         "(MWSA-S series sheet, revised 2023-01-11, p. 2: I 1.5, J 2.2, H 2.5)",
         body_x=4.4, body_y=4.2, pad_x=1.5, pad_y=2.5, pitch=3.7),
     "RotaryEncoder_Bourns_PEC11R-4xxxF-Sxxxx_Vertical": pec11r_switch(),
-    "Kinetic_WLCSP-20_1.935x2.16mm_Layout4x5_P0.4mm": csp(
-        "Kinetic_WLCSP-20_1.935x2.16mm_Layout4x5_P0.4mm",
-        "Kinetic KTS1693 WLCSP-20, 4 x 5 at 0.4 mm, NSMD copper 0.22 mm, mask 0.32 mm (datasheet rev 04d p. 15)",
-        cols=4, rows=5, pitch=0.4, pad_d=0.22, mask_d=0.32, body_x=1.935, body_y=2.16),
     "Texas_DSBGA-6_0.706x1.106mm_Layout2x3_P0.4mm_YBH": csp(
         "Texas_DSBGA-6_0.706x1.106mm_Layout2x3_P0.4mm_YBH",
         "TI YBH0006 DSBGA-6, 2 x 3 at 0.4 mm, NSMD copper 0.2 mm (TPS22950 SLVSFJ2B, 4226594/A)",
@@ -1184,11 +1178,11 @@ def sch_text(title):
 """
 
 
-def pro_json(name, ref_start, fine):
+def pro_json(name, ref_start):
     rules = {
         "min_clearance": 0.127,
         "min_track_width": 0.127,
-        "min_through_hole_diameter": 0.15 if fine else 0.2,
+        "min_through_hole_diameter": 0.2,
     }
     return {
         "board": {"design_settings": {"rules": rules}},
@@ -1237,7 +1231,7 @@ def write_projects():
         name = Path(rel).name
         depth = len(Path(rel).parts)
         files = {
-            f"{name}.kicad_pro": json.dumps(pro_json(name, ref_start, name in FINE_PITCH), indent=2) + "\n",
+            f"{name}.kicad_pro": json.dumps(pro_json(name, ref_start), indent=2) + "\n",
             f"{name}.kicad_sch": sch_text(name),
             f"{name}.kicad_pcb": pcb_text(thickness, name in FOUR_LAYER),
         }

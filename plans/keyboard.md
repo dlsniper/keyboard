@@ -479,7 +479,7 @@ and are checked against their datasheets when the schematics are written.
     GND end, pack current on top at 1.0 mm, crystal under its pins, level shifter capacitor at its pin, through
     vias, module 0.3 mm inside the edge. Left open: GND copper and the USB-C shell beside the antenna area on the
     rear edge (moving the port is a user decision), an 0603 at the converter's VIN / VOUT pins, D+ on a stub at the
-    ESD array, a support for the carrier in the hub, the "buried" via mark on `hub-conn`, `port-module`, `usb-port`
+    ESD array, a support for the carrier in the hub, the "buried" via mark on `hub-conn`, `port-module`
     (**fixed 2026-11-14, user: `route_hub.py <board> --through-vias`, 262 / 12 / 8 vias, drill files identical before
     and after, DRC unchanged**).
 - **Shell (M3b step 3 with M3 session 2, 2026-11-14)**: `mech/case/pod_case.py`, loaded by `build_case.py` with
@@ -632,7 +632,7 @@ tables and the boards against each other).
 
 - **Two hub boards.** Core layer `hub-core`: Pico 2 W on sockets, buttons, stack
   connector, expansion header. Connector layer `hub-conn`: three module ports, the
-  cable header to the host port board (`hardware/usb-port`, unchanged), and the
+  host USB-C receptacle with its eFuse (TPS25942A), and the
   whole power path (user, 2026-11-13: not a separate power board).
 - **Pico USB and BOOTSEL by pogo pins** (user, 2026-11-13): the Pico 2 W has USB
   D+/D- and BOOTSEL only on underside pads (TP3, TP2, TP6); three spring pins on the
@@ -682,8 +682,7 @@ tables and the boards against each other).
   - **Pod's far end** (it points to the front, 32 mm past its screws): a horn on the west wall under the pod's west
     edge (y 9.3 .. 21.3, 3 mm of bearing, behind the antenna area), rising 6 mm above the seam inside the lid's wall.
   - Clash checks (shell parts against boards, parts, pod and each other): 0, with and without the radio.
-  - Bottom seam since M3 session 6: a rabbet in the wall's inner half (next point) in place of the inner key notch,
-    and a 0.4 mm notch in the rear wall over the host receptacle. 0 clashes still.
+  - Bottom seam since M3 session 6: a rabbet in the wall's inner half (next point) in place of the inner key notch. 0 clashes still.
 - **Tower under the core: connector section, battery module, base, seam test pair (M3 session 6, 2026-11-14)**,
   `mech/hub/build_tower.py` (imports `build_core.py` for helpers and the core section), numbers in `hub_geom.py`
   (block "sections under the core"); output `build/mech/hub/tower/` (`base`, `battery-module`, `connector-section`,
@@ -703,8 +702,8 @@ tables and the boards against each other).
     would not pass.
   - **Connector section** 14.6 mm (5 mm under hub-conn to 8 mm above it): four insert bosses under the board on
     bridges to the side walls, three front openings 13 x 7 mm for the cable plugs' overmould (check on the cable),
-    rear slot for the host receptacle open to the seam, so hub-conn goes in from the top with the host port board
-    on it and the core section closes the slot (the receptacle's shell ends 0.06 mm above the seam).
+    rear opening 13 x 7 mm in the rear wall for the host receptacle, which stands recessed behind it (its mouth is
+    0.5 mm past hub-conn's rear edge), like the module ports.
   - **Magnets of the pin seams (user): one shelf mid-way on the east wall, one in the rear-west corner**, same
     shelves, pockets and wedges as the lid's. The lid's rear-wall pair does not hold a pin seam: the 16 spring pins
     push with about 9.4 N (60 g each at mid stroke, Mill-Max standard spring, to check on the 827 drawing) at
@@ -752,15 +751,13 @@ tables and the boards against each other).
     capacitors along the front to the three ports (3 mm branch and three vias at each TPS25810) and the 220 uF; port
     VBUS through two vias and an inner-2 bar to the receptacle's two VBUS through-pins. All four hub boards: DRC
     0 errors, 0 unconnected, parity 0 (2026-11-14).
-  - **Host port board `hardware/usb-port` (M2 session 7, user, 2026-11-14)**: 38 x 15 mm, 4 copper layers, all parts on
-    top, in the rear strip of the connector layer behind the stack connector, on two M2 x 3 mm threaded standoffs that
-    stand on `hub-conn` (holes at x = -28 and -12, y = 57.5 in hub coordinates) left and right of the receptacle. The
-    USB4085's mouth is flush with the rear wall's outer face; the 11-pin cable header is at the board's front edge and
-    faces forward, so its plug and the plug on `hub-conn` are both in the open. Placement `tools/pcb_port.py`, copper
-    `tools/route_hub.py` `usb_port_copper`: the KTS1693's OUT and IN ball groups each leave the 0.4 mm field as a mesh
-    of 0.22 mm tracks on their own side (no via under the chip) into via fields; both VBUS paths run on inner 2
-    (2 mm from the receptacle to the switch, a 1.2 mm bus to the header's three VBUS pins); **inner copper 1 oz (user, 2026-11-14)**.
-    DRC 0 errors, 0 unconnected, parity 0. To clear with JLCPCB at the order: 0.22 mm lands with 0.18 mm gaps.
+  - **Host port on `hub-conn`**: the GCT USB4085 stands in the rear strip behind the stack connector at x = -20 (hub
+    coordinates), soldered by hand, recessed: its mouth is 0.5 mm past the board's rear edge, behind the 13 x 7 mm
+    opening in the connector section's rear wall. The eFuse (TPS25942A) and its parts stand west of the receptacle;
+    the CC lanes, the ESD array and the TVS parts stand at its pins. Placement `tools/pcb_hub.py`, copper
+    `tools/route_hub.py` `host_port`: `VBUS_CONN` is a 2 mm bar on inner 2 under the pin rows to the eFuse's IN pins;
+    the eFuse's OUT pins feed `VBUS_IN` through a 3 mm trunk on top and the existing 2.5 mm trunk on the bottom.
+    Inner copper 1 oz (below).
   - **Inner copper of `hub-conn`: 1 oz (user, 2026-11-14)**, an order option at JLCPCB (default 0.5 oz; goes into
     D7). On 0.5 oz a 1.2 mm pack trunk would warm by roughly 20 K at 2.2 A (one pack at its 8-10 W) and more at the
     fuse's 5 A; the 3 mm trunks are fine either way.
@@ -790,8 +787,7 @@ tables and the boards against each other).
     same 0.3 mm track, each capacitor's ground end on its own via(s), the AGND pin's via between them. The 470 pF
     on COMP is 3.3 mm from pin 15 (was 15 mm), the track to the 12 k and 15 nF runs on under the 470 pF's body to a
     column below it; the FB divider sits beside the +5V vias (FB about 8 mm, routed along the edge of the +5V area).
-    `usb-port`: the KTS1693's input 100 nF beside its west ball column, 1.5 mm from IN ball E4 (was 14 mm), its
-    ground pad at the via of the chip's west GND balls. Key boards: §2.
+    Key boards: §2.
   - **Finishing pass on every routed board (M2 session 9).** `tools/route_hub.py` `finish()` (a small maze router that
     closes what KiCad's DRC lists as open and redraws autorouted tracks DRC reports for clearance) now also runs on
     the 2-layer key boards (`tools/route_keys.py`, after the strip autorouter) and once more after the tidy pass on
@@ -835,9 +831,9 @@ tables and the boards against each other).
 - **Stack connector, frozen: 2x25, 2.54 mm**, pins on the core, socket on the
   connector layer. `SDA`/`SCL` (GP0/GP1), `RUN` and `SP1`-`SP4` are reserved for
   later boards; `SDA`/`SCL` and `SP1`-`SP4` also sit on the core's 2x5 expansion header (with +3V3, +5V, GND), `RUN`
-  does not (it reaches only the stack and the unfitted `SW2` footprint). `GP22` (pin 39, was `BAT_DIV_EN`) is spare
-  since the pack divider is fixed (review, 2026-11-21): on the core it joins the Pico to the stack pin, on the
-  connector layer the pin is not connected.
+  does not (it reaches only the stack and the unfitted `SW2` footprint). `GP22` (pin 39) is `HOST_FLT`, the host port's
+  eFuse fault line: on the core it joins the Pico to the stack pin, on the connector layer it goes to the eFuse's
+  FLT pin with a 10 k pull-up to +3V3.
 
   | Pin | Net | Pin | Net |
   | --- | --- | --- | --- |
@@ -860,7 +856,7 @@ tables and the boards against each other).
   | 33 | DET_C | 34 | GND |
   | 35 | CC1_SENSE | 36 | CC2_SENSE |
   | 37 | VBAT_SENSE | 38 | GND |
-  | 39 | GP22 (spare) | 40 | RUN |
+  | 39 | GP22 (HOST_FLT) | 40 | RUN |
   | 41 | PWR_SW_A | 42 | PWR_SW_B |
   | 43 | SDA | 44 | SCL |
   | 45 | SP1 | 46 | SP2 |
@@ -895,14 +891,15 @@ tables and the boards against each other).
   | GP19 | MOSI |
   | GP20 | PORT_FLT |
   | GP21 | USB_PRESENT |
-  | GP22 | spare (stack pin 39) |
+  | GP22 | HOST_FLT (stack pin 39) |
   | GP26 | CC1_SENSE |
   | GP27 | CC2_SENSE |
   | GP28 | VBAT_SENSE |
 
   `EN_x` high powers port x (10 k pull-down: off at reset). `DET_x` low = a sink
   (Rd) is attached and VBUS is on. `PORT_FLT` low = a port is in current limit or
-  too hot (wired-OR). `INT_x` is the module's open-drain interrupt (pull-up on the module; firmware
+  too hot (wired-OR). `HOST_FLT` (GP22) low = the host port's eFuse reports overvoltage, thermal shutdown or reverse
+  current (open drain, 10 k pull-up to +3V3; high with no host; plain current limiting gives no flag). `INT_x` is the module's open-drain interrupt (pull-up on the module; firmware
   enables the Pico's pull-up on it only while `DET_x` is low). `USB_PRESENT` high = host VBUS above about 3.8 V. `CC1/CC2_SENSE` read the
   host's Rp for the current cap (§3). `VBAT_SENSE` is 1/3 of the highest pack (less a BAT54C drop, about
   0.30 V) through a **fixed 3.3 k / 1.65 k** divider on `SENSE_K` (user, 2026-11-21, options UI; was 20 k / 10 k for
@@ -930,7 +927,7 @@ tables and the boards against each other).
   into the chip's clamp on a bridge, was 40 mA at 33 R). M4 step 2 measures the MISO edge with it; if 4 MHz has
   too little margin the value goes down again (value only, no copper).
 - **Battery chain, 2x8 pogo seam** (user, 2026-11-13), reversal-safe (pin k meets
-  17-k): 1 PACK1, 2 GND, 3 PACK2, 4 PACK3, 5 GND, 6 PACK4, 7 PACK5, 8 AUX_5V, 9 AUX_5V, 10 PACK5, 11 PACK4, 12 GND, 13 PACK3, 14 PACK2, 15 GND, 16 PACK1. **`AUX_5V` (robustness review 7; user, 2026-11-14)**: reserved for a Qi module; on `hub-conn` it reaches `VBUS_IN` through an unfitted 1206 fuse and an unfitted SOD-123F Schottky (was one unfitted 0R), so on a built board it floats and a bridge to the PACK4 / PACK5 pins beside it (0.44 mm) does nothing. When fitted: the diode keeps the host from charging a pack over such a bridge; it does NOT keep a pack off `VBUS_IN` (the KTS1693 conducts from OUT to IN), and the line is a 1.0 mm trunk on the bottom (user, 2026-11-24; about 13 mOhm, good for 2 A; not chosen: 0.8 / 0.5 mm in place, thin): the fuse's and diode's values belong to the Qi session. Each module puts its own pack on `PACK1` upwards and passes
+  17-k): 1 PACK1, 2 GND, 3 PACK2, 4 PACK3, 5 GND, 6 PACK4, 7 PACK5, 8 AUX_5V, 9 AUX_5V, 10 PACK5, 11 PACK4, 12 GND, 13 PACK3, 14 PACK2, 15 GND, 16 PACK1. **`AUX_5V` (robustness review 7; user, 2026-11-14)**: reserved for a Qi module; on `hub-conn` it reaches `VBUS_IN` through an unfitted 1206 fuse and an unfitted SOD-123F Schottky (was one unfitted 0R), so on a built board it floats and a bridge to the PACK4 / PACK5 pins beside it (0.44 mm) does nothing. When fitted: the diode keeps the host from charging a pack over such a bridge; it does NOT keep a pack off `VBUS_IN` (the host eFuse blocks reverse current), and the line is a 1.0 mm trunk on the bottom (user, 2026-11-24; about 13 mOhm, good for 2 A; not chosen: 0.8 / 0.5 mm in place, thin): the fuse's and diode's values belong to the Qi session. Each module puts its own pack on `PACK1` upwards and passes
   `PACK1`-`PACK4` from below on as `PACK2`-`PACK5`, so hub input n is the n-th
   module from the hub and input 5 is the lowest. Modules stay passive (holder, PTC).
 - **Power path** (rev 8.1 parts and values unless said): per pack input SMF4L9.0CA and a
@@ -1024,11 +1021,11 @@ tables and the boards against each other).
     a weak pack is lower; several packs share and raise both.
   - Plug-in: the load runs through the USB switch's body diode for about 7 ms
     (lowest `SYS` 3.9 V at 10 W), then the switch closes. With a pack above 5 V the
-    `SYS` capacitors push about 1 A back into the host for under 0.1 ms.
+    eFuse blocks the current back into the host.
   - A host and cable outside the USB limits (4.75 V behind 0.35 Ohm, 12 W): the
     sources still flip, or the hub restarts without a pack. The firmware lowers the
-    LED cap when `USB_PRESENT` drops under load (§4). Not modelled: the KTS1693
-    limit (8 ms, then off for 200 ms), the converter's soft start.
+    LED cap when `USB_PRESENT` drops under load (§4). Not modelled: the eFuse
+    limit (it retries about 128 ms after a thermal shutdown), the converter's soft start.
 - **Pack inputs: one Schottky per pack, the packs drain together (user, options UI, 2026-11-15, cost session A).**
   Each of the five inputs is the SMF4L9.0CA and a **Nexperia PMEG045T050EPD** (trench Schottky, CFP15 / SOT1289,
   stock KiCad symbol and footprint, datasheet `build/ds/pmeg045t050epdz.pdf`) straight onto `VBAT`. The fullest pack
@@ -1099,15 +1096,15 @@ agents and spot-checked). "Graph" = read from a datasheet plot.
   from the start through their Schottkys (cost session A, 2026-11-15; with the priority stage they shared only
   once the active pack had sagged by 0.7 V). So the battery LED cap is a firmware value that follows the
   measured pack voltage: about 8 W of input per pack as the starting point, about 5.5 W below 4.6 V since the Schottky inputs (O3); **withdrawn 2026-11-21**: the cap is a closed loop on the loaded pack reading (§3a, restart delay; `firmware/RULES.md`).
-- **Host port (`hardware/usb-port`, changed at M1 task 5; laid out at M2 session 7, §3a).** KTS1693 **ISET 2.87 k**:
-  limit 3.17 / 3.48 / 3.80 A (10000 / R, +/-9 %, 0-70 C; was 4.99 k, 2 A); switch
-  13 mOhm max, 0.16 W at 3.5 A. **OC_MODE open** = high through the internal 5 M
-  pull-up = auto-restart (limits for 8 ms, off, retries after 200 ms; was latch-off).
-  **OVLO stays external, 100 k / 26.4 k 0.1 %**: trips at 5.56-5.93 V. The rev 8 value
-  (27.4 k, from 5.40 V) could cut off a legal 5.5 V host; the internal threshold
-  (5.77-6.13 V) is above the USBLC6-2's 6 V breakdown (from memory, check at the
-  parts list). The cable header carries VBUS and GND on three JST GH contacts each,
-  1 A per contact: 3 A is its limit.
+- **Host port (`hardware/hub-conn`, §3a).** TI **TPS25942ARVCR** eFuse (2.7-18 V, lockout 2.3 V, abs. max 20 V,
+  22 V for 10 ms; 42 mOhm typ, 58 mOhm max at 85 C). **Overvoltage** switches it off at about 5.71 V (62 k / 13 k,
+  1 %: 5.50-5.92 V worst case) and on again below about 5.3 V (a legal 5.5 V host stays on). **Current limit** 89 / 25 k = 3.56 A typ (about 3.25-3.85 A), the 25 k as 12 k + 13 k in
+  series. It blocks reverse current, so `VBUS_IN` never feeds back into the host. After a thermal shutdown it retries
+  after about 128 ms; plain current limiting gives no flag. `FLT` (open drain: low = overvoltage, thermal shutdown or
+  reverse current; high with no host) goes to Pico GP22 over stack pin 39, 10 k pull-up to +3V3. `IMON` has a 5.1 k
+  to GND (probe at the resistor): 0.27 V/A. Input 1 uF 50 V + 100 nF on `VBUS_CONN` (about 11 V peak at the 5.7 A fast
+  trip with 1 uH of cable), 1 uF on `VBUS_IN`, SMF6.0A on `VBUS_IN`. The receptacle is a GCT USB4085, recessed behind
+  a 13 x 7 mm opening in the connector section's rear wall, soldered by hand; no host cable inside the hub.
 - **Battery path.** Pack fuse **MF-LSMF500/16X (user, 2026-11-13)**: holds 5.0 A at
   23 C, 4.2 A at 40 C, 3.3 A at 60 C, trips at 10 A, 25 mOhm max, 2920 size (was
   MF-MSMF125, 1.25 A, which capped the battery at about 0.8 A at 5 V). Note: it needs
@@ -1204,14 +1201,12 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   8 mm (hub-conn to the core seam) for the board spacing, which is 17.5 mm. The Pico's antenna is 31.1 mm above
   hub-conn: inductor 24.1 mm, converter 30.1 mm, both pass where they are (check corrected). Not chosen: move anyway.
 - **Later the same day (user, options UI), not done yet**: the dial's two holes move until the 7.0 mm circle is
-  free (not chosen: exception at 4.3 mm for the button head, larger board); usb-port's holes go from 8 to 9 mm
-  either side of the receptacle, with hub-conn's H5 / H6 (not chosen: exception at 5.2 mm); **the Pico moves about
+  free (not chosen: exception at 4.3 mm for the button head, larger board); **the Pico moves about
   9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
   chosen: nylon hardware there, signed exception). **Done in the hub session (2026-11-23): the Pico is 13 mm east,
   `PICO_XY` (3, 6)** (user, options UI: 9 mm was my estimate and leaves the west-rear screw at 17.8 mm; 11.6 mm is the
   least, 13 gives 21 mm; not chosen: 12 mm, Pico stays with the west screws at y -23 / +34.2, Pico stays with a signed
-  exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one); usb-port's holes are at 9 mm and its
-  board is 39 mm wide (1 mm more to the east, edge web 1.9 mm). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
+  exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
 - **Small boards done (screw-seat session, 2026-11-23; user, options UI)**. **Dial**: the decided "move both holes
   about 1.4 mm" could not be done: the front hole would have broken the board's front edge (2.3 mm away; my estimate,
   made without looking at the edge) and the rear hole would have had 0.5 mm of FR4 to the west edge. Chosen instead:
@@ -1260,15 +1255,14 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   core on the stack connector); threaded spacers soldered on hub-conn (the solder joints carry clamp and torque).
   **Places (user, 2026-11-23, options UI, drawn on the real boards: `mech/hub/joint_place.py`)**: posts = core screws
   at x -43.5, y -20.3 / +17.5 and x +43.5, y -20.3 / +22.0 (`CORE_XY`: the gaps in hub-conn's edge strips that take a
-  7.5 x 14.25 mm notch; the west-rear notch is 0.65 mm from the J_USB header's courtyard). Shown to the user at
+  7.5 x 14.25 mm notch; the west-rear notch is clear of the parts beside it). Shown to the user at
   y -18.5 / +17.5 / -18.5 / +18.5 as "no part moves"; that check had looked at courtyards only, and at routing three
   notches lay in hub-conn's scripted inner copper (+5V trunk and port C's feed on In2, PACK5's lane), so three posts
   moved 1.8-3.5 mm, the 220 uF can on +5V 2 mm forward, port C's feed passes west of its notch and PACK5's step is
   1 mm further west; each notch has a rule area `NOTCH` (no tracks, no vias, all layers);
-  hub-conn's own screws near its corners at (+-50.5, -42.5) and (+-50.5, +46) (`CONN_XY`: beside the usb-port board,
-  clear of the rear-west magnet shelf, the rear pair 5 mm from the stack connector). The battery board keeps
+  hub-conn's own screws near its corners at (+-50.5, -42.5) and (+-50.5, +46) (`CONN_XY`: clear of the rear-west magnet shelf, the rear pair 5 mm from the stack connector). The battery board keeps
   `MOUNT_XY`. Every pin seam's lip has the gaps of all three hole sets (12, were 4), so one battery-module print fits
-  under either. Not chosen: own screws beside the posts, posts at y +-20 (J_USB header and the 220 uF can move).
+  under either. Not chosen: own screws beside the posts, posts at y +-20 (the 220 uF can move).
 
 ## 4. Firmware
 
@@ -1299,8 +1293,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
 - Hub tower concept and CAD script (`archive/rev8/mech/hub/build_hub.py`), stacking
   layers, pogo/magnet battery seams, front buttons, expansion port.
 - Battery modules and power path as specified in rev 8.1 (§3).
-- `hardware/usb-port` (USB-C receptacle, KTS1693, CC sense, ESD), now the hub's
-  host port; `hardware/dial`; `hardware/lib/kiswitch`; the PEC11R footprint.
+- The host port circuit (USB-C receptacle, CC sense, ESD), now on `hardware/hub-conn`; `hardware/dial`; `hardware/lib/kiswitch`; the PEC11R footprint.
 - Tooling: `tools/schlib.py`, `tools/gen_kicad.py`, `tools/kicad-check.sh`.
 - Mechanical decisions: ASA on FDM, Ruthex M2 inserts, magnet seams, 3M Bumpon feet.
 

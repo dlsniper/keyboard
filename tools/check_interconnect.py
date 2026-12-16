@@ -21,10 +21,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Rev 9: only the boards still in hardware/. Archived rev 8 boards (archive/rev8/) are not read.
-BOARDS = ["usb_port", "dial"]
+BOARDS = ["dial"]
 
 POWER = {
-    "usb_port": {"VBUS_LOCAL"},
     "dial": set(),
 }
 
@@ -33,14 +32,11 @@ MATES = []
 
 # mate lives on a rev 9 key board that has no schematic yet (roadmap M1)
 PENDING = {
-    ("usb_port", "J502"): "right key board, host port header",
     ("dial", "J901"): "right key board J_DIAL",
 }
 
 # (board, ref, net that faces GND when reversed): why it is harmless
-GND_SIGNAL_OK = {
-    ("usb_port", "J502", "ACOK"): "open-drain KTS1693 ACOK into GND",
-}
+GND_SIGNAL_OK = {}
 
 SHARED_COUNT = {"J_BAT_A", "J_BAT_B", "J_BAT"}
 

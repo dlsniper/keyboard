@@ -48,15 +48,13 @@ BOARDS = {
                   "TPS552892 (VQFN-HR): 0.25 mm strips at 0.5 mm pitch.",
                   "J1 (Samtec ESQ stack socket, through-hole): by hand from the top, after assembly.",
                   "U15 TPS3840PL36DBVR (SOT-23-5, not in JLC's list): bought in Europe, hand-soldered.",
+                  "Host receptacle J2 GCT USB4085 (through-hole, JLC C7095263 extended): by hand; 0.4 mm plated holes in 0.7 mm pads (0.15 mm annular ring), 0.45 mm hole to hole between its pin rows (rule exception in the board file).",
+                  "eFuse U TPS25942ARVCR (WQFN-20, 3 x 4 mm, JLC C181295): assembled by JLC; 1 uF 50 V X7R 0805 is CL21B105KBFNNNE (C28323, basic).",
                   "Hole to hole: 0.40 mm between each receptacle's own 0.4 mm holes (its drawing); no via pair under 0.50 mm (measured 2026-11-24)."]),
     "battery": (2, None, "1 per AA module (up to 5)", "Through-hole holder and riser by hand; fuse SMD on the TOP side.",
                 ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
                  "Pack lines 1.5 mm, their vias 1.5 / 0.9 mm."]),
     "chain-cap": (2, None, "1 per AA module (up to 5)", "No SMD parts: riser pins (Samtec DW-08-09-T-D-496) and the spring-pin strip (Preci-Dip 813-S1-016-10-017101), by hand.", []),
-    "usb-port": (4, 1.0, "1", "All parts on the TOP side: one-sided assembly (no footprint on the bottom; measured 2026-11-24).",
-                 ["Inner copper 1 oz (user, 2026-11-14): both VBUS paths run on inner 2.",
-                  "KTS1693 (WLCSP-20, 0.4 mm pitch): 0.22 mm lands with 0.18 mm between them; ask for the finer process if the standard one does not hold it.",
-                  "USB4085 receptacle: 0.4 mm plated holes in 0.7 mm pads (0.15 mm annular ring), 0.45 mm hole to hole between its pin rows (rule exception in the board file); no via pair under 0.50 mm."]),
     "dial": (2, None, "1", "20 x 35.4 mm (rev 9.1: 1.4 mm longer at the front than the rev 8 board; rev 8 boards do not fit the plate's holes).", []),
     "pod": (4, 0.5, "4 (one per key module, one for the hub)",
             "All SMD parts and the USB-C receptacle (SMD; its four shell legs go through plated slots and are reflowed) on the TOP side; the 2x6 socket J1 on the BOTTOM side, by hand.",
@@ -88,7 +86,8 @@ HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22
 HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:",),
            "numpad": ("Connector_PinHeader_2.54mm:",),
            "port-module": ("Connector_PinSocket_2.54mm:PinSocket_2x06",), "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",),
-           "pod-power": ("Connector_JST:JST_XH", "Button_Switch_THT:")}
+           "pod-power": ("Connector_JST:JST_XH", "Button_Switch_THT:"),
+           "hub-conn": ("Connector_USB:USB_C_Receptacle_GCT_USB4085",)}
 # Copper only, no part at all (bare target pads, test pads): never in the placement file or BOM, on any board.
 NO_PART_FP = ("keyboard:PogoTarget_", "TestPoint:TestPoint_Pad")
 NO_PART_MPN = ("no part", "bare enig")
@@ -98,7 +97,7 @@ NO_PART_MPN = ("no part", "bare enig")
 # Solder mask white on every board, black silkscreen (user, options UI then "all white", 2026-11-25; was green).
 FINISH, MASK, SILK = "ENIG", "white", "black"
 # Cost study (user, options UI, 2026-11-25): lead-free HASL where no spring-pin target pad or fine-pitch part needs a
-# flat finish (ENIG stays on battery, hub-conn, usb-port and every 4-layer board); not chosen: per-key LEDs dropped.
+# flat finish (ENIG stays on battery, hub-conn and every 4-layer board); not chosen: per-key LEDs dropped.
 # Wireless was deferred to a second order, then put back into the first order (user, 2026-11-25): SECOND is empty.
 HASL = {"left", "right", "numpad", "hub-core", "dial", "chain-cap"}
 SECOND = set()
@@ -106,7 +105,7 @@ SECOND = set()
 
 def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
-ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2), "port-module": (5, 2), "usb-port": (5, 2),
+ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2), "port-module": (5, 2),
          "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
          "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0), "hub-radio": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
@@ -334,7 +333,7 @@ def main():
              "quantities in the table.", "",
              "| Board | Per keyboard | Order | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
-            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn`, `port-module` and `usb-port` (0.5 oz on `pod` and `pod-power`);",
+            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn` and `port-module` (0.5 oz on `pod` and `pod-power`);",
              "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into",
              "(**fallback only**: the first plates are printed in ASA, `build/case/<module>/<module>-plate-print.stl`).",
              "Key boards: hot-swap sockets are HanElectricity CPG151101S11-2 (JLC C49352235), matrix diodes B5819W (JLC C8598).",

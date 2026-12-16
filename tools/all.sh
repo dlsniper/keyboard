@@ -27,8 +27,8 @@ for n in "${boards[@]}"; do
   if echo "$out" | head -1 | grep -q ": 0 errors, 0 parity, 0 unconnected"; then echo "ok    $(echo "$out" | head -1)"
   else echo "FAIL  $(echo "$out" | head -1)"; fail=1; fi
 done
-# the boards whose arrays the router puts in the path (spec 3a, robustness review 4); usb-port (USBLC6 beside the
-# USB4085, hand-placed) and pod are not held to it and report stubs of 8.2 / 1.6 mm (2026-11-21)
+# the boards whose arrays the router puts in the path (spec 3a, robustness review 4); pod is not held to it and
+# reports stubs of 1.6 mm (2026-11-21)
 esd=(); for n in hub-conn port-module; do [[ " ${boards[*]} " == *" $n "* ]] && esd+=("$n"); done
 [ "${#esd[@]}" -gt 0 ] && step esd-stub "$PY" "$ROOT/tools/esd_stub.py" "${esd[@]}"
 # screw seats (7.0 mm round every mounting hole, both outer layers) and antenna distance (20 mm): user, 2026-11-23

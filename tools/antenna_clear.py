@@ -2,7 +2,7 @@
 """Antenna distance (user, 2026-11-23): no switching converter, inductor, crystal / clock part or steel hardware
 within KEEP mm (3D, across the boards of one shell) of an antenna, unless it is a listed, signed-off exception.
 
-Covered: the hub (Pico 2 W on hub-core against hub-core, hub-conn and usb-port, which share one board frame; heights
+Covered: the hub (Pico 2 W on hub-core against hub-core and hub-conn, which share one board frame; heights
 from mech/hub/hub_geom.py), the pod's own board (2D), and in each of the three pod shells pod-power under the pod and
 the AA cells (steel): where the power board and the cells lie comes from the line "antenna frame:" that
 mech/case/pod_case.py writes to build/case/<module>-pod/report.txt (build the pod shells first).
@@ -143,14 +143,13 @@ def pod_shells(pod, pant, verbose):
 def main():
     verbose = "-v" in sys.argv
     import hub_geom as g
-    core, conn, port = load("hub-core"), load("hub-conn"), load("usb-port")
+    core, conn = load("hub-core"), load("hub-conn")
     core_top = g.GAP + PCB_T                                  # hub-conn's top face is z = 0 (until 2026-11-23 this read the standoff's 8 mm,
                                                               # which is the seam, not the core board: hub-conn's parts came out 9.5 mm too near)
     ant = pico_antenna(core)
     ant_z = core_top + g.PICO_UNDER + 1.0                     # top of the Pico's board
     print(f"hub: Pico antenna x {ant[0]:.1f} .. {ant[2]:.1f}, y {ant[1]:.1f} .. {ant[3]:.1f}, {ant_z:.1f} mm above hub-conn")
-    bad = scan("hub", ant, ant_z, (("hub-core", core, core_top), ("hub-conn", conn, 0.0),
-                                   ("usb-port", port, g.UP_STANDOFF + PCB_T)), verbose)
+    bad = scan("hub", ant, ant_z, (("hub-core", core, core_top), ("hub-conn", conn, 0.0)), verbose)
     pod = load("pod")
     u1 = next(f for f in pod.GetFootprints() if "MDBT50Q" in f.GetValue())
     areas = [z.GetBoundingBox() for z in u1.Zones()]

@@ -76,20 +76,16 @@ PORT_X = (-28.0, 0.0, 28.0)     # [rev8] module ports A, B, C on the front wall
 USBC = (8.94, 7.3, 3.2)         # receptacle shell w x depth x height [check] JAE DX07S024WJ1R350 drawing (403 so far)
 USBC_NOSE = 1.0                 # shell front beyond the board edge [check]
 CAN = (8.3, 10.2)               # 220 uF can: diameter, height (8 x 10 case)
-JUSB_XY = (-39.0, 31.0)         # host port cable header (JST GH 11), turned 90 deg, rear left
 
-# --- host port board (hardware/usb-port), M2 session 7 [user 2026-11-14] ---------------------------------------------
-# In the rear strip of the connector layer, behind the stack connector: lies flat on two M2 x 3 mm threaded standoffs
-# that stand on hub-conn, receptacle (GCT USB4085, horizontal, through-hole) through the rear wall, its 11-pin cable
-# header at the front edge facing forward. The cable goes to hub-conn's header at JUSB_XY; both plugs are in the open.
-UP_X = (-47.0, -8.0)            # board outline, x (39 mm; 1 mm more to the east for the hole 9 mm from the receptacle, 2026-11-23)
-UP_Y = (46.49, 61.49)           # board outline, y (15 mm); rear edge 2.51 mm inside the wall face, 0.51 mm from the wall
-UP_STANDOFF = 3.0               # hub-conn top to the port board's underside (the receptacle's pin ends are below)
-UP_REC_X = -20.0                # receptacle centre line
-UP_MOUNT_XY = [(UP_REC_X - 9.0, 57.5), (UP_REC_X + 9.0, 57.5)]     # standoffs left and right of the receptacle (9 mm since 2026-11-23: 7.0 mm screw seat clear of the shell pads)
-UP_GH_XY = (-37.5, 49.6)        # cable header (JST GH 11) origin, mating face to the front
-USB4085 = (8.94, 9.17, 3.46)    # shell width, depth, height; pin A1 is 8.61 mm behind the mouth (KiCad footprint) [check] GCT drawing
-USB4085_OVER = 2.51             # shell beyond the board edge: the mouth is flush with the wall's outer face
+# --- host port on hub-conn (usb-port merged into hub-conn, 2026-12-16) -----------------------------------------------
+# GCT USB4085 (horizontal, through-hole) on hub-conn's top, turned 180 deg, mouth to the rear: recessed 0.5 mm behind the
+# rear wall's inner face, behind a PORT_CUT opening like the module ports. Sizes from KiCad's footprint and 3D model.
+HOST_XY = (-20.0, CONN_REAR + 0.5)  # x of the receptacle's centre line, y of its mouth (61.5, 0.5 mm past hub-conn's rear edge)
+HOST_A1_XY = (HOST_XY[0] + 2.975, HOST_XY[1] - 8.61)   # pin A1 = footprint origin: KiCad (82.975, 47.11)
+USB4085 = (8.94, 9.17, 3.45)    # shell width, body depth (mouth to the rear of the footprint), shell top above the board
+USB4085_SHELL_Z = 0.29          # shell underside above the board (shell 3.16 high: centre 1.87 above the board)
+USB4085_OVER = 2.51             # shell beyond the board edge when the mouth is flush with a 2 mm wall's outer face (tools/pcb_pod.py)
+PLUG_MOULD = (12.35, 6.5)       # largest USB-C plug overmould, w x h: enters a PORT_CUT opening
 
 # --- core layer ------------------------------------------------------------------------------------------------------
 PICO_XY = (3.0, 6.0)            # Pico 2 W centre, long axis along X, USB end towards +X (antenna end towards -X wall); 13 mm east since
@@ -150,7 +146,6 @@ NUT = (4.1, 1.6)                # M2 nut: across flats (pocket), thickness
 # --- sections under the core: connector section, battery module, base (M3 session 6, mech/hub/build_tower.py) ----------
 SKIRT = 5.0                     # [rev8] a pin seam lies this far under the board above it (levels() uses the same 5.0)
 RAB_T, RAB_H, RAB_CLR = 0.9, 2.0, 0.2       # screwed seam core / connector: lip in the wall's inner half (hub-conn fills the tower)
-HOST_NOTCH = 0.4                # the host receptacle's shell ends 0.06 mm above that seam: notch in the core section's rear wall
 INSERT = (3.2, 5.0)             # [rev8] Ruthex RX-M2x4: hole diameter, depth
 # Magnets of the pin seams (base / battery module / connector section): (wall, centre along it). The pins push at
 # CHAIN_PADS_XY, so the magnets have to stand around that point: rear-wall magnets alone (as the lid has) let the front
@@ -160,7 +155,7 @@ PIN_SHELVES = {"diag": (("east", 0.0), ("rear", -43.5)),                    # on
                "three": (("east", 0.0), ("rear", -43.5), ("rear", 43.5))}   # 6 magnets a seam
 PIN_FORCE = 0.85                # N per spring pin at half stroke (Preci-Dip 813 datasheet; the Mill-Max 827 had 0.59)
 MAGNET_PULL = 10.0              # N per pair through 2 x SKIN [estimate, grade unknown]: the seam test piece measures it
-PORT_CUT = (13.0, 7.0)          # module-port openings in the front wall: USB-C plug overmold (12.35 x 6.5 max) + play [check] on the cable
+PORT_CUT = (13.0, 7.0)          # module-port openings in the front wall, host port in the rear wall: PLUG_MOULD + play [check] on the cable
 BASE_FLOOR = 2.0                # [rev8]
 FOOT = (13.3, 1.0, 3.5)         # [rev8] 3M Bumpon SJ5012: recess diameter, recess depth, foot height
 FOOT_IN = 10.0                  # foot centres from the outer faces

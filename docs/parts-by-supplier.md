@@ -7,12 +7,12 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
-Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, port-module, usb-port, pod,
+Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, port-module, pod,
 pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
 2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod, pod-power and hub-radio are in
 this first order too (deferred, then put back by the user the same day); Samtec ESQ and DW asked for as free
-samples first. In this first order JLC places about 1,460 parts (right 468, left 320, numpad 202, hub-conn 292, pod-power 64,
-pod 56, port-module 30, usb-port 28).
+samples first. In this first order JLC places about 1,460 parts (right 468, left 320, numpad 202, hub-conn 322, pod-power 64,
+pod 56, port-module 30).
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -23,14 +23,12 @@ cart, pick the listed part. Numbers found:
 | B5819W (JSCJ) | C8598 | **Basic** | 384,842 |
 | HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 220) |
 | GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
-| GCT USB4085-GF-A | C7095263 | Extended | 4,359 |
 | Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 8) |
 | TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
 | Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
 | TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
 | TI TPS629210QDRLRQ1 (for DRLR) | C2887322 | Extended | 1,356 |
 | Bourns MF-MSMF150/24X-2 (for /16X) | C78695 | Extended | 5,887 |
-| TI CSD25483F4 | C485542 | Extended | 943 |
 | TI TVS0500DRVR / TVS2200DRVR | C609571 / C523793 | Extended | 4,074 / 1,319 |
 | Littelfuse SMF4L9.0CA / SMF6.0A | C1849729 / (any SMF6.0A) | Extended / Preferred | 2,435 / 746k |
 | Nexperia BAT54C,215 | C37704 | Preferred | 274k |
@@ -47,7 +45,9 @@ cart, pick the listed part. Numbers found:
 | ST USBLC6-2SC6 | C7519 | Extended | 32,269 |
 | Diodes AP2112K-3.3TRG1 | C51118 | Extended | 12,535 |
 | Sunlord MWSA0402S-2R2MT / -1R5MT | C408335 / C408334 | Extended | 12,375 / 618 |
-| JST SM11B / SM06B / SM05B-GHS-TB | C595172 / C133065 / C189896 | Extended | 9,131 / 16,902 / 42,748 |
+| JST SM06B / SM05B-GHS-TB | C133065 / C189896 | Extended | 16,902 / 42,748 |
+| TI TPS25942ARVCR (host port eFuse, hub-conn) | C181295 | Extended | 2,885 |
+| 1 uF 50 V 0805 CL21B105KBFNNNE (hub-conn, host port input) | C28323 | Basic | not checked |
 | C&K PTS647SM38SMTR2LFS | C2689502 | Extended | 6,799 |
 
 Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common values (100n, 10u, 10k, 1k, 4.7k, ...).
@@ -61,7 +61,6 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | Coilcraft XAL7070-472ME | as XAL7070-472MEC, LCSC C3911513 (0 today; MEC = same part, reel code) | 2 |
 | Nexperia PMEG045T050EPDZ | LCSC C179422 (0 today) | 10 |
 | JST BM06B-GHS-TBT | LCSC C189892 / C20089153 (0 today) | 2 |
-| Kinetic KTS1693EVB-TR (to be replaced by TI TPS16630PWPR, C1849461, next PCB session) | not at LCSC: global sourcing (DigiKey) | 2 |
 
 ## 3. Fitted at home, from LCSC in the JLC parcel
 
@@ -75,6 +74,7 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 | pod-power (2) | JST S2B-XH-A | C157931 | 2 |
 | pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
 | dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
+| hub-conn (1) | GCT USB4085-GF-A (host receptacle J2, soldered by hand; JLC does not place it) | C7095263 (extended, 4,359 in stock 2026-11-24) | 1 |
 | hub-core (1) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 1 set |
 | hub-radio (1) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 1 set |
 

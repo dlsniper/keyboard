@@ -50,7 +50,6 @@ CLASSES = {
     "chain-cap": [pk.DEFAULT_CLASS, dict(pk.POWER_CLASS, track_width=1.2), pk.GND_CLASS],
 }
 CLASSES["port-module"] = CLASSES["hub-conn"]        # 4 layers too (tools/pcb_port.py)
-CLASSES["usb-port"] = CLASSES["hub-conn"]
 CLASSES["pod"] = CLASSES["hub-conn"]             # wireless boards (tools/pcb_pod.py), 4 layers
 CLASSES["pod-power"] = [dict(pk.DEFAULT_CLASS, clearance=0.15, track_width=0.2),
                         dict(pk.POWER_CLASS, clearance=0.15, track_width=0.5), dict(pk.GND_CLASS, clearance=0.15)]
@@ -70,14 +69,14 @@ DRU = """(version 1)
   (condition "A.Reference == 'TP*' || B.Reference == 'TP*'")
   (constraint courtyard_clearance (min -100mm)))
 """
-# A connector that hangs over the board edge (JST S2B-XH on pod-power, GCT USB4085 on usb-port) has silk lines on or over
+# A connector that hangs over the board edge (JST S2B-XH on pod-power, GCT USB4085 on hub-conn) has silk lines on or over
 # the edge; the board house cuts them off. Only against the edge: against other silk the usual test stays.
 DRU_EDGE = """(rule "connector silk may reach the board edge"
   (condition "A.Type == 'Graphic' && A.memberOfFootprint('J*') && B.Layer == 'Edge.Cuts'")
   (constraint silk_clearance (min -1mm)))
 """
 # Shou Han TYPE-C 24P QCHT (was Amphenol 12401548E4-2A, obsolete): 0.4 mm holes in 0.65 mm pads on a staggered 0.8 mm grid, as its drawing asks (to clear with JLCPCB at the order)
-# GCT USB4085 (usb-port): 0.4 mm holes on a 0.85 mm pitch, 0.45 mm hole to hole: the same exception
+# GCT USB4085 (hub-conn): 0.4 mm holes on a 0.85 mm pitch, 0.45 mm hole to hole: the same exception
 DRU_PORTS = """(rule "module port receptacle pins"
   (condition "{ports}")
   (constraint annular_width (min 0.1mm))
@@ -376,7 +375,25 @@ ST_DIODE = (10.6, 7.3)              # the Schottky's origin in a column (anode p
 ST_HEAT = (4.5, 5.75, 12.6, 17.0)   # VBAT copper area of a column, top and inner 2: about 0.9 cm2 each
 STAGE_GAP_IC = 0.5        # more shuts a supervisor's GND pin in (no room for its via)
 TRUNK_Y = 114.5                     # +5V trunk on In2, west to east in front of the pack columns
-PLUG_ZONE = (64.3, 60.0, 70.6, 77.5)                         # the host-port cable plug slides in here: no parts
+# host port in the rear strip (2026-12-16): the receptacle with its ESD parts behind the stack connector's west end, the
+# eFuse west of it, IN pads to the receptacle, OUT pads to the VBUS_IN trunk
+HOST_REC = (82.975, 47.11)          # J2's origin = pin A1; mouth 8.61 mm behind it, 0.5 mm past the rear edge, recessed in the wall
+EFUSE = (66.5, 46.5)                # TPS25942A
+VBUS_TRUNK_X = 62.0                 # VBUS_IN on top, from the OUT pads to the front; then under the board to the USB switch
+HOST_PARTS = [                      # prefix, nets, x, y, angle
+    ("D", ("CC2", "GND"), 77.4, 50.9, 90),
+    ("U", ("USB_DP", "USB_DN", "VBUS_IN"), 81.1, 53.2, 270),    # USBLC6-2: receptacle side to the rear
+    ("D", ("CC1", "GND"), 84.4, 50.9, 90),
+    ("R", ("CC1", "GND"), 88.1, 50.6, 180),
+    ("R", ("CC2", "GND"), 77.4, 54.2, 0),
+    ("R", ("GP22", "+3V3"), 63.0, 41.9, 270),                   # north of the eFuse, in the order of its pins 20, 19, 17, 15
+    ("R", ("HOST_IMON", "GND"), 65.15, 42.0, 90),
+    ("R", ("HOST_ILIM", "HOST_ILIM_M"), 67.25, 42.0, 90),
+    ("R", ("HOST_ILIM_M", "GND"), 69.35, 42.0, 270),
+    ("R", ("HOST_OVP", "GND"), 71.45, 42.6, 270),
+    ("R", ("VBUS_CONN", "HOST_OVP"), 73.55, 42.6, 90),
+    ("D", ("VBUS_IN", "GND"), 59.3, 45.5, 90),                  # SMF6.0A
+]
 
 
 def stage(bd, col, n):
@@ -406,16 +423,32 @@ def port(bd, p, px):
     bd.pack_k(bd.group(f"port{p}"), side, gap=0.9)
 
 
+def host_port(bd):
+    """Host USB-C receptacle, its ESD parts and the eFuse in the rear strip. Copper: route_hub.py host_port."""
+    j = bd.by_value("HOST PORT")
+    bd.put(j, *HOST_REC, 180)
+    a1, a12 = bd.pads(j)["A1"], bd.pads(j)["A12"]
+    if abs((a1[0] + a12[0]) / 2 - (X0 + g.HOST_XY[0])) > 0.01 or abs(a1[1] - 8.61 - (Y0 - g.HOST_XY[1])) > 0.01:
+        bd.errors.append("host receptacle: not on its centre line or its mouth is not where hub_geom.HOST_XY puts it")
+    bd.put(bd.sel("U", "HOST_OVP"), *EFUSE, 0)
+    for prefix, nets, x, y, angle in HOST_PARTS:
+        bd.put(bd.sel(prefix, *nets), x, y, angle)
+    (c100n,), (c1u,) = bd.vals("host", "100n", "VBUS_CONN"), bd.vals("host", "1u", "VBUS_CONN")
+    bd.put(c100n, 68.4, 51.3, 270)
+    bd.put(c1u, 70.6, 51.3, 270)
+    bd.put(bd.vals("host", "1u", "VBUS_IN")[0], 62.9, 46.0, 90)
+
+
 def hub_conn(force):
     bd = Hub("hub-conn", force)
     bd.b.SetCopperLayerCount(4)
     bd.outline(g.CONN_FRONT, g.CONN_X, g.CONN_REAR, g.CORE_XY)     # 108 x 108 since the tower grew (user, 2026-11-14); four notches for the posts (joint D)
-    for x, y in g.CONN_XY + g.UP_MOUNT_XY:                # the last two carry the host port board's standoffs
+    for x, y in g.CONN_XY:
         bd.hole(x, y)
     bd.fix(bd.by_value("STACK"), *g.STACK_XY, angle=90)
-    bd.fix(bd.by_value("J_USB"), *g.JUSB_XY, angle=90, by="box")
+    host_port(bd)
     turn = targets(bd, bd.by_value("CHAIN"))
-    bd.taken += [PLUG_ZONE, (111.5, 65.5, 133.0, 68.2), (111.5, 73.6, 133.0, 77.5)]     # plug; chain via rows north and south (two vias a contact)
+    bd.taken += [(111.5, 65.5, 133.0, 68.2), (111.5, 73.6, 133.0, 77.5)]     # chain via rows north and south (two vias a contact)
     # 5 V converter, as the TPS552892 datasheet's layout: capacitors at the VIN and VOUT strips with PGND between them,
     # inductor on the other side with the boot capacitors at the switch strips, VCC capacitor at its pin
     ix, iy = CONV
@@ -462,7 +495,7 @@ def hub_conn(force):
     bd.put(bd.sel("Q", "QB_G", "SYS"), 83.5, 81.5, 0)
     bd.put(c45, 59.5, 130.0, 180)                         # 2 mm forward of where it was: the west-front notch ends at y 124.05
     bd.taken += [(78.2, 67.4, 81.0, 92.2), (84.8, 79.8, 88.6, 83.2), (60.8, 126.9, 65.2, 128.6),
-                 (53.5, 61.5, 57.5, 76.5)]                                                # SYS trunk, VBUS_IN vias; VBAT; C45 vias; VBUS_IN bar
+                 (VBUS_TRUNK_X - 1.8, 61.5, VBUS_TRUNK_X + 1.8, 72.0)]                    # SYS trunk, VBUS_IN vias; VBAT; C45 vias; VBUS_IN trunk
     for col, n in enumerate(COL_PACK):
         stage(bd, col, n)
     for p, x in zip("ABC", g.PORT_X):
@@ -474,8 +507,7 @@ def hub_conn(force):
     bd.put(bd.vals("misc", "100n", "+5V")[0], 142.8, 65.3, 270, pad="1")  # (PCB review) its 100 n beside pins 12-14
     for name in ("switch", "misc", "sense"):
         bd.pack_k(bd.group(name), rear, gap=0.85, gap_ic=1.6)            # room between the small parts for the autorouter
-    # test pads (review, 2026-11-21): bare 1.5 mm pads on top, in the open part of the board, clear of the host-port
-    # board above the rear-left corner, so a probe reaches them with the core layer lifted off
+    # test pads (review, 2026-11-21): bare 1.5 mm pads on top, in the open part of the board, so a probe reaches them with the core layer lifted off
     bd.pack_k(bd.group("test"), rear, gap=1.2)
     print(f"hub-conn: chain target pads turned {turn} deg, on the underside")
     return bd
