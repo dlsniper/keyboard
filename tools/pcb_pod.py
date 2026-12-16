@@ -7,13 +7,13 @@ Routing: tools/route_hub.sh pod | pod-power | hub-radio (places, routes and chec
 `--check` on routed boards: antenna keep-out of the pod free of copper on every layer, mating pins again.
 
 pod, 4 copper layers (F parts and signals, In1 GND plane, In2 and B signals), 30 x 50.7 mm (user, 2026-11-14: straight
-to the rear, over the battery rail). Bay frame of tools/pcb_keys.py BAY as the port board (a along the rear edge,
+to the rear, over the battery rail). Bay frame of tools/pcb_keys.py BAY as the key boards' bays (a along the rear edge,
 t rearwards from the F-row cap line; KiCad x = 100 + a, y = 100 - t):
 - outline a -15 .. 15, t 1.5 .. POD_REAR; the key board ends at t 25, the tray's rear wall at 27.7, the rail's rear
   face (27 mm rail) at 54.7; the board ends 2.51 mm inside that face (set by the through-hole USB4085, whose shell
   ended flush with it; kept in cost session D: the SMD USB4105's mouth is at the board edge, inside the cover);
 - two M2 holes at BAY["screws"], the 2x6 socket J1 on the UNDERSIDE over the key board's header (checked against
-  the three routed key boards, as the port board);
+  the three routed key boards);
 - U1 (MDBT50Q-P1MV2, printed antenna; same pads as the -1MV2) with its antenna end on the rear edge, 2.7 mm from the east edge (the pads of its east column
   leave eastwards); the footprint's own rule area keeps copper out under the antenna on every layer;
 - J3 (USB-C service port) on the WEST edge, mouth to the west, just in front of the antenna band (user, 2026-11-23,
@@ -47,12 +47,13 @@ import pcbnew
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pcb_keys as pk  # noqa: E402
 import pcb_hub as ph  # noqa: E402
-import pcb_port as pp  # noqa: E402
 
 USB_OVER = ph.g.USB4085_OVER          # rear edge to the rail's rear face: the USB4085's overhang, kept as the board's length
 USB_EDGE = 3.675                      # GCT USB4105 (KiCad footprint): body centre to the board edge line = its mouth
+FRONT = 1.5                           # front edge of the pod and of the bay's boards, t (was pcb_port.FRONT, port-module until 2026-12-17)
+HDR_PITCH = 2.54
 RAIL_REAR_T = 54.7                    # rear face of the 27 mm rail in the bay frame (tray rear wall at 27.7)
-POD_FRONT, POD_REAR = pp.FRONT, RAIL_REAR_T - USB_OVER - 0.01
+POD_FRONT, POD_REAR = FRONT, RAIL_REAR_T - USB_OVER - 0.01
 HALF = pk.BAY["width"] / 2
 MOD_IN = 0.3                          # module body inside the rear edge (review: its length tolerance is +0.2 mm)
 MOD_A, MOD_T = 7.0, POD_REAR - 7.8 - MOD_IN   # module origin: body 10.6 x 15.6, antenna end on the rear edge
@@ -69,6 +70,41 @@ CAR_OUT = [(-52.0, 31.5), (-24.5, 31.5), (-24.5, 37.0), (-26.6, 37.0), (-26.6, 5
 
 def P(a, t):
     return 100.0 + a, 100.0 - t
+
+
+def header_bay():
+    """Bay coordinates of the key board's header pins: PinHeader_2x06 turned as pcb_keys.py places it, its box centred
+    on BAY["header"]. Odd pins in the front row, pin 1 at the -a end. (Was in pcb_port.py, port-module until 2026-12-17.)"""
+    hx, ht = pk.BAY["header"]
+    return {str(n): (hx + (-(2.5) + (n - 1) // 2) * HDR_PITCH, ht + (-0.5 if n % 2 else 0.5) * HDR_PITCH) for n in range(1, 13)}
+
+
+def check_key_boards(want):
+    """The three key boards as they are on disk: their bay header pins and bay screws, brought into the bay frame by
+    the two screw holes, must sit where this board has its socket pins and holes (seen from above, not mirrored)."""
+    ok = True
+    (aw, tw), (ae, te) = pk.BAY["screws"]
+    for name in ("left", "right", "numpad"):
+        b = pcbnew.LoadBoard(str(pk.HW / name / f"{name}.kicad_pcb"))
+        j = next(f for f in b.GetFootprints() if f.GetValue() == "BAY")
+        pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in j.Pads()}
+        holes = [(pcbnew.ToMM(f.GetPosition().x), pcbnew.ToMM(f.GetPosition().y)) for f in b.GetFootprints()
+                 if "MountingHole" in str(f.GetFPID().GetLibItemName())]
+        cx, cy = pads["5"]
+        near = sorted(holes, key=lambda h: math.hypot(h[0] - cx, h[1] - cy))[:2]
+        worst = None
+        for hw, he in (near, near[::-1]):
+            d = math.hypot(he[0] - hw[0], he[1] - hw[1])
+            ea = ((he[0] - hw[0]) / d, (he[1] - hw[1]) / d)
+            et = (ea[1], -ea[0])                    # rearwards: 90 degrees to the left of a, seen from above (y down)
+            o = (hw[0] - aw * ea[0] - tw * et[0], hw[1] - aw * ea[1] - tw * et[1])
+            err = max(math.hypot((x - o[0]) * ea[0] + (y - o[1]) * ea[1] - want[n][0],
+                                 (x - o[0]) * et[0] + (y - o[1]) * et[1] - want[n][1]) for n, (x, y) in pads.items())
+            err = max(err, abs(d - (ae - aw)))
+            worst = err if worst is None else min(worst, err)
+        print(f"bay of {name}: header pins and screws against the pod, worst offset {worst:.3f} mm")
+        ok &= worst < 0.05
+    return ok
 
 
 def rounded(bd, c, r=1.0):
@@ -151,9 +187,9 @@ def pod(force):
     rounded(bd, [P(-HALF, POD_FRONT), P(HALF, POD_FRONT), P(HALF, POD_REAR), P(-HALF, POD_REAR)])
     for a, t in pk.BAY["screws"]:
         bd.mech(pk.HOLE_FP, "H", *P(a, t))
-    want = pp.header_bay()
+    want = header_bay()
     mate(bd, bd.by_value("BAY (socket)"), {n: P(*at) for n, at in want.items()}, back=True)
-    if not pp.check_key_boards(want):
+    if not check_key_boards(want):
         bd.errors.append("the key boards' bays do not match this board")
     u1 = bd.by_value("MDBT50Q")
     raytac_model(bd.place(u1, *P(MOD_A, MOD_T), 0))        # (place() returns the footprint; the reference alone broke --force)
@@ -307,7 +343,7 @@ def hub_radio(force):
     for a, t in pk.BAY["screws"]:
         bd.mech(pk.HOLE_FP, "H", *H(a, t))
     mate(bd, bd.by_value("EXPANSION"), hub_core_expansion(), back=True)
-    mate(bd, bd.by_value("BAY"), {n: H(*at) for n, at in pp.header_bay().items()}, back=False)
+    mate(bd, bd.by_value("BAY"), {n: H(*at) for n, at in header_bay().items()}, back=False)
     bd.place(pick(bd, "C", "10u"), *ph.K(-38.25, 34.5), 0)
     g = ph.g
     pod_x = (CAR_X - HALF, CAR_X + HALF)

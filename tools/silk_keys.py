@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Silkscreen pass for a key board (and, with the outline taken as its box, for the hub and port boards; there a
+"""Silkscreen pass for a key board (and, with the outline taken as its box, for the hub and pod boards; there a
 reference that finds no free spot is hidden): every visible reference that sits on a pad, a hole, another part's silk or
 another reference is moved to the nearest free spot beside its part. Copper is not touched.
 
@@ -9,7 +9,7 @@ Then: tools/pcb_check.sh left   (no silk_overlap, no silk_over_copper)
 First it draws the board's labels again (tools/silk_labels.py: name and revision, pin-1 marks, setting and test-pad
 labels), so the tidy treats them as obstacles. `--pcb FILE` works on another file of that board (a copy);
 `--labels-only` leaves the references alone (the dial board, drawn by hand: tools/silk_keys.py dial --labels-only).
-`--again` (hub, port and pod boards) shows the hidden references first, so each gets another try at a free spot.
+`--again` (hub and pod boards) shows the hidden references first, so each gets another try at a free spot.
 """
 import math
 import os
@@ -25,7 +25,7 @@ from pcb_keys import ROOT, frame, inside  # noqa: E402
 SIZE, THICK = 1.0, 0.15              # JLCPCB: 1 mm high, 0.15 mm stroke reads safely
 PAD_GAP, SILK_GAP, EDGE_GAP = 0.2, 0.12, 0.5
 STEPS = (0.3, 0.9, 1.6, 2.4, 3.4, 4.6)
-FAR = 5.0                            # hub / port / pod boards: a reference further than this from its part (gap, text box to
+FAR = 5.0                            # hub / pod boards: a reference further than this from its part (gap, text box to
                                      # body box) reads as a neighbour's name: the last step's diagonal spots (6.5 mm; hub-conn
                                      # C36, 11 mm centre to centre) do not count, no nearer spot = no room = hidden (user, 2026-11-23)
 
@@ -165,7 +165,7 @@ def main():
     keys = name in ("left", "right", "numpad")
     if keys:
         _, _, (lines, _, _, _, _) = frame(name)
-    else:                                                # hub and port boards: rectangles, the outline's box will do
+    else:                                                # hub and pod boards: rectangles, the outline's box will do
         e = b.GetBoardEdgesBoundingBox()
         lines = {"w": ((-1, 0), -T(e.GetLeft())), "e": ((1, 0), T(e.GetRight())), "n": ((0, -1), -T(e.GetTop())), "s": ((0, 1), T(e.GetBottom()))}
     if "--again" in sys.argv and not keys:               # hidden references get another try (not the mounting holes')

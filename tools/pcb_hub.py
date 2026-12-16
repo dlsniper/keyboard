@@ -49,7 +49,6 @@ CLASSES = {
     "battery": [pk.DEFAULT_CLASS, dict(pk.POWER_CLASS, track_width=1.5, via_diameter=1.0, via_drill=0.5), pk.GND_CLASS],
     "chain-cap": [pk.DEFAULT_CLASS, dict(pk.POWER_CLASS, track_width=1.2), pk.GND_CLASS],
 }
-CLASSES["port-module"] = CLASSES["hub-conn"]        # 4 layers too (tools/pcb_port.py)
 CLASSES["pod"] = CLASSES["hub-conn"]             # wireless boards (tools/pcb_pod.py), 4 layers
 CLASSES["pod-power"] = [dict(pk.DEFAULT_CLASS, clearance=0.15, track_width=0.2),
                         dict(pk.POWER_CLASS, clearance=0.15, track_width=0.5), dict(pk.GND_CLASS, clearance=0.15)]

@@ -39,7 +39,7 @@ STAB_X = 11.938          # 2u to 2.75u
 STAB = ((-3.5, -5.73), (3.5, -5.73), (3.5, 6.97), (1.75, 6.97), (1.75, 8.2), (-1.75, 8.2), (-1.75, 6.97), (-3.5, 6.97))
 BAY_CLEAR = 1.5          # plate edge to the port board, sideways
 BAY_T0 = 0.5             # the notch's front edge, behind the F-row cap line (the port board starts at 1.5)
-PORT = (-15.0, 15.0, 1.5, 25.0)      # the port board in the bay frame (tools/pcb_port.py)
+PORT = (-15.0, 15.0, 1.5, 25.0)      # the pod and the bay in the bay frame (was the port-module board until 2026-12-17)
 FIELD_T = 0.5            # --field-only: rear edge this far behind the cap line
 # Dial (user, 2026-11-14): the dial board (hardware/dial, 20 x 35.4 mm since 2026-11-23: 1.4 mm more at the front for H901's screw seat) lies ON the plate, long end to the rear, held by
 # two M2 screws into nuts under the plate. Opening for the encoder's pins and lugs, in the key's frame (x, y to the

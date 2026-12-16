@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Width of the 5 V feed on the key boards that carry their own USB-C port (2026-12-16): from the receptacle's VBUS pins to
+"""Width of the 5 V feed on the key boards (left, right, numpad; all carry their own USB-C port, since 2026-12-16 / 17): from the receptacle's VBUS pins to
 the LED rail switch U10 pin 1 there must be a way that uses only tracks of --min mm or more (default per board: LIMIT, left
-0.8, what the board had before the port moved in; right 0.9, its LED cap is 1.8 A). A second measurement, "LED rail, U10 to
+0.8, what the board had before the port moved in; right 0.9, its LED cap is 1.8 A; numpad 0.8, 2026-12-17). A second measurement, "LED rail, U10 to
 LED1": +5V_LED from U10 pins 5 / 6 to pad 3 of LED1 (LED_RAIL_LIMIT). The first millimetres at the receptacle (tools/route_keys.py PORT_FENCE) are narrower by
 need: two pairs of pins share the current there, at least 0.3 mm each. DRC knows no such rule, and the finishing pass of the
 router closes whatever is open with 0.2 mm.
-    KiCad-python tools/power_path.py left [--min 0.8]          exit 1 if the feed or the LED rail is thinner or open (--min: the feed only)"""
+    KiCad-python tools/power_path.py left [right numpad] [--min 0.8]          exit 1 if the feed or the LED rail is thinner or open (--min: the feed only)"""
 import math
 import os
 import sys
@@ -15,8 +15,8 @@ import pcbnew
 
 ROOT = Path(__file__).resolve().parent.parent
 MM = pcbnew.ToMM
-LIMIT = {"left": 0.8, "right": 0.9}                       # 5 V feed, mm
-LED_RAIL_LIMIT = {"left": 0.8, "right": 0.8}                 # +5V_LED, U10 to LED1, mm
+LIMIT = {"left": 0.8, "right": 0.9, "numpad": 0.8}                       # 5 V feed, mm
+LED_RAIL_LIMIT = {"left": 0.8, "right": 0.8, "numpad": 0.8}                 # +5V_LED, U10 to LED1, mm
 
 
 def same(a, c):

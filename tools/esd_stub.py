@@ -24,7 +24,7 @@ def graph(b, net):
     """Nodes (x, y, layer) in nm; edges with lengths in mm. Track ends that touch another track's middle are joined."""
     segs, vias, seen = [], [], []
 
-    def snap(p):                                            # ends 1-2 nm apart are one point (rounding; port-module, 2026-12-16)
+    def snap(p):                                            # ends 1-2 nm apart are one point (rounding; seen on port-module, 2026-12-16)
         for q in seen:
             if abs(q[0] - p.x) <= 2000 and abs(q[1] - p.y) <= 2000:
                 return q

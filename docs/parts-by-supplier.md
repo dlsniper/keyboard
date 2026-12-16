@@ -7,13 +7,14 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
-Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, port-module, pod,
-pod-power, hub-conn; user, 2026-11-25); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
+Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, pod,
+pod-power, hub-conn; user, 2026-11-25; port-module was one of them until 2026-12-17); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
 2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod, pod-power and hub-radio are in
 this first order too (deferred, then put back by the user the same day); Samtec ESQ and DW asked for as free
-samples first. In this first order JLC places about 1,530 parts (right 502, left 354, numpad 202, hub-conn 322, pod-power 64,
-pod 56, port-module 30). **Port merge, 2026-12-16:** `left` and `right` carry their own USB-C port (17 more placed parts per board, 2 assembled each);
-`port-module` is needed for numpad only (5 boards, 2 assembled, as ordered); numpad follows in its own session.
+samples first. In this first order JLC places about 1,534 parts (right 502, left 354, numpad 236, hub-conn 322, pod-power 64,
+pod 56). **Port merge, 2026-12-16 / 17:** `left`, `right` (2026-12-16) and `numpad` (2026-12-17) carry their own USB-C port (17 more placed
+parts per board, 2 assembled each); `port-module` (5 boards, 2 assembled, 15 placed parts and a hand-fitted 2x6 socket each) is no longer ordered:
+11 designs, 6 of them assembled (were 12 and 7).
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -24,7 +25,7 @@ cart, pick the listed part. Numbers found:
 | B5819W (JSCJ) | C8598 | **Basic** | 384,842 |
 | HanElectricity CPG151101S11-2 | C49352235 | Extended | 12,208 (need 220) |
 | GCT USB4105-GF-A | **C3020560** | Extended | 12,768 |
-| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, port-module J1, left J4, right J4; replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 12: 6 + 2 + 2 + 2) |
+| Shou Han TYPE-C 24P QCHT (hub-conn J4-J6, left J4, right J4, numpad J4 (port-module J1 until 2026-12-17); replaces the obsolete Amphenol 12401548E4-2A, 2026-11-24) | **C456013** | Extended | 49,971 (need 12: 6 + 2 + 2 + 2) |
 | TI TPS3840PL40DBVR | C20345975 | Extended | 250 |
 | Diodes DMN63D8LDW-7 | C211422 | Extended | **38** (need 4) |
 | TI TPS552892QWRYQRQ1 (for RYQR) | C22375748 | Extended | **19** (need 2) |
@@ -55,9 +56,7 @@ Generic 0603 / 0805 resistors and MLCCs: JLC Basic parts exist for the common va
 
 **Counted for `left` (2 assembled boards; 2026-12-16, from `build/fab/left/left-bom.csv`, 177 parts a board):** per board Shou Han receptacle 1 (J4), AP2112K-3.3 1 (U20), TPD4E1U06 2 (U21, U22), TVS0500 1 (D1),
 B5819W 1 more (D2, beside the matrix diodes), 0805 resistors 1k x2, 100k, 10k, 150, 5.1k x2 (7), capacitors 1u x3, 100p (4);
-x 2 boards = receptacle 2, AP2112K 2, TPD4E1U06 4, TVS0500 2, B5819W +2, resistors 14, capacitors 8. The AP2112K,
-TPD4E1U06 and TVS0500 come from port-module (2 boards), hub-conn, left and right (2 boards each) until numpad
-merges too; the stock figures above cover it.
+x 2 boards = receptacle 2, AP2112K 2, TPD4E1U06 4, TVS0500 2, B5819W +2, resistors 14, capacitors 8.
 
 **Counted for `right` (2 assembled boards; 2026-12-16, mine, from the schematic `hardware/right/right.kicad_sch`: `kicad-cli sch export bom
 --exclude-dnp`, then the rule of `tools/fab.py` `part_class`: no test pads or pogo targets, no MCP23S17, TPS22918 or pin headers; the same rule gives 177 for `left`):
@@ -65,9 +64,22 @@ merges too; the stock figures above cover it.
 TPD4E1U06 2 (U21, U22), TVS0500 1 (D1), B5819W 1 more (D2, beside the 52 matrix diodes), 0805 resistors 1k x2 (R18, R20), 100k (R19), 10k (R21),
 150 (R22), 5.1k x2 (R23, R24) (7), capacitors 1u x3 (C9-C11), 100p (C12) (4); x 2 boards = receptacle 2, AP2112K 2, TPD4E1U06 4, TVS0500 2,
 B5819W +2, resistors 14, capacitors 8. Together with `left`: receptacle 4, AP2112K 4, TPD4E1U06 8, TVS0500 4, B5819W +4, resistors 28, capacitors 16
-for the two merged key boards; port-module (2 boards) adds 2 receptacles, 2 AP2112K, 4 TPD4E1U06, 2 TVS0500 until numpad merges.
-Total JLC placed parts in the first order: 502 + 354 + 202 + 322 + 64 + 56 + 30 = 1,530 (before this merge the text said 1,494,
-but its own numbers added to 1,496; numpad 202, hub-conn 322, 64, 56 and 30 are not recounted here). The stock figures above (B5819W Basic 384,842; receptacle 49,971) still cover the new needs.
+for the two merged key boards. Total JLC placed parts then: 502 + 354 + 202 + 322 + 64 + 56 + 30 (port-module) = 1,530 (before this merge
+the text said 1,494, but its own numbers added to 1,496).
+
+**Counted for `numpad` (2 assembled boards; 2026-12-17, mine, from the schematic `hardware/numpad/numpad.kicad_sch` against
+`git show HEAD:hardware/numpad/numpad.kicad_sch`, the same `kicad-cli sch export bom --exclude-dnp` and `part_class` rule): 118 parts a board
+(was 101, so 17 more, as on `left` and `right`), 236 for 2 (was 202).** Per board Shou Han receptacle 1 (J4), AP2112K-3.3 1 (U20),
+TPD4E1U06 2 (U21, U22), TVS0500 1 (D1), B5819W 1 more (D2, beside the 22 matrix diodes, 23 a board), 0805 resistors 1k x2 (R8, R10), 100k (R9),
+10k (R11), 150 (R12), 5.1k x2 (R13, R14) (7), capacitors 1u x3 (C7-C9), 100p (C10) (4); x 2 boards = receptacle 2, AP2112K 2, TPD4E1U06 4,
+TVS0500 2, B5819W +2, resistors 14, capacitors 8. These replace port-module's 2 assembled boards (per board 15 placed: receptacle J1, AP2112K U1,
+TPD4E1U06 x2, TVS0500, 0805 1k x2, 100k, 10k, 150, 5.1k x2, 1u x2, 100p; the 2x6 socket J2 by hand), so per keyboard the port parts move and
+D2 and a third 1u are added. **All three key boards together**: receptacle 6, AP2112K 6, TPD4E1U06 12, TVS0500 6, B5819W +6, 0805 resistors 42,
+capacitors 24. Totals in the order are unchanged for the receptacle (12: hub-conn 6, key boards 6; port-module's 2 went, numpad's 2 came),
+AP2112K (6, key boards only; hub-conn has none), TPD4E1U06 (24: hub-conn 12, key boards 12) and TVS0500 (12: hub-conn 6, key boards 6); B5819W
++2 for numpad's D2. Total JLC placed parts in the first order: 502 + 354 + 236 + 322 + 64 + 56 = **1,534** (was 1,530: numpad +34, port-module
+-30); hub-conn 161, pod-power 32 and pod 28 a board recounted from `build/fab/<board>/<board>-cpl.csv` of 2026-12-17 (session 3's run).
+The stock figures above (B5819W Basic 384,842; receptacle 49,971) still cover the needs.
 
 ## 2. JLC assembly, not in JLC stock today: JLC sources them (pre-order from LCSC or global sourcing, whichever is cheaper in the cart)
 
@@ -86,7 +98,7 @@ but its own numbers added to 1,496; numpad 202, hub-conn 322, 64, 56 and 30 are 
 | left (2), right (4: two on each board), numpad (2) | Microchip MCP23S17-E/SO | C145413 | 8 (said 6 until 2026-12-16) |
 | left, right, numpad (6) | TI TPS22918DBVR | C131941 | 6 |
 | left, right, numpad (6) | 2x6 2.54 mm pin header (J1) + 1xN 2.54 mm header (J2) | generic | 6 + 6 |
-| port-module (2), pod (2) | 2x6 2.54 mm socket | generic | 4 |
+| pod (2) | 2x6 2.54 mm socket | generic | 2 (4 until 2026-12-17: port-module's J2 went with the board) |
 | pod (2) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-2 |
 | pod-power (2) | JST S2B-XH-A | C157931 | 2 |
 | pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |

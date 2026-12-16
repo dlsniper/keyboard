@@ -11,9 +11,8 @@ Reads the PARTS tables of the sch_*.py scripts (the schematics' source of truth)
   6. pin counts are unique per header type (the battery pair shares 4 by design).
   7. hub port wire plan (added 2026-12-16): every hub receptacle pin (sch_hub.RECEPTACLE_HUB), through the cable's
      crossing, meets the module-side net the plan names (sch_keys.RECEPTACLE), and the board at the far end really
-     has it: wired `left` and `right` on their own receptacle J4, through its series resistors (CS_CONN-1k-CS, INT_CONN-1k-INT,
-     MISO_CONN-150-MISO, CC1 / CC2 5.1k to GND); `numpad` still through port-module J1 (until its
-     merge session). The pod on a key board's bay header: J1 of left and of right, and the pod's J1, all equal sch_keys.BAY.
+     has it: wired `left`, `right` and `numpad` (since 2026-12-17; port-module is gone) on their own receptacle J4, through its series resistors (CS_CONN-1k-CS, INT_CONN-1k-INT,
+     MISO_CONN-150-MISO, CC1 / CC2 5.1k to GND). The pod on a key board's bay header: J1 of left, right and numpad, and the pod's J1, all equal sch_keys.BAY.
      Reads the schematics on disk through kicad-cli, like sch_keys.py --verify.
 
 Run with the venv python (the scripts import kicad-sch-api): ../.venv/bin/python check_interconnect.py
@@ -74,9 +73,8 @@ WIRE_PLAN = {"SCK": ("SCK", None, None), "MOSI": ("MOSI", None, None), "MISO": (
              "CSO": ("CS_CONN", "1k", "CS"), "INTO": ("INT_CONN", "1k", "INT"), "LEDO": ("LED_DIN", None, None),
              "VBUS": ("+5V", None, None), "CC1": ("CC1", "5.1k", "GND"), "CC2": ("CC2", "5.1k", "GND")}
 CABLE = {"A2": "B11", "B2": "A11", "A3": "B10", "B3": "A10", "B11": "A2", "A11": "B2", "B10": "A3", "A10": "B3"}
-# board -> receptacle ref; numpad moves to its own board when its merge session is done
-PORTS = {"left": "J4", "right": "J4", "numpad": "J1"}
-PORT_SCH = {"left": "left", "right": "right", "numpad": "port-module"}
+# board -> receptacle ref (every key board has the port on board since 2026-12-17; was port-module J1 for numpad)
+PORTS = {"left": "J4", "right": "J4", "numpad": "J4"}
 HW = Path(__file__).resolve().parent.parent / "hardware"
 
 
@@ -94,11 +92,10 @@ def port_checks(err, notes):
                 err(f"wire plan: hub {hp} {net} meets module pin {CABLE.get(hp, hp)} {got}, want {want}")
     want_bay = {p: v for p, v in sch_keys.BAY.items() if v != "SPARE"}
     for board, ref in PORTS.items():
-        sch = HW / PORT_SCH[board] / f"{PORT_SCH[board]}.kicad_sch"
+        sch = HW / board / f"{board}.kicad_sch"
         comps, net_of, nodes = sch_keys.read_netlist(sch)
-        chk = sch_keys.Checker(f"{board} (port {ref} on {PORT_SCH[board]})", comps, net_of, nodes)
-        if board in ("left", "right"):     # the pod's socket meets the bay header J1 pin for pin
-            chk.eq("bay header J1 (pod socket)", {p: net_of.get(("J1", str(p))) for p in want_bay}, want_bay)
+        chk = sch_keys.Checker(f"{board} (port {ref})", comps, net_of, nodes)
+        chk.eq("bay header J1 (pod socket)", {p: net_of.get(("J1", str(p))) for p in want_bay}, want_bay)   # the pod's socket meets it pin for pin
         if ref not in comps:
             err(f"{board}: no receptacle {ref} in {sch.name}")
             for e in chk.errors:

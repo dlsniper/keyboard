@@ -30,7 +30,6 @@ PROJECTS = [
     ("left", 1, 1.6),
     ("right", 1, 1.6),
     ("numpad", 1, 1.6),
-    ("port-module", 1, 1.6),
     ("hub-core", 100, 1.6),
     ("hub-conn", 200, 1.6),
     ("battery", 800, 1.6),

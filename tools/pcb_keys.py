@@ -12,7 +12,7 @@ What it does, all from data (a changed layout or decision is a re-run):
   and the LED's 100 n west of it; stabiliser holes for keys of 2u and more;
 - board outline with straight edges (user, 2026-11-13): outer, front (parallel to the bottom row), inner (along
   the split) and rear (parallel to the F-row chord, REAR mm behind the caps: the full-width rear strip);
-- a board whose schematic has the USB-C port (tools/sch_keys.py MERGED): its parts on the back of the bay (PORT);
+- a board whose schematic has the USB-C port (every key board since 2026-12-17; tools/sch_keys.py port_on_board): its parts on the back of the bay (PORT);
 - rear strip: port bay at the inner end (2x6 header on the FRONT side, pins up, user 2026-11-13), expander,
   LED rail switch, passives, spare header; provisional M2 holes (user: place now, the case may move them at M3);
 - writes the board-house rules (D6: JLCPCB, they assemble; all SMD parts on the back) into the .kicad_pro.
@@ -66,7 +66,7 @@ SCREW_KEEP = 7.0        # screw seat (user, 2026-11-23): a circle of this diamet
 # Port bay, frozen: local frame (a along the rear edge towards the inner end, t rearwards from the F-row cap
 # line), origin on the bay centre line. Port board about 30 x 25 mm; its receptacle looks out of the rear edge.
 BAY = {"width": 30.0, "header": (0.0, 7.0), "screws": ((-11.5, 20.0), (9.0, 20.0))}
-# The USB-C port on the key board itself (user, 2026-12-16; boards that have it: MERGED in tools/sch_keys.py, read here from
+# The USB-C port on the key board itself (user, 2026-12-16; every key board since 2026-12-17, read here from
 # the netlist). Receptacle under the board with every other SMD part, between the two bay screws, mouth to the rear. Frame
 # PORT: x from its centre line (bay a = x + REC_A), t as the bay's. (ref prefix, nets, x, t, angle). The ESD arrays stand
 # left and right of the wiring that leaves the receptacle, the regulator's group on the split side of the header, away
@@ -511,7 +511,12 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
         # `right` (13 in a row): signal pads towards the chip, +3V3 pads at the rear, so the +3V3 link along the row
         # does not wall the signal pads in (the strip router left 7 of them open the other way round); the first eight
         # centred on the chip's rear pin row they go to (tools/route_keys.py draws that fan and the +3V3 link)
-        bd.place(r, *at(first_chip + (5.3 if at_bay else 8.0) - i * 2.6, 19.5), A + (270 if at_bay else 90), back=True)
+        # `numpad` (2026-12-17): signal pads towards the chip too, in the order of the expander's pins, so the fan is short and crosses
+        # nothing; 1.2 mm further forward, clear of the spare header's pins behind them
+        if bd.name == "numpad":
+            bd.place(r, *at(first_chip - 4.65 + i * 2.6, 18.3), A + 270, back=True)
+        else:
+            bd.place(r, *at(first_chip + (5.3 if at_bay else 8.0) - i * 2.6, 19.5), A + (270 if at_bay else 90), back=True)
     # LED rail switch and its parts: outwards of the last chip, or beside the bay (above)
     s = sb - 26.0 if at_bay else last_chip - 22.0
     if bd.name not in RAIL:                                     # (RAIL: place_port has put them between the header and the split)
@@ -529,7 +534,7 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
     want, narrow = ((last_chip - 2.6 if at_bay else s) - 14.92 - span / 2, 10.0), False
     if not inside(lines, at(want[0] - span / 2, want[1]), 3.0):
         want, narrow = (12.5 + span / 2, 21.5), True
-    fp = bd.place(j2, *at(*want), A + 90)
+    fp = bd.place(j2, *at(*want), A + (270 if narrow else 90))   # numpad (2026-12-17): pin 1 (SPARE, then 3.3 V) at the bay's end
     c = fp.GetBoundingBox(False).Centre()
     w = at(*want)
     fp.Move(vec(w[0] - pcbnew.ToMM(c.x), w[1] - pcbnew.ToMM(c.y)))
@@ -589,7 +594,7 @@ DRU = """(version 1)
 
 
 DRU_PORT = """# The USB-C port on the key board: the receptacle's own land pattern (0.16 mm between its through-pins, 0.125 mm annular
-# ring, 0.40 mm hole to hole; as on port-module) and 0.15 mm (D6, JLCPCB) in place of the net classes' 0.2 in rule area PORT.
+# ring, 0.40 mm hole to hole; as on the former port-module) and 0.15 mm (D6, JLCPCB) in place of the net classes' 0.2 in rule area PORT.
 (rule "port wiring"
   (condition "A.intersectsArea('PORT') && B.intersectsArea('PORT')")
   (constraint clearance (min 0.15mm)))

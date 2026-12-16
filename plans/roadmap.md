@@ -128,7 +128,8 @@ met 2026-11-13; signed off by the user 2026-11-13.
 only after M4 step 2 has proven SPI over the real cable (spec O2).
 
 **Merges (user, 2026-11-25, cost study).** Done: the host port is on `hub-conn` (the usb-port board is gone);
-`port-module` is merged into `left` and `right` (2026-12-16, 2 layers). Next PCB session: `port-module` into `numpad`. After it: `hub-radio` into `hub-core`, `dial` into `right`, the left
+`port-module` is merged into `left` and `right` (2026-12-16) and `numpad` (2026-12-17), all on 2 layers; the port-module board, its
+script and its fab order are gone. Next PCB session: `hub-radio` into `hub-core`. After it: `dial` into `right`, the left
 and numpad boards on one panel (details in `next.md`).
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
@@ -271,11 +272,11 @@ whoever delegates verifies what comes back.
 | --- | --- | --- |
 | D1 | Key set per module (ANSI decided) | M0 start |
 | D2 | Layout sign-off: signed off 2026-11-13 (print and test cell), M0 exit check passed | done |
-| D3 | Module cable and connector: decided 2026-11-13, full-featured USB-C cable, receptacle on a swappable port board in a pod bay | done |
+| D3 | Module cable and connector: decided 2026-11-13, full-featured USB-C cable, receptacle on a swappable port board in a pod bay; since 2026-12-16 / 17 the receptacle is on the key boards (cost study), the bay takes a pod only | done |
 | D4 | Host USB port: decided, USB-C receptacle with an eFuse (TPS25942A) on `hub-conn`, recessed behind the connector section's rear wall | done |
 | D5 | Retired rev 8 folders: decided, moved to `archive/rev8/` | done |
 | D6 | Board house and assembly: decided 2026-11-13, JLCPCB makes and assembles | done |
-| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` and `port-module`, user, 2026-11-14; plates 1.6 mm; to ask JLCPCB: receptacle hole rules) | M2 end |
+| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` (and `port-module` until it was merged, 2026-12-17), user, 2026-11-14; plates 1.6 mm; to ask JLCPCB: receptacle hole rules) | M2 end |
 | D8 | Tenting, tilt, palm rest: decided 2026-11-14 (spec §2a) | done |
 | D9 | Keymap and layers | M5 |
 | D10 | Key LED type: decided 2026-11-13, SK6812MINI-E chain | done |

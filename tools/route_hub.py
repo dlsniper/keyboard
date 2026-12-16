@@ -6,7 +6,7 @@ Run with KiCad's Python (KiCad closed), on a board fresh from tools/pcb_hub.py -
 One command that repeats until the check is clean: tools/route_hub.sh <board> [tries].
 On a routed board, without routing again: `--finish` (close what is open), `--tidy` (loose stubs, close via pairs),
 `--through-vias` (vias the router's import marked as buried, F to B, become through vias; nothing moves).
-port-module (tools/pcb_port.py, 4 layers) is routed here too, the same way as hub-conn (port_module_copper).
+(port-module, the module-side port board, was routed here too until 2026-12-17: the port is on the key boards now, drawn by tools/route_keys.py.)
 
 hub-core and battery (2 layers): everything by Freerouting, then GND pours on both sides.
 chain-cap (2 layers): sixteen scripted lines, no autorouter (cap_copper).
@@ -565,56 +565,6 @@ def hub_conn_copper(b):
     return c.count                                # fanout(c) was tried here: Freerouting then leaves about 30 connections open
 
 
-# ---- port-module: receptacle escape and +5V -------------------------------------------------------------------
-def port_module_copper(b):
-    """Module-side port board (tools/pcb_port.py; 4 layers as hub-conn). The receptacle is turned by 180 degrees (mouth
-    to the rear), so a point x, y of receptacle() lies at origin - (x, y). Same escape as on the hub with the module's
-    nets: A row stubs on top, its GND pads to the GND through-pins; SCK (B11) out through the west gap of the front row
-    on the bottom, MISO and MOSI (B3, B2) side by side through the east gap, both on the bottom at 0.15 mm (the hub has
-    one of the pair on inner 2: here inner 2 carries the +5V bar on that side); CS, INT straight out; LED data and CC2
-    round the shell pins. +5V: top links A4-B9 and A9-B4, the two through-pins down to a bar on inner 2 close in
-    front of the A row, widened once it is clear of the A row's via field, then a 2 mm trunk to header pins 2 and 1.
-    Inner copper is 1 oz (user, 2026-11-14). The bar is not the neck it looks: the 5V_in2 area (power_areas) fills from
-    the B row's pins to the bar, so the copper is 1.4 mm at its narrowest (where the area begins) and 1.7 mm (1.0 mm bar
-    and 1.2 mm bar side by side) west of it: about 4 mOhm, 8 mV at 1.87 A (measured on the fill, 2026-11-24)."""
-    c = Cu(b)
-    j, h = c.find("J", "MISO_CONN"), c.find("J", "MISO")
-    ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 4.92
-
-    def at(x, y):
-        return ox - x, oy - y
-    for pad, x, y in (("B12", -2.8, -3.71), ("B1", 2.8, -3.71), ("B11", -2.4, -3.01), ("B8", -0.8, -3.01), ("A11", 2.25, -4.92)):
-        got = c.pad(j, pad)
-        if abs(got[0] - at(x, y)[0]) > 0.01 or abs(got[1] - at(x, y)[1]) > 0.01:
-            sys.exit(f"receptacle {j}: pin {pad} is not where the escape pattern expects it")
-    c.track("GND", [c.pad(j, "A1"), c.pad(j, "B12")], 0.2)
-    c.track("GND", [c.pad(j, "A12"), at(2.68, -4.5), at(2.68, -3.9)], 0.2)
-    c.track("GND", [at(1.75, -4.92), at(1.75, -4.2), c.pad(j, "B1")], 0.2)            # A10, straight down past A11 (its pad ends at -4.47)
-    for pad in ("A2", "A3", "A5", "A6", "A7", "A8", "A11"):
-        x, y = c.pad(j, pad)
-        c.track(c.fps[j].FindPadByNumber(pad).GetNetname(), [(x, y), (x, y + 1.3)], 0.2)
-    c.track("SCK", [at(-2.4, -3.01), at(-2.1, -3.35), at(-2.1, -4.6)], 0.2, B)
-    c.track("MISO_CONN", [at(1.6, -3.01), at(1.84, -3.35), at(1.84, -4.6)], 0.15, B)
-    c.track("MOSI", [at(2.4, -3.01), at(2.16, -3.35), at(2.16, -4.6)], 0.15, B)
-    c.track("CS_CONN", [at(0.4, -3.71), at(0.4, -4.6)], 0.2, B)
-    c.track("INT", [at(-0.4, -3.71), at(-0.4, -4.6)], 0.2, B)
-    c.track("LED_DIN", [at(-0.8, -3.01), at(-0.8, -2.1), at(-4.85, -2.1), at(-4.85, -5.6)], 0.2, B)
-    c.track("CC2", [at(0.8, -3.01), at(0.8, -2.1), at(4.85, -2.1), at(4.85, -5.6)], 0.2, B)
-    by = -5.6
-    c.track("+5V", [at(-1.2, by), at(1.2, by)], 0.5, I2)
-    for a, bb in (("A9", "B4"), ("A4", "B9")):
-        tx = c.pad(j, bb)[0]
-        c.track("+5V", [(tx, at(0, by)[1]), c.pad(j, bb)], 0.5, I2)
-        c.track("+5V", [c.pad(j, a), c.pad(j, bb)], 0.3)
-    (p2x, p2y), (p1x, p1y) = c.pad(h, "2"), c.pad(h, "1")
-    if abs(p2x - p1x) > 0.01 or p2x > at(2.9, 0)[0]:
-        sys.exit("port-module: header pins 1 and 2 are not where the +5V trunk expects them")
-    c.track("+5V", [at(1.2, by), (p2x, at(0, by)[1])], 1.0, I2)
-    c.track("+5V", [at(2.3, by), at(2.9, by - 0.6), (p2x - 0.4, at(0, by - 0.6)[1]), (p2x, at(0, by - 0.3)[1])], 1.2, I2)
-    c.track("+5V", [(p2x, at(0, by - 0.25)[1]), (p2x, p2y), (p1x, p1y)], 2.0, I2)
-    return c.count
-
-
 # ---- pod-power: the converters' pins (tools/pcb_pod.py; M3b session 3) -------------------------------------------
 def pod_power_copper(b):
     """Power board of a cable-free module (4 layers). Locked before the autorouter, 0.25 mm, each under 3 mm long:
@@ -874,7 +824,7 @@ def router_fences(b, name):
                 if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
                     c, r = p.GetPosition(), max(p.GetSize().x, p.GetSize().y) // 2 + mm(0.2)
                     keep_out(b, c.x - r, c.y - r, c.x + r, c.y + r, f"RT_PEG_{f.GetReference()}")
-            if name != "hub-conn":                      # port-module routes clean without it and worse with it
+            if name != "hub-conn":                      # the pod's receptacle routes clean without it
                 continue
             # Shou Han's A pads reach 0.2 mm nearer the B row than Amphenol's did: the router squeezed B6 / B7 on top
             # between the rows into A6 / A7 and KiCad then took the segments off (2026-11-24); they leave on the bottom
@@ -1148,7 +1098,7 @@ def power_areas(c, name):
     (VIN: the SYS bar of the input capacitors; VOUT: the output capacitor bar and its three vias; SW1 / SW2: down to
     the inductor's pads); a PGND via right at each end of the PGND strip. Ports: the VBUS path as an area on top
     (switch to the vias) and on inner 2 (vias to the receptacle's through-pins), and more vias under each source
-    switch's exposed pad. port-module: +5V on inner 2 round the receptacle's through-pins."""
+    switch's exposed pad."""
     areas, vias = [], []
     if name == "hub-conn":
         ix, iy = ph.CONV
@@ -1194,10 +1144,6 @@ def power_areas(c, name):
             w, h = MM(box.GetWidth()), MM(box.GetHeight())
             d = 0.85
             vias += [("GND", tx + (sx * d if w > h else 0), ty + (0 if w > h else sx * d), True) for sx in (-1, 1) if max(w, h) >= 2 * d + 0.6]   # inside the pad
-    if name == "port-module":
-        j = c.find("J", "MISO_CONN")
-        ox, oy = c.pad(j, "A1")[0] - 2.75, c.pad(j, "A1")[1] - 4.92
-        areas.append(("+5V", "5V_in2", I2, [(ox - 3.3, oy + 2.5), (ox + 3.3, oy + 2.5), (ox + 3.3, oy + 6.3), (ox - 3.3, oy + 6.3)]))
     return areas, vias
 
 
@@ -1775,15 +1721,15 @@ def main():
     pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
     b = pcbnew.LoadBoard(str(pcb))
     if len(b.GetTracks()):
-        sys.exit(f"{pcb.name} already has tracks; re-run tools/pcb_hub.py (port boards: pcb_port.py) --force {name} first")
-    four = name in ("hub-conn", "port-module", "pod", "pod-power")
+        sys.exit(f"{pcb.name} already has tracks; re-run tools/pcb_hub.py (pod boards: pcb_pod.py) --force {name} first")
+    four = name in ("hub-conn", "pod", "pod-power")
     if name == "chain-cap":
         print(f"{name}: {cap_copper(b)} scripted segments")
         pcbnew.SaveBoard(str(pcb), b)
         sys.stdout.flush()
         os._exit(0)
     if four:
-        copper = {"hub-conn": hub_conn_copper, "port-module": port_module_copper,
+        copper = {"hub-conn": hub_conn_copper,
                   "pod": pod_copper, "pod-power": pod_power_copper}[name]
         print(f"{name}: {copper(b)} scripted segments and vias")
         if name == "pod-power":                     # the cut-away front-east corner (pcb_pod.NOTCH): the router, the via
@@ -1797,7 +1743,7 @@ def main():
         router_fences(b, name)
     cut = []
     if "--no-route" not in sys.argv:
-        cut = split_at_arrays(b) if name in ("hub-conn", "port-module") else []
+        cut = split_at_arrays(b) if name == "hub-conn" else []
         freeroute(b, name, passes, drop_gnd=four)   # (a second run from its own result starts over: no gain)
     on_plane = [t for t in b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T and t.GetLayer() == I1]
     if on_plane:

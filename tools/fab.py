@@ -29,11 +29,11 @@ OZ = {1.0: "1 oz (35 um)", 0.5: "0.5 oz (17.5 um)"}
 RULES = "least track / gap 0.15 mm, least via 0.6 / 0.3 mm, copper to board edge 0.3 mm (tools/pcb_keys.py RULES)"
 KEY_ASM = ("All SMD parts are on the BOTTOM side (hot-swap sockets, diodes, reverse-mount LEDs through their board "
            "windows, expander, rail switch). The two pin headers go on the TOP side, by hand.")
-# Key boards with their own USB-C port (port merge: left 2026-12-16, right 2026-12-16; numpad still plugs port-module onto the bay header)
-PORT_ASM = (KEY_ASM.replace("rail switch). The two pin headers", "rail switch, and since the port merge of 2026-12-16 the USB-C receptacle J4, "
+# Key boards with their own USB-C port (port merge, was the board port-module: left and right 2026-12-16, numpad 2026-12-17)
+PORT_ASM = (KEY_ASM.replace("rail switch). The two pin headers", "rail switch, and since the port merge (2026-12-16 / 17) the USB-C receptacle J4, "
                             "the 3.3 V regulator U20, the ESD arrays U21 / U22, the VBUS TVS D1, the Schottky D2 and their passives). "
                             "The two pin headers (J1 bay, always fitted, and J2 spare)") + " J4 is assembled by JLC: its tails are reflowed.")
-PORT_NOTES = ["Port merged into the key board (user, 2026-12-16): the module-side USB-C port of `port-module` sits on this 2-layer board, "
+PORT_NOTES = ["Port merged into the key board (user, 2026-12-16; numpad 2026-12-17): the module-side USB-C port (the board `port-module` until then) sits on this 2-layer board, "
               "lead-free HASL (no ENIG, no inner copper).",
               "Receptacle J4 Shou Han TYPE-C 24P QCHT (JLC C456013, bottom side): 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring), "
               "0.5 mm pitch SMD row on HASL: ask the board house (docs/board-house-questions.md).",
@@ -43,12 +43,7 @@ PORT_NOTES = ["Port merged into the key board (user, 2026-12-16): the module-sid
 BOARDS = {
     "left": (2, None, "1", PORT_ASM, PORT_NOTES),
     "right": (2, None, "1", PORT_ASM + " J3 (dial connector) is on the bottom.", PORT_NOTES),
-    "numpad": (2, None, "1", KEY_ASM, []),
-    "port-module": (4, 1.0, "1 (numpad only; left and right carry their own port since 2026-12-16)",
-                    "SMD parts and the USB-C receptacle (SMD + through-hole pins) on the TOP side; the 2x6 socket J2 on the BOTTOM side, by hand.",
-                    ["Inner copper 1 oz (user, 2026-11-14): +5V runs on inner 2.",
-                     "Receptacle Shou Han TYPE-C 24P QCHT (JLC C456013): 0.4 mm plated holes in 0.65 mm pads (0.125 mm annular ring): ask the board house.",
-                     "Hole to hole: 0.40 mm between the receptacle's own 0.4 mm holes (its drawing); no via pair under 0.50 mm (measured 2026-11-24)."]),
+    "numpad": (2, None, "1", PORT_ASM, PORT_NOTES),
     "hub-core": (2, None, "1", "Mostly through-hole (Pico sockets, stack connector, spring pins), by hand; SMD parts on the TOP side. No buttons (cost session B): SW1 = a wire link between pads 1 and 2, SW2 and SW3 unfitted.", []),
     "hub-conn": (4, 1.0, "1",
                  "All SMD parts on the TOP side: one-sided assembly. On the BOTTOM side only the 2x8 chain target pads, bare (no part, no paste).",
@@ -95,7 +90,7 @@ HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22
 # left out of the placement file and BOM, listed in the notes as "by hand".
 HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:",),
            "numpad": ("Connector_PinHeader_2.54mm:",),
-           "port-module": ("Connector_PinSocket_2.54mm:PinSocket_2x06",), "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",),
+           "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",),
            "pod-power": ("Connector_JST:JST_XH", "Button_Switch_THT:"),
            "hub-conn": ("Connector_USB:USB_C_Receptacle_GCT_USB4085",)}
 # Copper only, no part at all (bare target pads, test pads): never in the placement file or BOM, on any board.
@@ -103,7 +98,7 @@ NO_PART_FP = ("keyboard:PogoTarget_", "TestPoint:TestPoint_Pad")
 NO_PART_MPN = ("no part", "bare enig")
 # Order options (user, options UI, 2026-11-24, D7): every board ENIG and green; name: (boards ordered, of them assembled).
 # Assembled counts (user, options UI, 2026-11-25): 2 of 5 on every assembled design (not chosen: one full keyboard,
-# port-module 3 / pod 4 / pod-power 3; wired complete with 2 pods). Plates: fallback, not in the order.
+# pod 4 / pod-power 3; wired complete with 2 pods). Plates: fallback, not in the order.
 # Solder mask white on every board, black silkscreen (user, options UI then "all white", 2026-11-25; was green).
 FINISH, MASK, SILK = "ENIG", "white", "black"
 # Cost study (user, options UI, 2026-11-25): lead-free HASL where no spring-pin target pad or fine-pitch part needs a
@@ -115,7 +110,7 @@ SECOND = set()
 
 def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
-ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2), "port-module": (5, 2),
+ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2),
          "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
          "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0), "hub-radio": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
@@ -343,7 +338,7 @@ def main():
              "quantities in the table.", "",
              "| Board | Per keyboard | Order | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
-            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn` and `port-module` (0.5 oz on `pod` and `pod-power`);",
+            ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn` (0.5 oz on `pod` and `pod-power`);",
              "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into",
              "(**fallback only**: the first plates are printed in ASA, `build/case/<module>/<module>-plate-print.stl`).",
              "Key boards: hot-swap sockets are HanElectricity CPG151101S11-2 (JLC C49352235), matrix diodes B5819W (JLC C8598).",
