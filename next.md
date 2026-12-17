@@ -6,6 +6,8 @@ not read at session start, grep it when a detail is missing.** Firmware rules an
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
 
+**`next-steps.md` is the user's checklist (who does what, in order; user, 2026-12-17): update it at the end of every session.**
+
 ## Order decisions (PCB session 8, 2026-12-17): mask, assembly service, rails
 - **User, options UI:** (1) **white on all the larger and the bare boards** (not chosen: black key boards, green on all); (2) **`pod` white in
   Standard, `pod-power` green (white silkscreen, ENIG) in Economic**, each ordered alone, 2 of 5 assembled (not chosen: both green in Economic, one joint

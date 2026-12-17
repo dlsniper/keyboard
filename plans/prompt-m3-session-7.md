@@ -76,7 +76,7 @@ Hub
   - 0.6 mm skin over the magnets intact, magnets stay seated:
 - core section / lid (if printed)
   - lid holds on the rear-wall magnets:
-  - M2 nut in the shelf pocket and in the sleeve:
+  - pod-post: inserts at both ends, the pod sits level on the two posts:
   - M2 x 14 in the standoffs (thread depth, 6 mm stud):
   - plug overmould through the 13 x 7 mm openings:
 
