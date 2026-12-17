@@ -3,7 +3,7 @@
   HUB_MAGNETS=diag|sides|three /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd mech/hub/build_tower.py
   HUB_OPTIONS=1 ... (or exec in the GUI): document "hub_tower_options", the variants side by side
   output: build/mech/hub/tower/ (STL as printed, report.txt; read its last line, freecadcmd exits 0 on an exception);
-  GUI document "hub_tower" (whole tower, the core section and the radio lid from build_core.py)
+  GUI document "hub_tower" (whole tower, the core section with lid and pod from build_core.py)
 
 Numbers: mech/hub/hub_geom.py. Helpers and the core section come from build_core.py (imported, its main() does not run).
 
@@ -285,7 +285,10 @@ def tower(magnets):
     items.update({k: (v, "loose" if k == "sleeve" else "shell", False) for k, v in parts.items()})
     items.update({f"conn_{k}": (v[0], v[1], True) for k, v in refs.items()})
     parts, refs, _ = bc.build()
-    items.update({k: (v, "lid" if k.startswith("lid") else "loose" if k == "carrier-sleeve" else "shell", False) for k, v in parts.items()})
+    parts.pop("pod-post")                                       # the two posts come in place, as refs["pod_posts"]
+    refs.pop("pod_plug")                                        # a cable in the pod's port: only with the lid off
+    items.update({k: (v, "lid" if k.startswith("lid") else "shell", False) for k, v in parts.items()})
+    items["pod_posts"] = refs.pop("pod_posts") + (False,)
     items.update({f"core_{k}": (v[0], v[1], True) for k, v in refs.items()})
     return items, prints
 

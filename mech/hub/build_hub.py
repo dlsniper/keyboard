@@ -126,11 +126,18 @@ zp = zc + top + g.PICO_UNDER
 add("pico", cbox(px, py, g.PICO[0], g.PICO[1], zp, zp + g.PICO[2]), "pico")
 for sy in (-1, 1):
     add(f"pico_socket_{sy}", cbox(px, py + sy * 8.89, 50.8, 2.54, zc + top, zc + top + 8.5), "conn")
-add("pico_spring_pins", cbox(px + 24.3, py, 1.9, 3.9, zc + top, zp), "pin")
+add("pico_spring_pins", cbox(px - 24.3, py, 1.9, 3.9, zc + top, zp), "pin")          # USB end towards -x since 2026-12-17
 comp = g.SPRING_FREE - g.PICO_UNDER
 checks.append((f"core: Pico spring pins compressed (stroke {g.SPRING_STROKE})", comp, g.SPRING_STROKE - comp))
 ex, ey = g.EXP_XY
 add("core_expansion", cbox(ex, ey, 12.7, 5.08, zc + top, zc + top + 8.5), "conn")
+x1, y1 = g.POD_XY                                                                    # the radio pod on hub-core's bay header, its bay turned by 180 degrees
+zd = zc + top + g.BAY_GAP
+add("core_bay_header", cbox(x1, y1 - 7.0, 15.4, 5.2, zc + top, zd), "conn")
+add("pod", box(x1 - g.POD_A, x1 + g.POD_A, y1 - g.POD_T[1], y1 - g.POD_T[0], zd, zd + g.T_PCB), "board")
+checks.append(("core: pod to the Pico (y)", (py - g.PICO[1] / 2) - (y1 - g.POD_T[0]), None))
+checks.append(("core: pod's front end to the front wall (y)", (y1 - g.POD_T[1]) - (g.FRONT_Y + g.WALL), None))
+checks.append(("core: pod's USB-C shell to the flat lid's roof (z)", g.LID_SEAM + g.LID_RIM - (g.BAY_GAP + g.T_PCB + g.POD_TOP), None))
 checks.append(("core: expansion header to the stack socket (x)", (g.STACK_XY[0] - (2.54 * 25 + 0.51) / 2) - (ex + 6.35), None))
 checks.append(("core: Pico rear edge to the stack socket (y)", (g.STACK_XY[1] - g.ESQ_W / 2) - (py + g.PICO[1] / 2), None))
 # no buttons since cost session B (hub_geom.py): the plug footprints on the core board stay, nothing is fitted

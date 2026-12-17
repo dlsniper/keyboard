@@ -406,7 +406,7 @@ and are checked against their datasheets when the schematics are written.
  +-----------------------------------------------+  +----------- 2x6 socket ----------+
               6-wire lead                                             |
                                                       frozen 2x6 bay header (key board)
-                                                      or the hub's carrier board
+                                                      or hub-core's own bay header (since 2026-12-17)
 ```
 
 - **Radio pod = the bay board, radio only (user)**: a soldered **nRF52840 module** (MDBT50Q class, candidate) on a
@@ -430,18 +430,20 @@ and are checked against their datasheets when the schematics are written.
   right side, 1 cell and the power board (about 48 x 14 mm, provisional) along the rear; the module grows from
   88.6 x 154.4 to 107.6 x 173.4 mm. The pod's service port faces the rear above the rail (bay board top 20.64 mm,
   rail top 19 mm; the plug's overmould needs a notch of about 0.5 mm in the rail's lid). Preview:
-  `mech/case/pod_preview.py` (envelopes only). **Found, open: `left` takes only 5 cells in single file** (side 3,
+  `mech/case/pod_preview.py` (envelopes only; the script is gone since 2026-12-17). **Found, open: `left` takes only 5 cells in single file** (side 3,
   rear 2 beside the power board; its rear edge is 141 mm); the sixth needs a doubled piece of rail or another
   place for the power board. `right` (241 mm rear edge) takes 6.
 - **LEDs on battery (user): capped.** The 5 V converter is sized for about 0.5 A (2.5 W) and is off by default;
   the LED rail is on only while LEDs are lit (the dark chain alone draws 22 / 36 / 52 mA). Estimates, to measure:
   months per charge without LEDs; at 5 mA per LED about 15 h on `numpad` (4 cells) and about 9 h on `right`
   (6 cells). Full brightness needs the cable.
-- **Hub side (user): the same radio pod on a carrier board** on the core's 2x5 expansion header (found: it
-  carries +3V3, +5V, GND and GP0 / GP1, which are also UART0; SP1-SP4 reach no Pico pin). The carrier is passive:
-  2x5 socket, a 2x6 header and two M2 holes as a key board's bay, the pod's 3.3 V pin fed from the Pico, UART on
-  two of the pod's SPI pins, the spare pin tied low so the pod knows it sits in the hub. `hub-core` and `hub-conn`
-  do not change; the Pico's own radio stays free for the host link (M6). Chosen over the Pico 2 W's radio
+- **Hub side (user): the same radio pod, first on a carrier board, now on `hub-core` itself** (gone since
+  2026-12-17: the carrier `hub-radio` is merged into `hub-core`, see §3a "PCB session 5"). It was a passive board on
+  the core's 2x5 expansion header (found: the header carries +3V3, +5V, GND and GP0 / GP1, which are also UART0;
+  SP1-SP4 reach no Pico pin): 2x5 socket, a 2x6 header and two M2 holes as a key board's bay, the pod's 3.3 V pin fed
+  from the Pico, UART on two of the pod's SPI pins, the spare pin tied low so the pod knows it sits in the hub. Now
+  `hub-core` carries the 2x6 bay header J3 itself, with the same nets. The Pico's own radio stays free for the host
+  link (M6). Chosen over the Pico 2 W's radio
   (Bluetooth only, 7.5 ms connection interval at best, one radio for three pods and the host) and over a Nordic
   core board. One radio board design in four places.
 - **One design for all three modules**: one radio pod, one power board; the rail print and the cell count differ
@@ -456,9 +458,10 @@ and are checked against their datasheets when the schematics are written.
   about 20 mm more width makes the rear run three cells long (3 rear + 3 side); anything in that strip would be a
   small board on the spare-pin header, the key board stays as routed. To show in FreeCAD at left's shell (M3).
 - **Schematics (M3b session 2): `tools/sch_pod.py`** writes `hardware/pod`, `hardware/pod-power`, `hardware/hub-radio`
-  and `firmware/pod-pinmap.json`, then checks the netlists (bay socket against the key boards' table, the lead pin
+  (gone since 2026-12-17) and `firmware/pod-pinmap.json`, then checks the netlists (bay socket against the key boards' table, the lead pin
   for pin on both boards, every module pin, IC pins against a second copy of the datasheet tables, the carrier
-  against hub-core's expansion header). ERC 0 on all three. Datasheets read: TPS629210, TPS63070, TPS2553,
+  against hub-core's expansion header; since 2026-12-17 the bay header J3 of `hub-core` is checked instead).
+  ERC 0 on all three. Datasheets read: TPS629210, TPS63070, TPS2553,
   MDBT50Q-1MV2, nRF52840, SN74AHCT1G125, AO3401A, MF-MSMF, JST GH, USB4085 (`build/ds/`).
   - **`pod`**: MDBT50Q-1MV2 with VDD = VDDH = 3.3 V (normal-voltage mode; the 32 MHz crystal and the REG1 inductor
     are inside the module). SPI on pins that are not "low frequency only": SCK P0.19, MOSI P0.21 (33 R each),
@@ -484,17 +487,18 @@ and are checked against their datasheets when the schematics are written.
     off at 0.9 V per cell and on again at 1.0 V per cell; without it the converter runs a NiMH pack down to
     2.75 V. **Its top resistor depends on the cell count: 1 M for 4, 1.33 M for 5, 1.65 M for 6 (drawn)**: the one
     part that differs between modules (**session 3: replaced by a solder jumper, below**). Idle cost: the two dividers draw about 6 uA at 7.2 V. Off: 3 to 13 uA.
-  - **`hub-radio`**: 2x5 socket onto hub-core's expansion header, a bay header, 10 uF. GP0 (UART0 TX) to bay pin 9
+  - **`hub-radio`** (gone since 2026-12-17: its bay header J3 and the 10 uF C4 are on `hub-core`, same nets):
+    2x5 socket onto hub-core's expansion header, a bay header, 10 uF. GP0 (UART0 TX) to bay pin 9
     (the pod's MISO pin), GP1 (UART0 RX) from bay pin 10 (its MOSI pin); bay pin 6 to GND; CS, SCK, INT to
     SP1-SP3 (no Pico pin today, for a later core board). **Hub firmware must not start I2C0 on GP0 / GP1 when the
-    carrier is fitted** (`firmware/hub-pinmap.json` still lists them as I2C0; it is hub-core's file, not changed).
+    pod is fitted** (`firmware/hub-pinmap.json` now says itself that GP0 / GP1 are UART0 with a pod fitted).
   - **Independent review (Opus, datasheets and netlists only)**: nothing wrong in pins, ratings or UART
     direction; 3 should-fix and 9 notes, all taken into the generator except two left as limits: the fuse held
     only 0.85 A at 50 C, which is the pack current if the LED rail sits in its limit at a 4.0 V pack (firmware
     budget: 450 mA; **closed in session 5 by the MF-MSMF150/16X**); `hub-pinmap.json` as above. Not checkable from the files: USBLC6-2 pinning (no datasheet on
     disk), whether the slide switch is break-before-make (its third contact is left unused, so it cannot short
     the pack either way), capacitor derating (no part numbers yet).
-- **Boards (M3b session 3, 2026-11-14)**: `tools/pcb_pod.py` places `pod`, `pod-power` and `hub-radio`,
+- **Boards (M3b session 3, 2026-11-14)**: `tools/pcb_pod.py` places `pod`, `pod-power` and `hub-radio` (gone since 2026-12-17),
   `tools/route_hub.sh <board>` places, routes and checks each; DRC 0 errors, 0 unconnected, parity 0 on all three;
   fab outputs by `tools/fab.py`. **Decided by the user (options UI, numpad shell and rail shown in FreeCAD)**:
   - **Pod grows straight to the rear, over the rail: 30 x 50.7 mm** (bay frame a -15 .. 15, t 1.5 .. 52.2). Measured
@@ -523,7 +527,7 @@ and are checked against their datasheets when the schematics are written.
     jumper; a 2-pad one that is only ever bridged does the same without a cut.) 5 cells are no longer provided for.
   - **Copper, group D (user, options UI, 2026-11-24)**: `pod-power` VOS (TPS629210 pin 3) by two vias and the back to the 22 uF's pad, the inductor's output into that pad scripted beside it (not chosen: the autorouter's 8.5 mm between the inductor's lands); `pod` +5V (LED rail from the lead to the bay socket) a 0.8 mm trunk on inner 2, about 36 mOhm, 20 mV at the 565 mA cap (not chosen: 0.4 mm as routed, 1 oz inner copper); inner copper of both boards stays 0.5 oz. The 47 uF can clears the rail in all three pod shells (1.09 mm at the least, as its courtyard box).
   - **Kept (user)**: TPS2553 LED rail cap, 47 uF can and gate Zener, 2x5 debug header, pack on a JST XH plug;
-    also kept: status LED, four test pads, the carrier's SP1-SP3 wires.
+    also kept: status LED, four test pads, the carrier's SP1-SP3 wires (now on hub-core's bay header J3).
   - **Footprints** (`tools/gen_kicad.py`, from the datasheets): `TI_VQFN-HR-15_2.5x3mm_RNM0015A` (land pattern
     4222000/B; the VIN and VOUT leads are U-shaped, drawn as two legs and a bar), `L_Coilcraft_XGL3530` (lands
     0.81 x 3.2 mm, 1.8 mm apart; drawing from a distributor's copy of Document 1607, 2020: compare with Coilcraft's
@@ -536,7 +540,8 @@ and are checked against their datasheets when the schematics are written.
     capacitors and inductors, 0.25 mm, each under 5 mm; the rest by the autorouter (supply nets 0.5 mm) and the
     finishing pass. The GND via pass and the finishing pass now respect footprint rule areas and the power
     board's notch.
-  - **Hub**: the carrier (`hub-radio`, 27.5 x 20 mm, 2 layers, stepped round the stack connector) sits on the
+  - **Hub (superseded 2026-12-17: the pod stands on `hub-core` itself, front left, on two printed posts, see "PCB
+    session 5" below)**: the carrier (`hub-radio`, 27.5 x 20 mm, 2 layers, stepped round the stack connector) sat on the
     expansion header at the rear left; the bay is turned by 180 degrees, so **the pod points to the front of the
     tower, above the Pico** (the other way its rear end would pass the rear wall). Socket checked pad by pad
     against the routed `hub-core`. Found: the pod's module top is 27.3 mm above the core board, the plain shell
@@ -549,7 +554,7 @@ and are checked against their datasheets when the schematics are written.
     GND end, pack current on top at 1.0 mm, crystal under its pins, level shifter capacitor at its pin, through
     vias, module 0.3 mm inside the edge. Left open: GND copper and the USB-C shell beside the antenna area on the
     rear edge (moving the port is a user decision), an 0603 at the converter's VIN / VOUT pins, D+ on a stub at the
-    ESD array, a support for the carrier in the hub, the "buried" via mark on `hub-conn`, `port-module` (gone since 2026-12-17)
+    ESD array, a support for the carrier in the hub (done 2026-11-14 by a wall shelf; since 2026-12-17 by two printed posts), the "buried" via mark on `hub-conn`, `port-module` (gone since 2026-12-17)
     (**fixed 2026-11-14, user: `route_hub.py <board> --through-vias`, 262 / 12 / 8 vias, drill files identical before
     and after, DRC unchanged**).
 - **Shell (M3b step 3 with M3 session 2, 2026-11-14)**: `mech/case/pod_case.py`, loaded by `build_case.py` with
@@ -634,7 +639,7 @@ and are checked against their datasheets when the schematics are written.
   there it lies under the radio module's end, plain ASA: range is measured at bring-up). Offered and not taken: a
   post beside the power board (only `left` has a free spot, 13 mm behind the screws), no support. Clash pairs
   tray / pod and cover / tray added; 0 clashes on all three.
-- **Hub: core section, lid and carrier support: §3a "Core section shell".**
+- **Hub: core section, lid and pod support: §3a "Core section shell"** (carrier and its support gone since 2026-12-17).
 - **Cost session D (2026-11-16, user, options UI; the cover shown in FreeCAD): cheaper pod parts. Where the text
   above names the MDBT50Q-1MV2, the USB4085, the Coilcraft inductors, 27 R, 2.2 M / 680 k or 1.65 M / 330 k / 2.55 M,
   this bullet replaces it.**
@@ -667,7 +672,7 @@ and are checked against their datasheets when the schematics are written.
     10 V Zener, USBLC6-2, 74AHCT1G125, both JST GH parts (genuine; take the cheaper of JLC's listings).
   - Checks: ERC 0, DRC 0, parity 0, 0 open on `pod` and `pod-power`; schematic checks 0 failed; shells `left`,
     `numpad`, `right` (pod variant) 49 / 39 / 67 pairs, 0 clashes; hub core 0 clashes (the radio lid is 0.1 mm
-    taller: the USB4105's shell top is 3.31 mm), tower 0 clashes.
+    taller: the USB4105's shell top is 3.31 mm; the deep radio lid is gone since 2026-12-17), tower 0 clashes.
 - **Open**: lid snap, groove play, plate slots and
   spring heights on the fit print; slide switch actuator against its slot (C&K drawing); a real plug in the 13 x 7 mm opening (fit print of the cover); on `pod-power` the
   finishing pass closed one +5V_RAW link and the +3V3 line at 0.2 mm (review before the order).
@@ -701,7 +706,7 @@ Source of every table here: `tools/sch_hub.py` (generates `hardware/hub-core`,
 tables and the boards against each other).
 
 - **Two hub boards.** Core layer `hub-core`: Pico 2 W on sockets, buttons, stack
-  connector, expansion header. Connector layer `hub-conn`: three module ports, the
+  connector, expansion header (holes only since 2026-12-17, not fitted), the pod's bay header. Connector layer `hub-conn`: three module ports, the
   host USB-C receptacle with its eFuse (TPS25942A), and the
   whole power path (user, 2026-11-13: not a separate power board).
 - **Pico USB and BOOTSEL by pogo pins** (user, 2026-11-13): the Pico 2 W has USB
@@ -720,10 +725,12 @@ tables and the boards against each other).
   Chain seam (cost session B, 2026-11-15): riser (Samtec DW-08-09-T-D-496, 12.60 mm, since 2026-11-24; before DW-08-15-T-D-358, 9.09 mm) and cap board with a Preci-Dip
   813-S1-016-10-017101 2x8 spring-pin strip on each battery board, bare ENIG pads under the board above (were
   DW-08-17-T-D-254, Mill-Max 827, Mill-Max 1578 discs; see "Chain seam parts" below). Placed and routed (next point).
-- **Core section shell, lid and the radio (M3 session 5, 2026-11-14)**, `mech/hub/build_core.py`, numbers in
-  `hub_geom.py` (block "core section shell"); output `build/mech/hub/core/` (`core-section`, `lid`, `lid-radio`,
-  `carrier-sleeve` as STL, `report.txt`); options side by side with `HUB_OPTIONS=1` (document `hub_core_options`).
-  Heights below are from the core board's top face. No board changed.
+- **Core section shell, lid and the radio (M3 session 5, 2026-11-14; changed by PCB session 5, 2026-12-17: see
+  the last point of this block)**, `mech/hub/build_core.py` (run through `run_core.py`), numbers in
+  `hub_geom.py` (block "core section shell"); output `build/mech/hub/core/` (`core-section`, `lid`, `pod-post`
+  as STL, `report.txt`; `HUB_OPTIONS`, `lid-radio` and `carrier-sleeve` are gone). Heights below are from the core
+  board's top face. The points on the deep lid, the carrier support and the pod's far end describe the design of 2026-11-14
+  and are history.
   - **Shell**: ring of wall from 9.5 mm under the core board (screwed seam to the connector section: bosses with
     through holes at the board's four screws, fused to the side walls) to the lid seam at 17.5 mm (the button
     bezels end 0.65 mm under it). The lip (1.2 x 2.0 mm, key at x = -15 between the power and reset buttons)
@@ -733,14 +740,14 @@ tables and the boards against each other).
     shelves would overhang the core board by 3 mm, and the board has to drop straight onto the stack socket; the
     west one would lie 10 mm under the pod's antenna. The lid's front is held by the lip and the key only: to
     judge on the print.
-  - **Height with the radio (user, options UI, FreeCAD): a deeper lid, the core section is the same with and
+  - **Height with the radio (gone since 2026-12-17: one flat lid for every hub; user, options UI, FreeCAD): a deeper lid, the core section is the same with and
     without the radio.** Measured: the tallest part on the pod is its USB-C shell (28.48 mm), not the module
     (27.33), so the room is 29.5 mm (1 mm of air); without the radio 21.5 mm (lid rim 4 mm for the magnet
     shelf). `lid` 4 + 2 mm, `lid-radio` 12 + 2 mm: **the radio costs 8 mm (tower top at 101.4 instead of 93.4 mm
     with two battery modules), not 9 on the core section.** Offered and not taken: a taller core section (the pod
     lies 0.5 mm from the west wall, so the lip would be missing along 55 mm of it; every hub 8 mm taller), a
     spacer ring (one more seam, four more magnets).
-  - **Carrier support (user): a shelf on the west wall and a nut sleeve, no board change.** Standoffs under the
+  - **Carrier support (gone since 2026-12-17: wall shelf, nut pocket and `carrier-sleeve` removed; two printed posts instead) (user): a shelf on the west wall and a nut sleeve, no board change.** Standoffs under the
     carrier's two screws are not possible: the west screw (-48.5, 35.5) lies 1.5 mm outside the core board, and
     `hub-core` has no hole under the east one (-28, 35.5; the spot is free of footprints). The shelf (top at
     11.04 mm, to x = -47.3, 0.3 mm outside the board's edge; -47.9 beside the bay header's solder tails) carries
@@ -749,9 +756,40 @@ tables and the boards against each other).
     modules' `sleeves`) and carrier into the nuts. Order: core board, nut and sleeve, carrier, sleeves, pod.
     Offered and not taken: a tab on the carrier to the core board's west-rear screw on a standoff (`hub-radio`
     placed and routed again; FR4 4 mm from the Pico's antenna).
-  - **Pod's far end** (it points to the front, 32 mm past its screws): a horn on the west wall under the pod's west
+  - **Pod's far end** (history; the horn stays, now at y -39 .. -31 on the west wall under the pod's west edge): it points to the front, 32 mm past its screws: a horn on the west wall under the pod's west
     edge (y 9.3 .. 21.3, 3 mm of bearing, behind the antenna area), rising 6 mm above the seam inside the lid's wall.
   - Clash checks (shell parts against boards, parts, pod and each other): 0, with and without the radio.
+  - **PCB session 5 (2026-12-17, user, options UI; the board in KiCad and the tower in FreeCAD shown first): `hub-radio` is merged into `hub-core`.**
+    The pod stands **front left on `hub-core` itself**; the 2x5 expansion header stays as holes, **not fitted**
+    (J2, DNP); the pod's 2x6 bay header J3 with its 10 uF C4 is **always fitted**; the pod stands on **two printed
+    posts with an M2 insert at both ends**. Not chosen: front right (the pod's USB-C port 8 mm from the wall); over
+    the Pico on a socket and a double-length header (second, deeper lid); expansion header fitted or removed; pod
+    header only with a pod; a long screw with a loose nut; brass standoffs. Why the pod had to move: plugged
+    straight onto `hub-core` it sits 11.04 mm above the board (was 23.68), level with the Pico and below the stack
+    socket's top (13.59); at the old place it would hit the stack socket and one screw lay outside the board.
+    - **`hub-core`**: 2 layers, outline unchanged (94 x 77 mm), 17 parts (was 15): new J3 BAY and C4 10 uF, two new
+      M2 holes H5, H6. **The Pico moved from (3, 6) to (-4.16, 20) in hub coordinates and is turned round: antenna end
+      to the east, USB end to the west.** The antennas are 71 mm apart (were about 23). All copper is drawn by script
+      (`tools/route_hub.py` `CORE_*`, no autorouter, two runs give the same board), 0 errors, 0 warnings. Bay header
+      nets as on `hub-radio`: GP0 = UART0 TX to the pod's MISO pin, GP1 = UART0 RX from its MOSI pin, pin 6 to GND =
+      "in the hub", pin 4 open, CS / SCK / INT on SP1 / SP2 / SP3.
+    - **Pod in hub coordinates**: bay frame (a, t) to (-34 - a, 7 - t); x -49 .. -19, y -45.2 .. 5.5. Its front end
+      stands past the core board's front edge (y -30), so no `hub-core` copper lies under its antenna. Its USB-C port
+      faces east over the free front part of the board: the pod can be flashed in the tower with the lid off.
+    - **Tower**: one flat lid (4 + 2 mm) for every hub; the deep radio lid, the wall shelf, the M2 nut pocket and
+      the loose carrier sleeve are gone. New printed part **`pod-post`** (6.5 x 11.04 mm, print two, an M2 insert in
+      each end; M2 x 6 from below through `hub-core` and from above through the pod; no nut). A horn on the west
+      wall under the pod's west edge (y -39 .. -31) supports its far end. **Tower top with the radio 100.4 mm with
+      two battery modules (was 108.5; the 101.4 above is the figure of 2026-11-14, before the tower grew).** 0 clashes.
+    - **Antenna rule kept**: `tools/antenna_clear.py` also checks the pod's antenna in the hub (`hub-core`,
+      `hub-conn`, the two bay screws) and both antennas against the lid magnets: 0 too near. Nearest: core screw H1 at
+      20.1 mm from the pod's antenna and H4 at 22.1 mm from the Pico's.
+    - **Firmware**: `firmware/hub-pinmap.json` says itself that GP0 / GP1 are UART0 with a pod fitted; the rule in
+      `firmware/RULES.md` stays (no I2C0 with a pod fitted).
+    - **Gone**: `hardware/hub-radio`, its parts of `sch_pod.py`, `pcb_pod.py`, `route_hub.sh`, `gen_kicad.py`,
+      `fab.py` and `kicad-check.sh` (the netlist check now covers `hub-core`'s bay header), `mech/case/pod_preview.py`,
+      and the 5 bare boards in the order: 10 designs, 6 of them assembled (were 11 and 6). Not recomputed: the cost
+      estimate. 4 more M2 inserts per hub with a radio, 4 screws M2 x 6, no M2 x 16 and no nuts there.
   - Bottom seam since M3 session 6: a rabbet in the wall's inner half (next point) in place of the inner key notch. 0 clashes still.
 - **Tower under the core: connector section, battery module, base, seam test pair (M3 session 6, 2026-11-14)**,
   `mech/hub/build_tower.py` (imports `build_core.py` for helpers and the core section), numbers in `hub_geom.py`
@@ -900,7 +938,7 @@ tables and the boards against each other).
   16 single Same Sky CPG-02-TH-B (16 N, 10 000 cycles, no cheaper), the 7.0 mm code pressed 0.19 mm, keeping the 827.
 - **Stack connector, frozen: 2x25, 2.54 mm**, pins on the core, socket on the
   connector layer. `SDA`/`SCL` (GP0/GP1), `RUN` and `SP1`-`SP4` are reserved for
-  later boards; `SDA`/`SCL` and `SP1`-`SP4` also sit on the core's 2x5 expansion header (with +3V3, +5V, GND), `RUN`
+  later boards; `SDA`/`SCL` and `SP1`-`SP4` also sit on the core's 2x5 expansion header (holes only, not fitted, since 2026-12-17; with +3V3, +5V, GND) and on the pod's bay header J3 (all but SP4), `RUN`
   does not (it reaches only the stack and the unfitted `SW2` footprint). `GP22` (pin 39) is `HOST_FLT`, the host port's
   eFuse fault line: on the core it joins the Pico to the stack pin, on the connector layer it goes to the eFuse's
   FLT pin with a 10 k pull-up to +3V3.
@@ -1203,7 +1241,7 @@ in the order on the key boards), 2 more placed parts per key board (D2 and a thi
 fabrication (5 boards) is gone and the key boards are 2-layer as before (not priced here).
 
 **Decided by the user (2026-11-15, "all of them" plus the options UI). Applied in `tools/fab.py`:**
-- `hub-core`, `battery`, `chain-cap`, `dial`, `hub-radio` are ordered **bare** and soldered by hand (`BARE`).
+- `hub-core`, `battery`, `chain-cap`, `dial` are ordered **bare** and soldered by hand (`BARE`; `hub-radio` was one until 2026-12-17).
 - **MCP23S17 and TPS22918 on the key boards are fitted by hand** (`HAND`: left out of the placement file and BOM;
   bought in Europe; spare assembled boards carry none). JLC had 6 MCP23S17 in stock against 8 needed.
 - **Pod debug header J4 unfitted** (`HAND`), footprint kept; soldered on, or pogo pins held on, for a first flash or
@@ -1278,7 +1316,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   free (not chosen: exception at 4.3 mm for the button head, larger board); **the Pico moves about
   9 mm east on hub-core** so the steel screws and standoffs of the west corners are 20 mm from its antenna (not
   chosen: nylon hardware there, signed exception). **Done in the hub session (2026-11-23): the Pico is 13 mm east,
-  `PICO_XY` (3, 6)** (user, options UI: 9 mm was my estimate and leaves the west-rear screw at 17.8 mm; 11.6 mm is the
+  `PICO_XY` (3, 6)** (moved again 2026-12-17, see §3a "PCB session 5") (user, options UI: 9 mm was my estimate and leaves the west-rear screw at 17.8 mm; 11.6 mm is the
   least, 13 gives 21 mm; not chosen: 12 mm, Pico stays with the west screws at y -23 / +34.2, Pico stays with a signed
   exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
 - **Small boards done (screw-seat session, 2026-11-23; user, options UI)**. **Dial**: the decided "move both holes
@@ -1292,7 +1330,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   The front screw is not under the hood (the hood starts behind the encoder): its head stands open in front of the
   knob, top 3.6 mm above the plate, 1.2 mm in plan behind PgUp's cap, whose skirt starts 6.5 mm up; a knob wider than
   19.7 mm stands over it and needs 2.0 mm under its skirt (the encoder body is 6.5 mm high).
-  **hub-radio H1**: the hole is the pod's east bay screw and the part in its seat was J1, the socket on hub-core's
+  **hub-radio H1** (board gone since 2026-12-17; the Pico has moved on hub-core since, `PICO_XY` (-4.16, 20) and turned round): the hole is the pod's east bay screw and the part in its seat was J1, the socket on hub-core's
   expansion header (courtyard 2.72 mm, body 3.39 mm): **pod and carrier stand 1.0 mm further to the front in the hub**
   (`CAR_Y` 54.5, carrier outline y 31.5 .. 51.5 in `tools/pcb_pod.py` and `mech/hub/hub_geom.py`; J1 courtyard now
   3.54 mm; not chosen: a signed exception, the expansion header moved on hub-core). **port-module H1**: placed and
@@ -1398,7 +1436,7 @@ See [`roadmap.md`](roadmap.md). Hardware first (user, 2026-11-13).
 - O8 closed 2026-11-13: 2x8 chain, five pack inputs, lowest-first priority (§3a); **priority dropped 2026-11-15 (cost session A): the packs drain together**.
   Open under it: pogo parts for 2x8.
 - **O9** n-key USB report in TinyGo (M4).
-- **O10** cable-free pods (**hardware now required before the order, user, 2026-11-14; roadmap M3b**): they take the bay of the former port board (2x6 header,
+- **O10** cable-free pods (**hardware now required before the order, user, 2026-11-14; roadmap M3b**): they take the bay of the former port board (2x6 header, on the hub the bay header J3 of `hub-core` since 2026-12-17,
   two M2 screws; D3); bay size and header position frozen at M1. **Hardware decided 2026-11-14 (§2b)**; schematics, boards and
   the shell's rail are next; the radio link, its latency and the firmware come after the hardware exists.
 - O4, O5 closed 2026-11-13 (archive move; Pico 2 W, test image compiles for `pico2-w`;

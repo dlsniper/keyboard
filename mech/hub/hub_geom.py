@@ -88,15 +88,18 @@ USB4085_OVER = 2.51             # shell beyond the board edge when the mouth is 
 PLUG_MOULD = (12.35, 6.5)       # largest USB-C plug overmould, w x h: enters a PORT_CUT opening
 
 # --- core layer ------------------------------------------------------------------------------------------------------
-PICO_XY = (3.0, 6.0)            # Pico 2 W centre, long axis along X, USB end towards +X (antenna end towards -X wall); 13 mm east since
-                                # 2026-11-23 (user): the west core screws are 21 mm from its antenna
+# [user 2026-12-17, options UI] hub-radio merged into hub-core: the pod stands front left on the board itself, level with
+# the Pico, so the Pico went 14 mm to the rear and was turned round (antenna end towards +X, 70 mm from the pod's). x so that
+# its pins stand midway between the stack connector's columns (tools/route_hub.py core_copper). Before: (3, 6), USB end to +X.
+PICO_XY = (-4.16, 20.0)         # Pico 2 W centre, long axis along X, USB end towards -X, antenna end towards +X
+PICO_ANT = 6.5                  # antenna end: the last 6.5 mm of the board
 PICO = (51.0, 21.0, 1.0)
 PICO_UNDER = 11.04              # Pico underside above the core board: 8.5 mm socket + 2.54 mm header spacer [check] on the real parts
 # [user] long discrete spring pins, Pico on standard sockets: Mill-Max 0929-7-15-20-75-14-11-0 (catalogue p. 25,
 # build/ds/pogo/): 12.19 mm free above the board, stroke 1.40, hole 0.74 min, tail 0.64, body 1.83 dia.
 SPRING_FREE = 12.19
 SPRING_STROKE = 1.40
-EXP_XY = (-36.0, 41.0)          # 2x5 expansion header, long axis along X, rear left
+EXP_XY = (-36.0, 41.0)          # 2x5 expansion header, long axis along X, rear left; holes only, no header fitted [user 2026-12-17]
 # No buttons since cost session B (user, 2026-11-15): powered = on; the footprints of the three JST XH plugs stay on the
 # core board (power: a wire link between pads 1 and 2; reset, boot: unfitted). Before: NKK UB16 (latching) / UB15 in the
 # front wall, cut-out 16.2 square, body 15.8 x 10.0 x 15.8, bezel 17.8.
@@ -128,20 +131,21 @@ MAGNET = (20.0, 10.0, 2.0)      # [rev8] the user's NdFeB blocks: along the wall
 POCKET_CLR, SKIN, SHELF_FLOOR = 0.3, 0.6, 0.6           # [rev8] loose side-entry pocket, skin towards the seam
 # Lid seam magnets on the REAR wall, behind the core board (rev 8 had them mid-way on the side walls: there they would
 # overhang the core board, which has to drop straight onto the stack socket, and the west one would lie under the
-# pod's antenna). x centres; both east of the carrier and the pod.
+# pod's antenna). x centres. (The pod stands front left since 2026-12-17.)
 SHELF_X = (-8.0, 38.0)
 LID_RIM, LID_ROOF = 4.0, 2.0    # flat lid: rim (takes the magnet shelf) and roof
 BOSS_D, M2_CLEAR = 6.5, 2.4     # [rev8]
-# radio: hub-radio carrier on the expansion header, the pod on its bay header (tools/pcb_pod.py CAR_*, POD_*)
-CAR_OUT = [(-52.0, 31.5), (-24.5, 31.5), (-24.5, 37.0), (-26.6, 37.0), (-26.6, 51.5), (-52.0, 51.5)]      # 1.0 mm to the front, 2026-11-23 (H1's screw seat)
-CAR_XY = (-39.5, 54.5)          # bay frame (a, t) -> hub (CAR_XY[0] - a, CAR_XY[1] - t)
+# radio: the pod on hub-core's own bay header (hub-radio merged into hub-core, 2026-12-17), front left, its antenna end to
+# the front, past hub-core's front edge; same bay as a key board's (tools/pcb_keys.py BAY), turned by 180 degrees
+POD_XY = (-34.0, 7.0)           # [user 2026-12-17, options UI] bay frame (a, t) -> hub (POD_XY[0] - a, POD_XY[1] - t)
 BAY_GAP = 11.04                 # board top to the underside of the board plugged on it: 2.54 header body + 8.5 socket
 BAY_SCREWS = ((-11.5, 20.0), (9.0, 20.0))
+POST_D = 6.5                    # [user 2026-12-17] printed posts under the pod's screws, BAY_GAP tall, an M2 insert in each end: M2 x 6
+                                # from below through hub-core, M2 x 6 from above through the pod
 POD_A, POD_T = 15.0, (1.5, 52.19)           # pod board: half width, front / rear edge in the bay frame
 POD_USB_T, POD_LEAD_T = 42.9, (25.5, 37.5)   # service port on the pod's west edge: centre along t; the lead's connector along t (mech/case/build_case.py)
 POD_TOP = 3.31                  # tallest part on the pod: the USB4105 shell (cost session D; the radio module is 2.0)
 RADIO_AIR = 1.0                 # roof above the pod's tallest part
-NUT = (4.1, 1.6)                # M2 nut: across flats (pocket), thickness
 
 # --- sections under the core: connector section, battery module, base (M3 session 6, mech/hub/build_tower.py) ----------
 SKIRT = 5.0                     # [rev8] a pin seam lies this far under the board above it (levels() uses the same 5.0)

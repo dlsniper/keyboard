@@ -1,10 +1,42 @@
 # Next
 
-State 2026-12-17 (after PCB session 4, numpad: **port-module's circuit is merged into `numpad` (2 layers, as on left), its whole strip drawn by script, no autorouter; the `port-module` board is gone (hardware, scripts, checks, fab order, docs); `tools/all.sh --fab` all ok; next is PCB session 5, `hub-radio` into `hub-core`**; before it PCB session 3, right: **the same merge into `right`** (LED rail switch on the split side of the bay, LED_EN on U1 GPB7); before it PCB session 2, left: **the same merge into `left`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-12-17 (after PCB session 5, hub-core: **`hub-radio` is merged into `hub-core` (pod front left on the board itself, level with the Pico; Pico moved to the rear and turned; every track by script); the `hub-radio` board, the deep radio lid, the wall shelf and the nut sleeve are gone; `tools/all.sh --fab` all ok; next is `dial` into `right`**; before it PCB session 4, numpad: **port-module's circuit is merged into `numpad` (2 layers, as on left), its whole strip drawn by script, no autorouter; the `port-module` board is gone (hardware, scripts, checks, fab order, docs); `tools/all.sh --fab` all ok**; before it PCB session 3, right: **the same merge into `right`** (LED rail switch on the split side of the bay, LED_EN on U1 GPB7); before it PCB session 2, left: **the same merge into `left`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## PCB session 5 (2026-12-17): hub-radio merged into `hub-core`, hub-radio gone
+- **User, options UI (pictures of the tower and the board first):** **pod front left on hub-core**; **expansion header J2: holes stay,
+  not fitted** (DNP); **pod header J3 always fitted**; **printed posts with inserts** hold the pod. Not chosen: front right (the pod's
+  USB-C 8 mm from the wall: pod out to flash it), over the Pico on a socket + double-length header (second, deeper lid).
+- **Why the pod moved:** plugged straight onto the board it sits 11.04 mm up (was 23.68), level with the Pico and under the top of the
+  stack socket (13.59); at the old place it hits that socket and one screw lies outside the board.
+- `hub_geom.py`: `PICO_XY` (-4.16, 20), turned round (antenna end east, USB end west; x so that its pins stand midway between the stack's
+  columns); `POD_XY` (-34, 7), `POST_D`; `CAR_*` gone. Pod x -49 .. -19, y -45.2 .. 5.5, its antenna end past hub-core's front edge (no
+  hub-core copper under it). Antennas 71 mm apart (about 23 before). Its USB-C looks east over the free board: flash it in the tower, lid off.
+- hub-core: J3 BAY, C4 10 uF, holes H5 / H6 (17 parts, was 15; other references unchanged); outline unchanged. `sch_hub.HUB_BAY` is the pin
+  table. Silkscreen: RADIO POD + pin-1 dot, EXPANSION.
+- **No autorouter on hub-core** (`route_hub.py` `CORE_POWER`, `CORE_TRACKS`, `CORE_VIAS`, `CORE_GND_VIAS`; `CORE_AT` stops the script when a
+  connector has moved): 5 s, two runs give the same board. 30 track vias, 74 GND vias. The lists came from a small grid
+  tracer that was not kept (scratch); GND has its own drawn skeleton, the pours only add to it. 0 errors, 0 parity, 0 open, 0 warnings.
+- **Pours looked at, as asked:** KiCad had dropped the pour left of the Pico (front) and in strips under it (back); GND vias brought them back.
+  What stays empty is the Pico's own antenna keep-out and slivers under 2 mm.
+- Tower: one flat lid for every hub, 8 mm lower with the radio (top 100.4 mm, was 108.5; two battery modules); new printed part `pod-post`
+  (print two; insert in each end, M2 x 6 from below and from above, no nut); horn on the west wall under the pod's far end, in front of
+  hub-core's edge. `build_core.py` has no `HUB_HEIGHT` / `HUB_SUPPORT` / `HUB_OPTIONS` any more. Core and tower 0 clashes.
+- `antenna_clear.py` now also covers **the pod's antenna in the hub**, the two bay screws and the lid magnets: 0 too near. Nearest: core screw
+  H1 20.1 mm from the pod's antenna (the screw seats leave no room for more), H4 22.1 mm from the Pico's.
+- Order: 10 designs, 6 of them assembled (were 11 and 6); `hub-core` stays bare. Cost estimate not computed again. `mech/case/pod_preview.py`
+  deleted too (user).
+- Pictures (git-ignored): `build/views/hub-core-{before,after}-merge-{top,bottom}.png`, `hub-core-after-merge-copper.png`,
+  `hub-core-merge-options.png`, `hub-tower-before-after.png`.
+- **To check at the fit print / first board:** posts and horn height against a real header (11.04 mm is the header's body + an 8.5 mm socket);
+  a USB-C plug in the pod's port with the lid off; core screw H1 is under the pod (pod off first).
+- **For the next session (dial into right):** spec 2 (dial), next.md "Screw-seat session, small boards" (board 20 x 35.4, holes, hood, front screw)
+  and "session 3" above. The dial board stands on plate-right on two screws, so merging it moves the encoder from above the plate down to the key
+  board: shaft length, knob height and the opening in the right case hang on it. `sch_dial.py`, `sch_keys.py`, `pcb_keys.py`, `route_keys.py`
+  (right is NOT reproducible by script: keep its accepted tracks), `pcb_plate.py` `DIAL_HOLES`, `build_case.py` dial parts.
 
 ## Module-port merge, PCB session 4 (2026-12-17): port-module merged into `numpad`, port-module gone
 - The user's answers for left, taken as they are (user, 2026-12-17: "the proposal for numpad"): 2 layers, receptacle under the board at the
@@ -143,7 +175,7 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
 - **PCB sessions, in this order (one per session):**
   1. usb-port into hub-conn: **done 2026-12-16** (block above).
   2. port-module into the key boards, one board per session: **done 2026-12-16/17** (blocks above), port-module is gone.
-  3. **Next: hub-radio into hub-core** (session 5); then **dial into right** (encoder height and the right case opening).
+  3. hub-radio into hub-core: **done 2026-12-17** (session 5, block above). **Next: dial into right** (encoder height and the right case opening).
   4. Case and panels: left + numpad as one panel (board-house question), cases updated, `tools/all.sh --fab all`,
      estimate again.
 
@@ -787,10 +819,10 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
 - Mated headers: lower board PinHeader top, upper board PinSocket on BOTTOM (see Pitfalls). Bay geometry frozen: `BAY`.
 - D6: JLCPCB makes and assembles; rules in `tools/pcb_keys.py` `RULES` (0.15 mm track/gap, 0.25/0.2 default, via 0.6/0.3,
   0.3 mm to edge), SMD on the back of key boards; straight outline edges; `right` split edge mirrors left's 3.3 deg (user).
-- Boards (11+3), all checked DRC 0 / parity 0 / 0 unconnected / ERC 0 at last run:
+- Boards (10+3), all checked DRC 0 / parity 0 / 0 unconnected / ERC 0 at last run:
   left, right, numpad (2 layers, routed); dial (2); hub-core (2, 94 mm); battery (2, 94 mm);
   chain-cap (2); hub-conn (4: top parts, In1 GND plane, In2 power, bottom; 108 x 108 mm; inner 1 oz; carries
-  the host port); pod (4, 0.5 oz, 30 x 50.7 mm); pod-power (4, 0.5 oz, 48 x 22 mm); hub-radio (2); plates plate-left/right/numpad
+  the host port); pod (4, 0.5 oz, 30 x 50.7 mm); pod-power (4, 0.5 oz, 48 x 22 mm); plates plate-left/right/numpad
   (FR4 1.6 mm, no schematic). All SMD on top except hub target pads underneath and LEDs on the back of key boards.
 - Hub tower: 114 x 114 mm outside (user), boards keep 94 mm and sit forward (hub-core, battery, chain-cap final 94 mm by
   user); axis y = 7 (`AXIS_Y`); front wall and module ports unchanged. Stack = Samtec ESQ stack-through, 17.5 mm between
@@ -815,7 +847,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
 - Pod (M3b, cost D, user): bay board, radio only: MDBT50Q-P1MV2 (printed antenna, same pads/keep-out as -1MV2), 2x6 socket
   on underside, LED level shifter, USB-C GCT USB4105-GF-A SMD (cover opening 13 x 7 mm in its west wall, mouth 7.9 mm inside on numpad / left,
   4.1 mm on right), SWD via 2x5 1.27 mm header, USB series 33 R, 27.4 k kept, crystal fitted. **Service port on the
-  WEST edge since 2026-11-23** (mouth west, centre t 42.9; lead J2 at t 31.5); `ANT_band` over the whole width. Pod points to hub front, above the Pico (hub-radio carrier on expansion header).
+  WEST edge since 2026-11-23** (mouth west, centre t 42.9; lead J2 at t 31.5); `ANT_band` over the whole width. In the hub it stands front left on hub-core's bay header J3, level with the Pico, pointing to the front (since 2026-12-17).
 - Pod-power (user): input 4.0-10 V (4 or 6 cells by solder jumper JP1: bridged = 4), 3.3 V always on (TPS629210), 5 V for
   LEDs TPS630701 off by default, TPS2553 cap 475-565 mA, inductors Sunlord MWSA0402S-2R2MT / -1R5MT, pack divider 1 M / 330 k
   (firmware constant 4.0303), cut-off divider 1 M / 200 k + 1.5 M on JP1, fuse MF-MSMF150/16X, slide switch, JST GH lead,
@@ -823,7 +855,7 @@ chamfer, palm rest printed flat + third foot. Not chosen: engraved labels, split
   TPS2553 stays. Cells: 6 AA right (3 side + 3 rear), 4 AA left and numpad; printed pockets, Keystone 5201 springs.
 - Case (user): top screws into inserts; screwed front feet 4 / 7 deg, flat bottom; tent base per half 5 / 7 deg (left's
   lifted 8.0 / 11.3 mm); palm rest 100 x 26 mm pillow top, screwed tongue; dial board on top of plate-right (2 M2 holes);
-  wireless tray one piece, two snap lids; hub core lid deep (6 / 14 mm radio), wall shelf + nut sleeve for carrier, tooth
+  wireless tray one piece, two snap lids; one flat hub lid (6 mm), pod on two printed posts with inserts, tooth
   under pod's rear edge; hex standoffs (M2 x 8 + 6) hold hub-conn; magnets east wall + rear-west corner.
 - Added by me, not asked (tell the user if it comes up): pod/pod-power 4 layers; lids slide in grooves; BM06B-GHS-TBT vertical lead plug; power board front-east corner cut away (15.5 x 6.6 mm).
 - archive/rev8/ is reference only (hub/battery rework), no tool touches it. Datasheets: `build/ds/` (git-ignored).
@@ -835,7 +867,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - `python3 tools/gen_layout.py` -> `layout/keys.json` (never edit the JSON); `.venv/bin/python3.15 tools/render_layout.py` PDF/PNG.
 - `python3 tools/sch_keys.py [--verify]` left/right/numpad/dial schematics + self-checks; then pcb_keys again.
 - `.venv/bin/python tools/sch_hub.py [--only chain-cap|--verify]` hub-core/hub-conn/battery/chain-cap, writes
-  `firmware/hub-pinmap.json`; `tools/sch_pod.py [--verify]` pod / pod-power / hub-radio, `firmware/pod-pinmap.json`.
+  `firmware/hub-pinmap.json`; `tools/sch_pod.py [--verify]` pod / pod-power and hub-core's bay header, `firmware/pod-pinmap.json`.
 - `tools/gen_kicad.py` symbols/footprints (a whole run prints "footprints: none changed"); then `tools/kicad_format.sh`.
 - `tools/kicad-check.sh` = format check + ERC + netlist/cross checks + DRC (fails on DRC errors only); run after schematic edits.
 - `tools/pcb_check.sh <boards>` DRC + parity (not for plates); run after any board change.
@@ -845,8 +877,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   python and the java process (the java one survives and writes the same .ses file).
 - `tools/pcb_hub.py [--force] [board]` hub placement; `tools/pcb_pod.py [--force]
   [--check]` pod/pod-power (--check = antenna keep-out); `tools/route_hub.sh <board> [tries]` place+route+tidy+silk+check
-  (hub-conn ~10-15 min a try, ~1 in 4 clean; pod ~1 min; hub-core/battery fast; no new run
-  reproduces an accepted board exactly). `route_hub.py <board>` flags: `--finish` (step 5 only), `--tidy` (never alone on
+  (hub-conn ~10-15 min a try, ~1 in 4 clean; pod ~1 min; battery fast; **hub-core 5 s, all by script, reproducible**; no new run
+  of the others reproduces an accepted board exactly). `route_hub.py <board>` flags: `--finish` (step 5 only), `--tidy` (never alone on
   hub-conn), `--power-areas`, `--reoutline`, `--through-vias`.
 - `tools/silk_keys.py <board>` silkscreen references (runs inside the route scripts). `tools/esd_stub.py [--max 2.0] boards`
   longest ESD stub, run after hub-conn and key board routing. `tools/pcb_plate.py [left right numpad]` plates: re-run after a key
@@ -856,7 +888,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Sims (ngspice, decks in `build/sim/`): `tools/sim_switchover.py` (Schottky default, `input=lm74610` for old), `sim_priority.py`
   (record only, no longer matches the board), `sim_crowbar.py` (record).
 - `mech/hub/build_hub.py` stack section (`freecadcmd`, report `build/mech/hub/hub-section.txt`); `run_core.py` core section (runs `build_core.py`, which does nothing when given to freecadcmd directly;
-  `HUB_HEIGHT`, `HUB_SUPPORT`, `HUB_OPTIONS`; out `build/mech/hub/core/`); `build_tower.py` tower + seam test pair
+  out `build/mech/hub/core/`: core-section, lid, pod-post); `build_tower.py` tower + seam test pair
   (`HUB_MAGNETS`; out `build/mech/hub/tower/`); geometry only in `mech/hub/hub_geom.py`. Run after changes
   to hub_geom; read `report.txt` for the clash count (reports 0 clashes at last run).
 - `mech/case/build_case.py`: `CASE_MODULE=left|right|numpad [CASE_VARIANT=pod] freecadcmd mech/case/build_case.py 2>&1 |
@@ -864,7 +896,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   shell per call; out `build/case/<name>[-pod]/` (tray, cover, spacers, sleeves, tilt4/7, plate-print, fit-plate, fit-*,
   lids, dial parts); `pod_case.py` and `pose_case.py` (palm, tiltp*, tent5/7[-long]) are called by it. Re-run after
   `case_dump`, `pcb_plate`, `hub_geom` or `PB_*` changes (PB_* mirror `tools/pcb_pod.py`).
-- `mech/testcell/build_testcell.py` test cell; `mech/case/pod_preview.py` hub carrier preview only (old port drawn);
+- `mech/testcell/build_testcell.py` test cell;
   `mech/case/pose_preview.py` pose options. GUI: `os.chdir(repo); exec(open(...).read(), {"__name__": "case"})`;
   `sys.modules.pop("hub_geom", None)` first.
 
@@ -958,7 +990,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   MDBT50Q-P v1.1); `pcb_pod.py` (10.6 x 15.6, 0.3 inside the rear edge) and `pod_preview.py` (2.05 high) are within it;
   worst case 10.7 x 15.7 x 2.2 still 0.25 mm inside the edge.
 - pod-power VOS runs by two vias and the back since 2026-11-24 (group D): look at the 3.3 V ripple on a scope at bring-up.
-- Open review items on pod: 10 (D+ 3.6 mm stub, stays), 8/9 carrier support at hub shell, 14 fuse 0.85 A at 50 C worst case.
+- Open review items on pod: 10 (D+ 3.6 mm stub, stays), 14 fuse 0.85 A at 50 C worst case.
 - hub-conn AUX_5V is a 1.0 mm trunk since 2026-11-24 (2 A); Qi module not designed, fuse + Schottky unfitted, values open.
 - Plates: stabiliser cut-out 7 x 12.7 mm, 3.5 x 1.2 notch against Cherry's 6.65 x 12.29, 3.05 x 1.17 (2026-11-23): measure a
   real stabiliser (clip length, split about the switch line) before the plate order (user).
@@ -977,13 +1009,12 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Hub: Pico spring pins compressed 1.15 / 1.40 mm stroke at 11.04 mm underside (0.25 mm margin; a 0.3 mm taller socket is
   better): measure real socket stack; 2.0 mm between battery holder and hub-conn underside under ports A and B; standoff
   thread depth for M2 x 14 with 6 mm stud; plug overmould in 13 x 7 mm openings; battery board entry (3.3 mm west, down,
-  back); no grips on walls; M2 nut in carrier shelf pocket and sleeve; `right`'s tooth range; radio lid 0.1 mm taller;
-  core's screws vs hub-conn standoffs (one long screw vs inserts, undecided); wired hub's pod antenna 18 mm from Pico antenna.
+  back); no grips on walls; inserts in both ends of the hub's `pod-post` (1.04 mm between them); `right`'s tooth range;
+  core's screws vs hub-conn standoffs (one long screw vs inserts, undecided).
 - Seam: pin force 13.6 N, magnet pairs 10 N each (estimate), 60 g per spring pin, 2 N weight above seam: test pair replaces
   the estimates, must carry > 1.4 kg; magnet ratio 1.22 on estimates; palm rest height 26 mm (4.5 mm under cap tops), joint
   about 50 N per front insert (estimate), driver reach in base access bores (to 35 mm), tongue under screw heads 1.6 mm.
 - Samtec riser lead/height and Preci-Dip 7.5 mm assumptions; core board front strip (y -50 .. -30) free, unused.
-- `mech/case/pod_preview.py` still draws the old port.
 
 ## Open: at bring-up (M4)
 - SPI over the real cable (4 MHz): M4 step 2 measures the 150 R in MISO and 1 k in INT; D7 order waits for it.
@@ -993,8 +1024,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Firmware must offer a key combination into the loader (no buttons); per-pack LED cap is a closed loop on the
   loaded pack reading (RULES.md; the 5.5 W figure is withdrawn); one fresh AA pack gives 8-10 W; pack divider constant 4.0303.
 - Firmware rules for diodes (idle rows high, >= 20 us row-to-column) and others: `firmware/RULES.md`, spec §4.
-- UICR PSELRESET P0.18; hub firmware must not start I2C0 on GP0/GP1 with carrier fitted (`hub-pinmap.json` still says
-  I2C0); LED data low while a rail is off; LED budget under 450 mA on battery; EN_5V off at about 1.1 V per cell.
+- UICR PSELRESET P0.18; hub firmware must not start I2C0 on GP0/GP1 with a pod fitted (`hub-pinmap.json` says
+  so since 2026-12-17); LED data low while a rail is off; LED budget under 450 mA on battery; EN_5V off at about 1.1 V per cell.
 - Buzz out Pico TP2/TP3 and a real USB-C cable; check Pico underside height; B5819W leakage (6 uA typ, up to 20x; 183 pF).
 - ESD: receptacle-to-array runs on the key boards up to about 18 mm (no branch).
 - RP2350-E9 only matters on A2 silicon. Pod 3.3 V high-side short remains an accepted risk (finding 8): 3.9 V reached in
@@ -1005,14 +1036,13 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
 - Battery-side shorts (SYS capacitor, SMF4L9.0CA) limited only by module PTC (10 A trip, may not trip on alkalines).
 
 ## Open: later (M6)
-- Wireless stack open until hardware exists (O10): pods talk to base wirelessly, hub listens with same pod on passive carrier
-  on the core's expansion header (GP0/GP1 = UART0; SP1-SP4 reach no Pico pin).
+- Wireless stack open until hardware exists (O10): pods talk to base wirelessly, hub listens with same pod on
+  hub-core's bay header J3 (GP0/GP1 = UART0; SP1-SP4 reach no Pico pin).
 - Qi module (AUX_5V fuse / Schottky footprints unfitted on hub-conn, copper to widen); O12 matters from M6.
 - Sixth cell on `left` (not built: +18 mm gives 5, +68 mm gives 6); optional wider left shell.
 - Pod: USBLC6-2 datasheet is a distributor copy (pins checked); possible fast crowbar if the pod is revisited (design B in
   `tools/sim_crowbar.py`, 13 parts about 80 mm2; may fit on the pod at the lead entry).
-- Hub: carrier hangs on expansion header alone with pod as 30 mm lever (needs post or screw at hub shell); pod USB-C faces the
-  tower's inside there.
+- Hub: range and mutual disturbance of the two radios (antennas 71 mm apart since 2026-12-17) to measure.
 
 ## Working rules
 - **PCB design work, the overall layout and the keyboard body (case, hub CAD) are done by the main session, not

@@ -46,7 +46,7 @@
       "gpio": "P0.25",
       "module_pin": 49,
       "net": "HUB_DET",
-      "note": "through 1 k to bay pin 6: tied low on the hub carrier, open on a key board; read once with the internal pull-up, then pull-up off, never drive"
+      "note": "through 1 k to bay pin 6: tied low in the hub (hub-core's bay header), open on a key board; read once with the internal pull-up, then pull-up off, never drive"
     },
     "EN_5V": {
       "gpio": "P0.15",
@@ -159,7 +159,7 @@
       "pico_rx": "GP1",
       "pico_uart": "uart0"
     },
-    "note": "HUB_DETECT reads low; hub firmware must not start I2C0 on GP0 / GP1 with a carrier fitted (hub-pinmap.json lists them as I2C0); the Pico's I2C0 pull-ups (4.7 k) hold both lines high; CS, SCK, INT go to SP1, SP2, SP3 (no Pico pin)",
+    "note": "HUB_DETECT reads low; hub firmware must not start I2C0 on GP0 / GP1 with a pod fitted (hub-pinmap.json: they are UART0 then); the Pico's I2C0 pull-ups (4.7 k) hold both lines high; CS, SCK, INT go to SP1, SP2, SP3 (no Pico pin)",
     "hub_pinmap": "firmware/hub-pinmap.json"
   }
 }

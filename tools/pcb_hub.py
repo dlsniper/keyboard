@@ -340,6 +340,37 @@ def pico_tp(bd, ref):
     return out
 
 
+def header_bay():
+    """Bay coordinates of the key board's header pins: PinHeader_2x06 turned as pcb_keys.py places it, its box centred
+    on BAY["header"]. Odd pins in the front row, pin 1 at the -a end."""
+    hx, ht = pk.BAY["header"]
+    return {str(n): (hx + (-(2.5) + (n - 1) // 2) * 2.54, ht + (-0.5 if n % 2 else 0.5) * 2.54) for n in range(1, 13)}
+
+
+def mate(bd, ref, want, back, tol=0.01):
+    """Place a pin header / socket so that every pin n lands on want[n] (KiCad mm): the angle is found, not assumed."""
+    loc = local_pads(bd.comps[ref]["fp"])
+    for angle in (0, 90, 180, 270):
+        if all(math.hypot(want["1"][0] + turn(*loc[n], angle, back)[0] - want[n][0],
+                          want["1"][1] + turn(*loc[n], angle, back)[1] - want[n][1]) < tol for n in want):
+            bd.place(ref, *want["1"], angle, back=back)
+            got = bd.pads(ref)
+            if any(math.hypot(got[n][0] - want[n][0], got[n][1] - want[n][1]) > tol for n in want):
+                bd.errors.append(f"{ref}: placed pins are not on the mating pins")
+            return angle
+    bd.errors.append(f"{ref}: no orientation puts its pins on the mating pins (mirrored?)")
+
+
+# hub-core's small parts round the Pico's supply pins and the pod's bay header: prefix, nets, hub x, y, angle
+CORE_PARTS = [
+    ("D", ("VSYS", "+5V"), -25.75, 34.4, 90),        # stack pin 2 (+5V) -> anode -> cathode -> the Pico's VSYS pin 39: one straight line
+    ("C", ("+5V", "GND"), -30.0, 36.05, 180),
+    ("C", ("VSYS", "GND"), -30.0, 32.75, 180),
+    ("R", ("SDA", "+3V3"), -36.5, 6.9, 180),
+    ("R", ("SCL", "+3V3"), -36.5, 4.5, 180),
+]
+
+
 def hub_core(force):
     bd = Hub("hub-core", force)
     bd.outline(g.CORE_FRONT_Y)
@@ -348,19 +379,28 @@ def hub_core(force):
     bd.fix(bd.by_value("STACK"), *g.STACK_XY, angle=90)
     bd.fix(bd.by_value("EXPANSION"), *g.EXP_XY, angle=90)
     pico = bd.by_value("Pico 2 W")
-    bd.fix(pico, *g.PICO_XY, angle=270)                    # USB end towards +x, antenna end towards the -x wall
+    bd.fix(pico, *g.PICO_XY, angle=90)                     # USB end towards -x, antenna end towards +x (turned round 2026-12-17)
     p = bd.pads(pico)
-    if not p["1"][0] > p["20"][0]:
-        bd.errors.append("Pico: USB end is not towards +x")
+    if not p["1"][0] < p["20"][0]:
+        bd.errors.append("Pico: USB end is not towards -x")
+    # the radio pod's bay (hub-radio until 2026-12-17): a key board's header and screws, turned by 180 degrees, front left
+    H = lambda a, t: K(g.POD_XY[0] - a, g.POD_XY[1] - t)
+    mate(bd, bd.by_value("BAY"), {n: H(*at) for n, at in header_bay().items()}, back=False)
+    for a, t in pk.BAY["screws"]:
+        bd.hole(g.POD_XY[0] - a, g.POD_XY[1] - t)
+    if tuple(pk.BAY["screws"]) != tuple(g.BAY_SCREWS):
+        bd.errors.append("bay screws: hub_geom.BAY_SCREWS is not pcb_keys.BAY")
     tps = pico_tp(bd, pico)
     for tp, (x, y) in tps.items():
         bd.fix(bd.by_value(f"Pico {tp}"), x - X0, Y0 - y, by="origin")
-    usb_x = max(x for x, _ in tps.values()) - X0
     for (name, x), text in zip(g.BUTTONS, ("POWER (", "RESET (", "BOOT (")):
         bd.fix(bd.by_value(text), x, g.BUTTON_PLUG_Y, angle=180)       # XH latch wall towards the rear, wires leave to the front
-    bd.pack(bd.group("misc"), (-40.0, 40.0, -19.5, -6.0))
+    for prefix, nets, x, y, angle in CORE_PARTS:
+        bd.fix(bd.sel(prefix, *nets), x, y, angle=angle, by="origin")
+    for value, x, y, angle in (("100n", -22.0, 33.7, 90), ("10u", -30.6, 5.0, 0)):        # +3V3: at the Pico's pin 36, at the bay header's pin 5
+        bd.fix(next(r for r in bd.vals("misc", value, "+3V3") if r not in bd.placed), x, y, angle=angle, by="origin")
     print(f"hub-core: Pico centre {g.PICO_XY}, spring pins at hub x, y: "
-          + ", ".join(f"{t} ({x - X0:.2f}, {Y0 - y:.2f})" for t, (x, y) in tps.items()) + f"; USB end at x = {usb_x:.1f}")
+          + ", ".join(f"{t} ({x - X0:.2f}, {Y0 - y:.2f})" for t, (x, y) in tps.items()) + f"; pod x {g.POD_XY[0] - g.POD_A:.1f} .. {g.POD_XY[0] + g.POD_A:.1f}, y {g.POD_XY[1] - g.POD_T[1]:.1f} .. {g.POD_XY[1] - g.POD_T[0]:.1f}")
     return bd
 
 

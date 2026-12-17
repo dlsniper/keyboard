@@ -33,7 +33,7 @@ while IFS= read -r pro; do
   if grep -q '(footprint ' "$dir/$name.kicad_pcb"; then
     "$KICAD_CLI" pcb drc --severity-error --exit-code-violations --output "$OUT/$name-drc.rpt" "$dir/$name.kicad_pcb" || status=1
   else
-    echo "   board not placed yet: DRC skipped"   # pod, pod-power, hub-radio until their board session
+    echo "   board not placed yet: DRC skipped"   # pod, pod-power until their board session
   fi
 done < <(find "$ROOT/hardware" -name '*.kicad_pro' -not -path '*/lib/*' | sort)
 
@@ -43,7 +43,7 @@ echo "== key boards: netlist self-check against layout/keys.json and the spec"
 echo "== hub boards: netlist check against the tools/sch_hub.py tables, cross-board checks"
 "$ROOT/.venv/bin/python" "$ROOT/tools/sch_hub.py" --verify 2>&1 | grep -v "^INFO\|^WARNING" || status=1
 
-echo "== wireless boards (pod, pod-power, hub-radio): netlist check against the tools/sch_pod.py tables, lead, bay and expansion header"
+echo "== wireless boards (pod, pod-power) and hub-core's bay header: netlist check against the tools/sch_pod.py tables, lead, bay and expansion header"
 "$ROOT/.venv/bin/python" "$ROOT/tools/sch_pod.py" --verify 2>&1 | grep -v "^INFO\|^WARNING" || status=1
 
 echo "== interconnect"

@@ -49,7 +49,7 @@ for name, dx, col in (("Q_keep20_today", 0.0, (0.9, 0.1, 0.1)), ("Q_keep20_moved
     out = f.makeOffset2D(r + 2.5)                                # + half of the hole's 5 mm box, as tools/antenna_clear.py measures
     w = out.OuterWire.copy(); w.translate(V(0, 0, ZC + 2.0))
     o = doc.addObject("Part::Feature", name); o.Shape = w; o.ViewObject.LineColor = col; o.ViewObject.LineWidth = 3
-for n in ("lid", "core_section", "core_pod", "core_carrier", "carrier_sleeve"):
+for n in ("lid", "core_section", "core_pod", "pod_posts"):
     for o in doc.Objects:
         if o.Name.startswith(n) and not o.Name.startswith("Q_"):
             o.ViewObject.Visibility = False

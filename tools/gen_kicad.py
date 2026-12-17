@@ -35,7 +35,6 @@ PROJECTS = [
     ("battery", 800, 1.6),
     ("pod", 1, 1.6),
     ("pod-power", 1, 1.6),
-    ("hub-radio", 1, 1.6),
 ]
 # Key boards (tools/sch_keys.py) carry the vendored kiswitch footprint libraries
 KEY_BOARDS = {"left", "right", "numpad"}

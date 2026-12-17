@@ -8,13 +8,13 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
 Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, pod,
-pod-power, hub-conn; user, 2026-11-25; port-module was one of them until 2026-12-17); hub-core, hub-radio, battery, chain-cap, dial bare. **Cost study (user,
-2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod, pod-power and hub-radio are in
+pod-power, hub-conn; user, 2026-11-25; port-module was one of them until 2026-12-17); hub-core, battery, chain-cap, dial bare (hub-radio was bare too until 2026-12-17). **Cost study (user,
+2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod and pod-power are in
 this first order too (deferred, then put back by the user the same day); Samtec ESQ and DW asked for as free
 samples first. In this first order JLC places about 1,534 parts (right 502, left 354, numpad 236, hub-conn 322, pod-power 64,
 pod 56). **Port merge, 2026-12-16 / 17:** `left`, `right` (2026-12-16) and `numpad` (2026-12-17) carry their own USB-C port (17 more placed
 parts per board, 2 assembled each); `port-module` (5 boards, 2 assembled, 15 placed parts and a hand-fitted 2x6 socket each) is no longer ordered:
-11 designs, 6 of them assembled (were 12 and 7).
+11 designs, 6 of them assembled (were 12 and 7). **Hub-radio merge, 2026-12-17:** `hub-radio` (5 bare boards) is merged into `hub-core` and no longer ordered: **10 designs, 6 of them assembled** (were 11 and 6). `hub-core` gains the pod's 2x6 bay header J3 and 10 uF C4; its 2x5 expansion header J2 is not fitted.
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -104,8 +104,7 @@ The stock figures above (B5819W Basic 384,842; receptacle 49,971) still cover th
 | pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
 | dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
 | hub-conn (1) | GCT USB4085-GF-A (host receptacle J2, soldered by hand; JLC does not place it) | C7095263 (extended, 4,359 in stock 2026-11-24) | 1 |
-| hub-core (1) | onsemi MBR120VLSFT1G, 10u 0805 x2, 100n 0805, 4.7k 0805 x2, 2x5 header, 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 1 set |
-| hub-radio (1) | 10u 0805, 2x5 socket, 2x6 header | Basic, generic | 1 set |
+| hub-core (1) | onsemi MBR120VLSFT1G, 10u 0805 x3 (one is C4 of the pod's bay header), 100n 0805, 4.7k 0805 x2, 2x6 header (J3, pod bay), 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 1 set |
 
 ## 4. Fitted at home, from Mouser Europe and Farnell (not at LCSC)
 

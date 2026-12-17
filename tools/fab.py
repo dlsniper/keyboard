@@ -44,7 +44,7 @@ BOARDS = {
     "left": (2, None, "1", PORT_ASM, PORT_NOTES),
     "right": (2, None, "1", PORT_ASM + " J3 (dial connector) is on the bottom.", PORT_NOTES),
     "numpad": (2, None, "1", PORT_ASM, PORT_NOTES),
-    "hub-core": (2, None, "1", "Mostly through-hole (Pico sockets, stack connector, spring pins), by hand; SMD parts on the TOP side. No buttons (cost session B): SW1 = a wire link between pads 1 and 2, SW2 and SW3 unfitted.", []),
+    "hub-core": (2, None, "1", "Mostly through-hole (Pico sockets, stack connector, spring pins), by hand; SMD parts on the TOP side. No buttons (cost session B): SW1 = a wire link between pads 1 and 2, SW2 and SW3 unfitted. Since the hub-radio merge (2026-12-17): the 2x6 bay header J3 for the radio pod (with its 10 uF C4) is always fitted; the 2x5 expansion header J2 is NOT fitted, holes only (DNP in the schematic).", []),
     "hub-conn": (4, 1.0, "1",
                  "All SMD parts on the TOP side: one-sided assembly. On the BOTTOM side only the 2x8 chain target pads, bare (no part, no paste).",
                  ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
@@ -75,7 +75,6 @@ BOARDS = {
                    "JP1 is left open (6 cells); it is bridged by hand on the numpad's and the left half's boards (4 cells).",
                    "Cost session D: inductors Sunlord MWSA0402S-2R2MT (JLC C408335) and MWSA0402S-1R5MT (C408334); dividers 1 M / 330 k and 1 M / 200 k + 1.5 M (basic / preferred values); 27.4 k stays (the converter's mode table has no basic value).",
                    "Lead connector J2: genuine JST BM06B-GHS-TBT; JLC lists it several times (C20089153, C189892, C495534, ...): take the cheaper listing."]),
-    "hub-radio": (2, None, "1", "Through-hole only (2x5 socket on the BOTTOM side, 2x6 header on top) and one 0805 capacitor.", []),
     "plate-left": (0, None, "1", "No parts.", []),
     "plate-right": (0, None, "1", "No parts.", []),
     "plate-numpad": (0, None, "1", "No parts.", []),
@@ -83,7 +82,7 @@ BOARDS = {
 # Cost review (user, 2026-11-15): the board house's fixed fees weigh as much as the parts on a one-off, so:
 # BARE = ordered without assembly, the few easy parts soldered by hand; HAND = values left out of the assembler's
 # placement file and BOM on an assembled board (bought in Europe and fitted by hand; the footprints stay).
-BARE = {"hub-core", "battery", "chain-cap", "dial", "hub-radio"}
+BARE = {"hub-core", "battery", "chain-cap", "dial"}
 HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22918"), "numpad": ("MCP23S17-E/SO", "TPS22918"),
         "pod": ("SWD",), "hub-conn": ("STACK (ESQ, socket up)", "TPS3840PL36")}
 # Through-hole parts soldered by hand on an assembled board, named by schematic footprint prefix (not by reference):
@@ -112,7 +111,7 @@ def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
 ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2),
          "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
-         "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0), "hub-radio": (5, 0)}
+         "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
     sys.exit("fab.py: ORDER and BARE disagree")
 

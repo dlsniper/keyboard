@@ -129,7 +129,8 @@ only after M4 step 2 has proven SPI over the real cable (spec O2).
 
 **Merges (user, 2026-11-25, cost study).** Done: the host port is on `hub-conn` (the usb-port board is gone);
 `port-module` is merged into `left` and `right` (2026-12-16) and `numpad` (2026-12-17), all on 2 layers; the port-module board, its
-script and its fab order are gone. Next PCB session: `hub-radio` into `hub-core`. After it: `dial` into `right`, the left
+script and its fab order are gone. `hub-radio` is merged into `hub-core` (2026-12-17: the pod stands on `hub-core`, the carrier board, the deep lid
+and its support are gone; 10 designs, 6 assembled). Next PCB session: `dial` into `right`. After it: the left
 and numpad boards on one panel (details in `next.md`).
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
@@ -158,7 +159,7 @@ a screwed tongue with the pose parts under both, square split-side rail end. Ses
 edges), palm rest 100 x 26 mm with a pillow top, tilt bars for under it; the tray's tilt bars got a second hole
 pair for the base (spec §2a). Session 5 (2026-11-14): the hub's core section as a shell (`mech/hub/build_core.py`,
 0 clashes): decided (options UI, FreeCAD): the radio comes with a deeper lid (8 mm; the core section is the same
-with and without it), the carrier rests on a wall shelf and a nut sleeve (no board change), a tooth on the rail's
+with and without it), the carrier rested on a wall shelf and a nut sleeve (no board change; carrier, deep lid, shelf and sleeve gone since 2026-12-17: pod on `hub-core` on two printed posts, one flat lid), a tooth on the rail's
 rear wall under the pod's rear edge in the three wireless shells (spec §3a "Core section shell", §2b). Session 6
 (2026-11-14): the rest of the tower (`mech/hub/build_tower.py`, 0 clashes): connector section, battery module, base
 and a seam test pair; decided (options UI, FreeCAD): the core's screws end in hex standoffs that hold hub-conn,
@@ -183,17 +184,17 @@ order (D7) and before the user tests anything**. Software stack open until the h
 **Progress:** session 1 (2026-11-14): step 1 decided (spec §2b): radio-only pod in the bay with a soldered nRF52840
 module and a USB-C service port; power board (3.3 V always on, capped 5 V for LEDs) and 4 AA (`numpad`) or 6 AA
 (`left`, `right`) in a rail along the rear edge and the outer side; the same pod on a passive carrier on the hub's
-expansion header. No key board changes. Preview `mech/case/pod_preview.py`. Boards now to draw: `pod`, `pod-power`,
-`hub-radio` (carrier). Session 2 (2026-11-14): decided (options UI): on / off slide switch on the converters'
+expansion header (carrier gone since 2026-12-17: the pod plugs into `hub-core`'s own bay header). No key board changes. Preview `mech/case/pod_preview.py` (deleted since 2026-12-17). Boards now to draw: `pod`, `pod-power`,
+`hub-radio` (carrier; gone since 2026-12-17). Session 2 (2026-11-14): decided (options UI): on / off slide switch on the converters'
 enables, printed cell pockets with bought contacts, JST GH lead, 32.768 kHz crystal fitted and a roomier pod board
 (user); `left`'s sixth cell: the user proposes a wider left shell (to show in FreeCAD at left's shell). Schematics
-by `tools/sch_pod.py` for `pod`, `pod-power`, `hub-radio` (ERC 0, netlist checks in `kicad-check.sh`), pin map
+by `tools/sch_pod.py` for `pod`, `pod-power`, `hub-radio` (gone since 2026-12-17) (ERC 0, netlist checks in `kicad-check.sh`), pin map
 `firmware/pod-pinmap.json`, independent review (Opus). Next: footprints (TPS630701 RNM, two inductors), boards,
 the rail in the shell. Open: rail joint, pod outline (how it grows), left's width.
 Session 3 (2026-11-14): decided (options UI, shell and rail in FreeCAD): pod straight to the rear over the rail
 (30 x 50.7 mm), rear leg of the rail 27 mm deep with a 48 x 22 mm power board, cell count by a solder jumper, all
 added parts kept. Footprints drawn (TPS630701 RNM, XGL3530, XFL4020), `tools/pcb_pod.py` + `tools/route_hub.sh`:
-`pod`, `pod-power`, `hub-radio` placed and routed (DRC 0 errors, 0 unconnected, parity 0; antenna keep-out free on
+`pod`, `pod-power`, `hub-radio` (gone since 2026-12-17) placed and routed (DRC 0 errors, 0 unconnected, parity 0; antenna keep-out free on
 all four layers; socket checked against the three key boards, carrier against hub-core), fab outputs, independent
 PCB review. No key board, hub-core or hub-conn changed. Next: step 3, the shell (rail, lids, cover over the pod),
 with `left` / `right` (M3 session 2).
@@ -202,7 +203,7 @@ ground-free band beside the antenna (`pod` routed again), one-piece wireless tra
 (springs at both ends of the column), power board notched for the rear cell's spring (`pod-power` placed and routed
 again), two sliding cell lids; "buried" via mark fixed on hub-conn, port-module. Wireless numpad shell by
 `mech/case/pod_case.py` (`CASE_VARIANT=pod`), 0 clashes, fit pieces. Next: fit prints, `left` / `right` with the
-rail, left's width, hub core section with the carrier.
+rail, left's width, hub core section with the carrier (carrier gone since 2026-12-17).
 Session 5 (2026-11-14): open review items decided (options UI): `pod-power` placed and routed again with a 0603 at
 the 5 V converter's VIN pins, its 0603 output capacitor at the VOUT pins, 100 nF at the TPS2553's input, a 1 mm
 pack path and an MF-MSMF150/16X fuse (DRC 0 errors, 0 unconnected, parity 0; fab outputs written again); `pod`'s

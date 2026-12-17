@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Place the three wireless boards of spec section 2b (M3b session 3): pod, pod-power, hub-radio.
+"""Place the two wireless boards of spec section 2b (M3b session 3): pod, pod-power.
 
 Run with KiCad's Python:
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 tools/pcb_pod.py [--force] [board ...]
-Routing: tools/route_hub.sh pod | pod-power | hub-radio (places, routes and checks until clean).
+Routing: tools/route_hub.sh pod | pod-power (places, routes and checks until clean).
 `--check` on routed boards: antenna keep-out of the pod free of copper on every layer, mating pins again.
 
 pod, 4 copper layers (F parts and signals, In1 GND plane, In2 and B signals), 30 x 50.7 mm (user, 2026-11-14: straight
@@ -32,10 +32,8 @@ lead J2 (vertical: plugged from above) rear east. The front-east corner (15.5 x 
 three side cells and their contact end there. The front-west corner (4 x 13 mm) is cut away too: the rear cell's
 spring contact and its wall stand there (found at the shell step: the lane was 3.9 mm short). Two M2 holes on the front edge (the east end rests on printed posts).
 
-hub-radio, 2 layers, in hub coordinates (pcb_hub.K): socket J1 on the UNDERSIDE over hub-core's expansion header
-(checked pad by pad against the routed hub-core), bay header J2 and two M2 holes as a key board's bay, turned by
-180 degrees: the pod points to the FRONT of the tower (its rear end would hit the rear wall the other way), above
-the Pico; the carrier itself stays behind the Pico and steps round the stack connector.
+The pod's place on hub-core (bay header J3, two M2 holes, posts) is drawn by tools/pcb_hub.py; hub-radio, its passive carrier, was
+merged into hub-core on 2026-12-17.
 """
 import math
 import os
@@ -51,7 +49,6 @@ import pcb_hub as ph  # noqa: E402
 USB_OVER = ph.g.USB4085_OVER          # rear edge to the rail's rear face: the USB4085's overhang, kept as the board's length
 USB_EDGE = 3.675                      # GCT USB4105 (KiCad footprint): body centre to the board edge line = its mouth
 FRONT = 1.5                           # front edge of the pod and of the bay's boards, t (was pcb_port.FRONT, port-module until 2026-12-17)
-HDR_PITCH = 2.54
 RAIL_REAR_T = 54.7                    # rear face of the 27 mm rail in the bay frame (tray rear wall at 27.7)
 POD_FRONT, POD_REAR = FRONT, RAIL_REAR_T - USB_OVER - 0.01
 HALF = pk.BAY["width"] / 2
@@ -61,22 +58,13 @@ USB_T = 42.9                          # service port: centre line along t (mech/
 LEAD_T = 31.5                         # lead connector J2 (was 33.0: moved for the port's courtyard)
 BAND = 3.8                            # Raytac: no ground this deep from the antenna edge, whole board width, every layer
 PW = (48.0, 22.0)                     # power board
-# carrier in the hub: bay frame turned by 180 degrees, hub x = CAR_X - a, hub y = CAR_Y - t
-# 2026-11-23 (user, options UI): pod and carrier 1.0 mm to the front (CAR_Y was 55.5, the outline 32.5 .. 52.5), so that
-# the east bay screw H1 has its 7.0 mm seat free of J1 (the socket on hub-core's expansion header, courtyard at 3.54 mm)
-CAR_X, CAR_Y = -39.5, 54.5
-CAR_OUT = [(-52.0, 31.5), (-24.5, 31.5), (-24.5, 37.0), (-26.6, 37.0), (-26.6, 51.5), (-52.0, 51.5)]   # hub x, y
 
 
 def P(a, t):
     return 100.0 + a, 100.0 - t
 
 
-def header_bay():
-    """Bay coordinates of the key board's header pins: PinHeader_2x06 turned as pcb_keys.py places it, its box centred
-    on BAY["header"]. Odd pins in the front row, pin 1 at the -a end. (Was in pcb_port.py, port-module until 2026-12-17.)"""
-    hx, ht = pk.BAY["header"]
-    return {str(n): (hx + (-(2.5) + (n - 1) // 2) * HDR_PITCH, ht + (-0.5 if n % 2 else 0.5) * HDR_PITCH) for n in range(1, 13)}
+header_bay, mate = ph.header_bay, ph.mate             # shared with hub-core, which carries the same bay header since 2026-12-17
 
 
 def check_key_boards(want):
@@ -126,20 +114,6 @@ def pick(bd, prefix, value, *nets):
     if not got or len(same) != 1:               # several are fine when they are the same part on the same nets
         sys.exit(f"{bd.name}: {prefix} {value} with nets {nets}: {got}")
     return sorted(got, key=lambda r: int(r.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ")))[0]
-
-
-def mate(bd, ref, want, back, tol=0.01):
-    """Place a pin header / socket so that every pin n lands on want[n] (KiCad mm): the angle is found, not assumed."""
-    loc = ph.local_pads(bd.comps[ref]["fp"])
-    for angle in (0, 90, 180, 270):
-        if all(math.hypot(want["1"][0] + ph.turn(*loc[n], angle, back)[0] - want[n][0],
-                          want["1"][1] + ph.turn(*loc[n], angle, back)[1] - want[n][1]) < tol for n in want):
-            bd.place(ref, *want["1"], angle, back=back)
-            got = bd.pads(ref)
-            if any(math.hypot(got[n][0] - want[n][0], got[n][1] - want[n][1]) > tol for n in want):
-                bd.errors.append(f"{ref}: placed pins are not on the mating pins")
-            return angle
-    bd.errors.append(f"{ref}: no orientation puts its pins on the mating pins (mirrored?)")
 
 
 def place_all(bd, parts, to):
@@ -325,37 +299,6 @@ def pod_power(force):
     return bd
 
 
-# ---- hub-radio -----------------------------------------------------------------------------------------------------
-def hub_core_expansion():
-    b = pcbnew.LoadBoard(str(pk.HW / "hub-core" / "hub-core.kicad_pcb"))
-    j = next(f for f in b.GetFootprints() if "EXPANSION" in f.GetValue())
-    return {p.GetNumber(): (round(pcbnew.ToMM(p.GetPosition().x), 3), round(pcbnew.ToMM(p.GetPosition().y), 3)) for p in j.Pads()}
-
-
-def hub_radio(force):
-    bd = ph.Hub("hub-radio", force)
-    c = [ph.K(x, y) for x, y in CAR_OUT]
-    for a, b in zip(c, c[1:] + c[:1]):
-        bd.line(a, b)
-
-    def H(a, t):                                    # bay frame, turned by 180 degrees, to KiCad
-        return ph.K(CAR_X - a, CAR_Y - t)
-    for a, t in pk.BAY["screws"]:
-        bd.mech(pk.HOLE_FP, "H", *H(a, t))
-    mate(bd, bd.by_value("EXPANSION"), hub_core_expansion(), back=True)
-    mate(bd, bd.by_value("BAY"), {n: H(*at) for n, at in header_bay().items()}, back=False)
-    bd.place(pick(bd, "C", "10u"), *ph.K(-38.25, 34.5), 0)
-    g = ph.g
-    pod_x = (CAR_X - HALF, CAR_X + HALF)
-    pod_y = (CAR_Y - POD_REAR, CAR_Y - POD_FRONT)
-    inner = (-g.OUTSIDE / 2 + g.WALL, g.OUTSIDE / 2 - g.WALL, g.FRONT_Y + g.WALL, g.REAR_Y - g.WALL)
-    print(f"hub-radio: pod above the carrier at hub x {pod_x[0]:.1f} .. {pod_x[1]:.1f}, y {pod_y[0]:.1f} .. {pod_y[1]:.1f}; "
-          f"tower inside x {inner[0]:.0f} .. {inner[1]:.0f}, y {inner[2]:.0f} .. {inner[3]:.0f}")
-    if not (inner[0] < pod_x[0] and pod_x[1] < inner[1] and inner[2] < pod_y[0] and pod_y[1] < inner[3]):
-        bd.errors.append("the pod does not fit inside the tower")
-    return bd
-
-
 MOD_STEP = "${KIPRJMOD}/../lib/3d/MDBT50Q-P_261110.stp"   # Raytac's -P1MV2 model (design guide 261110; user, 2026-11-23)
 
 
@@ -371,7 +314,7 @@ def raytac_model(fp):
 MOD_STEP_ROT = 90.0                   # about x: Raytac's y (height) up out of the board, the antenna to the rear edge
 
 
-BUILD = {"pod": pod, "pod-power": pod_power, "hub-radio": hub_radio}
+BUILD = {"pod": pod, "pod-power": pod_power}
 
 
 def main():

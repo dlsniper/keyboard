@@ -36,14 +36,14 @@
       "net": "SDA",
       "kind": "i2c",
       "active": "i2c0",
-      "note": "reserved, expansion; 4.7k pull-up"
+      "note": "UART0 TX to the radio pod on the bay header: no I2C0 with a pod fitted; without one, expansion (holes); 4.7k pull-up"
     },
     "GP1": {
       "gpio": 1,
       "net": "SCL",
       "kind": "i2c",
       "active": "i2c0",
-      "note": "reserved, expansion; 4.7k pull-up"
+      "note": "UART0 RX from the radio pod on the bay header: no I2C0 with a pod fitted; without one, expansion (holes); 4.7k pull-up"
     },
     "GP2": {
       "gpio": 2,

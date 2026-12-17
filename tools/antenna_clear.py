@@ -2,8 +2,15 @@
 """Antenna distance (user, 2026-11-23): no switching converter, inductor, crystal / clock part or steel hardware
 within KEEP mm (3D, across the boards of one shell) of an antenna, unless it is a listed, signed-off exception.
 
-Covered: the hub (Pico 2 W on hub-core against hub-core and hub-conn, which share one board frame; heights
-from mech/hub/hub_geom.py), the pod's own board (2D), and in each of the three pod shells pod-power under the pod and
+Covered: the hub (hub-core and hub-conn share one board frame; heights from mech/hub/hub_geom.py):
+  - the Pico 2 W's antenna against hub-core, hub-conn and the pod plugged on hub-core's bay header (its converters,
+    inductors, crystals; the pod's two screws are hub-core's H5 / H6 and are counted once);
+  - the pod's antenna (module rule area, at the pod's top face) against the parts on hub-core and hub-conn;
+  - both antennas against the two lid-seam magnets (one below, one above the seam);
+  - the two bay screws are steel from under hub-core to the top of the head on the pod, so their height distance is 0
+    wherever an antenna lies inside that span; other hub-core screws have the head on the board;
+  - the distance between the two antennas is printed for information, without a limit;
+then the pod's own board (2D), and in each of the three pod shells pod-power under the pod and
 the AA cells (steel): where the power board and the cells lie comes from the line "antenna frame:" that
 mech/case/pod_case.py writes to build/case/<module>-pod/report.txt (build the pod shells first).
 
@@ -83,29 +90,105 @@ def pico_antenna(core):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def swap(r, g):
+    """A pod rectangle (own KiCad frame) in hub-core's KiCad frame. The pod stands turned by 180 degrees: bay frame
+    (a, t) -> hub (POD_XY[0] - a, POD_XY[1] - t); pod x = 100 + a, y = 100 - t; hub KiCad x = 100 + hx, y = 100 - hy."""
+    f = lambda x, y: (200 + g.POD_XY[0] - x, 200 - g.POD_XY[1] - y)
+    (x0, y0), (x1, y1) = f(r[0], r[1]), f(r[2], r[3])
+    return min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
+
+
+def bay_screw_points(g):
+    """The pod's bay screws in hub-core's KiCad frame."""
+    return [(100 + g.POD_XY[0] - a, 100 - (g.POD_XY[1] - t)) for a, t in g.BAY_SCREWS]
+
+
+def at(fp, points):
+    return any(math.hypot(MM(fp.GetPosition().x) - x, MM(fp.GetPosition().y) - y) < 0.1 for x, y in points)
+
+
+def part_items(b, top, xf=None, skip=(), bay=(), bay_top=0.0):
+    """(footprint, kind, box, z low, z high) of every part kind() knows on a board; top = z of its top face or None for 2D;
+    xf moves the boxes into another board's frame; skip = references to leave out; bay = the bay-screw points (KiCad mm),
+    steel from under the board to bay_top."""
+    out = []
+    for fp in b.GetFootprints():
+        k = kind(fp)
+        if not k or fp.GetReference() in skip:
+            continue
+        bx = xf(box(fp)) if xf else box(fp)
+        if top is None:
+            z = (0.0, 0.0)
+        elif k == "screw" and at(fp, bay):
+            z = (top - PCB_T - SCREW_HEAD, bay_top)
+        else:
+            fname = fp.GetFPID().GetUniStringLibItemName()
+            h = SCREW_HEAD if k == "screw" else next((v for s, v in HEIGHT.items() if fname.startswith(s)), 1.0)
+            z = (top - PCB_T - h, top - PCB_T) if fp.IsFlipped() else (top, top + h)
+        out.append((fp, k, bx, z[0], z[1]))
+    return out
+
+
+def judge(shell, name, ref, k, val, ant, ant_z, bx, zlo, zhi, verbose):
+    """One line per part nearer than KEEP (all with -v). Returns 1 if too near and not an exception."""
+    plan = gap(ant, bx)
+    dz = max(zlo - ant_z, ant_z - zhi, 0.0)           # 0 when the antenna's height lies inside the part's span
+    d = math.hypot(plan, dz)
+    why = EXCEPTIONS.get((shell, name, ref))
+    if d < KEEP or verbose:
+        print(f"  {shell}: {name} {ref} ({k}, {val[:16]}): {d:.1f} mm (plan {plan:.1f}, height {dz:.1f})"
+              + (f"   exception: {why}" if why and d < KEEP else "" if d >= KEEP else "   TOO NEAR"))
+    return 1 if d < KEEP and not why else 0
+
+
 def scan(shell, ant, ant_z, boards, verbose):
     """boards: (name, board, z of its top face or None for 2D). Returns the count of parts too near."""
     bad = 0
     for name, b, top in boards:
-        for fp in b.GetFootprints():
-            k = kind(fp)
-            if not k:
-                continue
-            plan = gap(ant, box(fp))
-            if top is None:
-                dz = 0.0
-            else:
-                fname = fp.GetFPID().GetUniStringLibItemName()
-                h = SCREW_HEAD if k == "screw" else next((v for s, v in HEIGHT.items() if fname.startswith(s)), 1.0)
-                z = top - PCB_T - h if fp.IsFlipped() else top + h
-                dz = max(ant_z - z, 0.0) if z < ant_z else 0.0
-            d = math.hypot(plan, dz)
-            why = EXCEPTIONS.get((shell, name, fp.GetReference()))
-            if d < KEEP and not why:
+        for fp, k, bx, zlo, zhi in part_items(b, top):
+            bad += judge(shell, name, fp.GetReference(), k, fp.GetValue(), ant, ant_z, bx, zlo, zhi, verbose)
+    return bad
+
+
+def hub_scan(g, core, conn, pod, pant, core_top, verbose):
+    """The hub's two antennas against hub-core, hub-conn, the pod, the seam magnets, and each other."""
+    bad = 0
+    bay = bay_screw_points(g)
+    pod_top = core_top + g.BAY_GAP + PCB_T                      # the pod's top face
+    bay_top = pod_top + SCREW_HEAD                              # head of the top screw, on the pod
+    pico = pico_antenna(core)
+    pico_z = core_top + g.PICO_UNDER + 1.0                      # top of the Pico's board
+    pant_h = swap(pant, g)
+    # the pod's H1 / H2 are hub-core's H5 / H6, one pair of screws: counted once, as hub-core's, but they must coincide
+    for fp in pod.GetFootprints():
+        if kind(fp) == "screw":
+            bx = swap(box(fp), g)
+            cx, cy = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
+            if not any(math.hypot(cx - x, cy - y) < 0.1 for x, y in bay):
+                print(f"  hub: pod screw {fp.GetReference()} lands at {cx:.2f}, {cy:.2f}: no bay screw of hub-core there")
                 bad += 1
-            if d < KEEP or verbose:
-                print(f"  {shell}: {name} {fp.GetReference()} ({k}, {fp.GetValue()[:16]}): {d:.1f} mm (plan {plan:.1f}, height {dz:.1f})"
-                      + (f"   exception: {why}" if why and d < KEEP else "" if d >= KEEP else "   TOO NEAR"))
+    print(f"hub: Pico antenna x {pico[0]:.1f} .. {pico[2]:.1f}, y {pico[1]:.1f} .. {pico[3]:.1f}, {pico_z:.1f} mm above hub-conn")
+    print(f"hub: pod antenna (hub-core frame) x {pant_h[0]:.1f} .. {pant_h[2]:.1f}, y {pant_h[1]:.1f} .. {pant_h[3]:.1f}, {pod_top:.1f} mm above hub-conn")
+    # lid-seam magnets (mech/hub/build_core.py seam_top / seam_bottom): centres SHELF_X, 20 mm along the rear wall, 10 mm deep,
+    # the rear edge 0.7 mm in front of the wall's inner face; 2 mm thick, SKIN under the seam (one) and over it (one)
+    yr = g.REAR_Y - g.WALL
+    seam = core_top + g.LID_SEAM
+    magnets = []
+    for cx in g.SHELF_X:
+        px = (100 + cx - g.MAGNET[0] / 2, 100 - (yr - 0.7), 100 + cx + g.MAGNET[0] / 2, 100 - (yr - 0.7 - g.MAGNET[1]))
+        magnets.append((f"x{cx:+.0f} below", px, seam - g.SKIN - g.MAGNET[2], seam - g.SKIN))
+        magnets.append((f"x{cx:+.0f} above", px, seam + g.SKIN, seam + g.SKIN + g.MAGNET[2]))
+    for shell, ant, ant_z in (("hub", pico, pico_z), ("hub-pod", pant_h, pod_top)):
+        for name, b, top in (("hub-core", core, core_top), ("hub-conn", conn, 0.0)):
+            for fp, k, bx, zlo, zhi in part_items(b, top, bay=bay, bay_top=bay_top):
+                bad += judge(shell, name, fp.GetReference(), k, fp.GetValue(), ant, ant_z, bx, zlo, zhi, verbose)
+        for lab, px, zlo, zhi in magnets:
+            bad += judge(shell, "magnet", lab, "steel", "20x10x2 magnet", ant, ant_z, px, zlo, zhi, verbose)
+    # the Pico's antenna against what stands on the pod (the pod board at its height)
+    for fp, k, bx, zlo, zhi in part_items(pod, pod_top, xf=lambda r: swap(r, g), skip=("H1", "H2")):
+        bad += judge("hub", "pod", fp.GetReference(), k, fp.GetValue(), pico, pico_z, bx, zlo, zhi, verbose)
+    plan = gap(pico, pant_h)
+    print(f"hub: Pico antenna to pod antenna: {math.hypot(plan, pico_z - pod_top):.1f} mm (plan {plan:.1f}, height {abs(pico_z - pod_top):.1f}), information only")
     return bad
 
 
@@ -146,16 +229,14 @@ def main():
     core, conn = load("hub-core"), load("hub-conn")
     core_top = g.GAP + PCB_T                                  # hub-conn's top face is z = 0 (until 2026-11-23 this read the standoff's 8 mm,
                                                               # which is the seam, not the core board: hub-conn's parts came out 9.5 mm too near)
-    ant = pico_antenna(core)
-    ant_z = core_top + g.PICO_UNDER + 1.0                     # top of the Pico's board
-    print(f"hub: Pico antenna x {ant[0]:.1f} .. {ant[2]:.1f}, y {ant[1]:.1f} .. {ant[3]:.1f}, {ant_z:.1f} mm above hub-conn")
-    bad = scan("hub", ant, ant_z, (("hub-core", core, core_top), ("hub-conn", conn, 0.0)), verbose)
     pod = load("pod")
+    bad = 0
     u1 = next(f for f in pod.GetFootprints() if "MDBT50Q" in f.GetValue())
     areas = [z.GetBoundingBox() for z in u1.Zones()]
     if areas:
         pant = (MM(min(a.GetLeft() for a in areas)), MM(min(a.GetTop() for a in areas)),
                 MM(max(a.GetRight() for a in areas)), MM(max(a.GetBottom() for a in areas)))
+        bad += hub_scan(g, core, conn, pod, pant, core_top, verbose)
         print(f"pod: module antenna area x {pant[0]:.1f} .. {pant[2]:.1f}, y {pant[1]:.1f} .. {pant[3]:.1f} (own board; the shells follow)")
         bad += scan("pod", pant, 0.0, (("pod", pod, None),), verbose)
         bad += pod_shells(pod, pant, verbose)

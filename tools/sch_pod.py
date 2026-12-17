@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Capture the three wireless boards of spec section 2b (M3b session 2) and check their netlists.
+"""Capture the two wireless boards of spec section 2b (M3b session 2) and check their netlists, and the pod's bay header on hub-core.
 
-  pod        radio board in a key module's bay (and on the hub's carrier): Raytac MDBT50Q-P1MV2 (nRF52840, printed antenna), 2x6 bay
+  pod        radio board in a key module's bay (and on hub-core's bay header J3): Raytac MDBT50Q-P1MV2 (nRF52840, printed antenna), 2x6 bay
              socket, 5 V level shifter for LED data, 32.768 kHz crystal, USB-C service port (USB 2.0 on the module's
              own USB; it does not power the module), Cortex debug header (SWD), reset button, status LED, 6-pin lead.
   pod-power  power board at the cells: pack connector, fuse, reverse-polarity FET, on / off slide switch on the
              converters' enables, TPS629210 (3.3 V, always on), TPS630701 (5 V, off unless EN_5V) behind a TPS2553
              current cap (about 0.5 A), pack divider, 6-pin lead.
-  hub-radio  passive carrier on hub-core's 2x5 expansion header: a bay header for the same pod, UART on the pod's
-             MISO / MOSI pins, spare pin tied low (the pod then knows it sits in the hub).
 
 Datasheets read for every pin and value below are in build/ds (tps629210, tps63070, tps2553, mdbt50q, nrf52840_ps,
-sn74ahct1g125, ao3401a, bourns_mf-msmf, jst/eGH, usbc-smd/usb4105, sunlord/MWSA-S). Key boards, hub-core and hub-conn are not changed.
+sn74ahct1g125, ao3401a, bourns_mf-msmf, jst/eGH, usbc-smd/usb4105, sunlord/MWSA-S). This script writes only pod and pod-power; key boards and hub-core are only read.
 
-Run:   .venv/bin/python tools/sch_pod.py            (writes the three schematics, the pin map, then verifies)
+Run:   .venv/bin/python tools/sch_pod.py            (writes the two schematics, the pin map, then verifies)
 Check: .venv/bin/python tools/sch_pod.py --verify   (netlists on disk only; tools/kicad-check.sh runs this)
 """
 
@@ -67,7 +65,7 @@ POD = {
     "CS": ("P0.23", "CS", "active low, 100 k pull-up on the pod"),
     "INT": ("P0.22", "INT", "expander interrupt, open drain, active low, 100 k pull-up on the pod; wake source"),
     "LED_DATA": ("P0.24", "LED_3V3", "to the 5 V level shifter (74AHCT1G125), 100 k pull-down; hold low while the key board's LED rail is off"),
-    "HUB_DETECT": ("P0.25", "HUB_DET", "through 1 k to bay pin 6: tied low on the hub carrier, open on a key board; read once with the internal pull-up, then pull-up off, never drive"),
+    "HUB_DETECT": ("P0.25", "HUB_DET", "through 1 k to bay pin 6: tied low in the hub (hub-core's bay header), open on a key board; read once with the internal pull-up, then pull-up off, never drive"),
     "EN_5V": ("P0.15", "EN_5V", "high = LED rail converter on; 100 k pull-down on the power board (off by default)"),
     "VBAT_SENSE": ("P0.04", "VBAT_SENSE", "AIN2; pack voltage x 330 / 1330 (1 M / 330 k), 100 nF at the pin: sample slowly"),
     "STATUS_LED": ("P0.06", "STATUS", "high = on (1 k, LED to GND)"),
@@ -95,8 +93,6 @@ UVLO_PAR = "1.5M"
 FP_L33 = FP_L5 = "keyboard:L_Sunlord_MWSA0402S"       # cost session D: Sunlord MWSA0402S in place of Coilcraft XGL3530 / XFL4020
 FP_RNM = "keyboard:TI_VQFN-HR-15_2.5x3mm_RNM0015A"
 EXPANSION = {1: "+3V3", 2: "+5V", 3: "SDA", 4: "SCL", 5: "SP1", 6: "SP2", 7: "SP3", 8: "SP4", 9: "GND", 10: "GND"}
-# carrier: bay pin -> expansion pin (SDA = GP0 = UART0 TX of the Pico, SCL = GP1 = UART0 RX)
-CARRIER = {1: 2, 2: 2, 3: 9, 5: 1, 6: 9, 7: 7, 8: 5, 9: 3, 10: 4, 11: 10, 12: 6}
 
 
 class S(Sheet):
@@ -165,12 +161,12 @@ def build_pod():
     s.flags = [("#FLG01", "+3V3", (12, 60)), ("#FLG02", "+5V", (20, 60)), ("#FLG03", "GND", (28, 60)),
                ("#FLG04", "VBUS_NRF", (36, 60))]
     s.notes = [((8, 106),
-        "Radio pod (spec 2b): the bay board of a cable-free key module, and the hub's receiver on the hub-radio carrier. Radio only: 3.3 V and 5 V come in over the lead\n"
+        "Radio pod (spec 2b): the bay board of a cable-free key module, and the hub's receiver on hub-core's bay header J3. Radio only: 3.3 V and 5 V come in over the lead\n"
         "(J2, JST GH, 1:1 to pod-power: 1 +5V, 2 GND, 3 EN_5V, 4 VBAT_SENSE, 5 GND, 6 +3V3) and go on into the key board through J1 (pins as the port board, spec 1).\n"
         "U1 MDBT50Q-P1MV2 (printed antenna; same pads as the -1MV2): VDD = VDDH = 3.3 V (normal-voltage mode, DCCH open; the REG1 DC/DC inductor and the 32 MHz crystal are inside the module).\n"
         "SPI on pins that are not 'low frequency I/O only'; SCK and MOSI through 33 R at the source. CS and INT: 100 k pull-ups (INT is open drain on the expander).\n"
         "LED data: 74AHCT1G125 on the 5 V pins (VIH 2 V), enable tied low, 100 R at its output (the key board has 220 R before LED1), 100 k pull-down at its input.\n"
-        "Bay pin 6 (SPARE) reads low on the hub carrier and floats on a key board: internal pull-up, read once at start; 1 k in series, so a driven pin cannot short into the carrier's GND.\n"
+        "Bay pin 6 (SPARE) reads low in the hub and floats on a key board: internal pull-up, read once at start; 1 k in series, so a driven pin cannot short into the hub's GND.\n"
         "USB-C J3 is the module's own USB for flashing and a console: VBUS feeds only the nRF52840's USB regulator pin (2.2 R + 10 uF), never the 3.3 V rail,\n"
         "so the pod must be powered (lead or hub) to be flashed. J3 is GCT USB4105 (SMD, its mouth at the board edge). 27 R in D+ / D- (Raytac's reference circuit); Rd 5.1 k on CC1 / CC2; USBLC6-2 at the receptacle.\n"
         "J4: 2x5 1.27 mm Cortex debug pinout (1 VTref, 2 SWDIO, 4 SWDCLK, 6 SWO = P1.00, 10 nRESET). Y1 with 12 pF as Raytac's reference circuit (crystal CL 9 pF).\n"
@@ -249,28 +245,7 @@ def build_power():
     return s, 195, 132
 
 
-def build_carrier():
-    s = S()
-    exp_net = {1: "+3V3", 2: "+5V", 3: "UART_H2P", 4: "UART_P2H", 5: "SP1", 6: "SP2", 7: "SP3", 8: None, 9: "GND", 10: "GND"}
-    s.part("J1", "Connector_Generic:Conn_02x05_Odd_Even", "EXPANSION (socket)", "Connector_PinSocket_2.54mm:PinSocket_2x05_P2.54mm_Vertical", (20, 20),
-           {str(p): n for p, n in exp_net.items()}, {"MPN": "generic 2x5 2.54 mm socket"})
-    bay = {p: exp_net[CARRIER[p]] if p in CARRIER else None for p in BAY}
-    s.part("J2", "Connector_Generic:Conn_02x06_Odd_Even", "BAY", FP_HDR2, (60, 20),
-           {str(p): n for p, n in bay.items()}, {"MPN": "generic 2x6 2.54 mm header"})
-    s.c("10u", "+3V3", "GND", (90, 20), fp=FP_C0805, v="10V")
-    s.flags = [("#FLG01", "+3V3", (20, 40)), ("#FLG02", "GND", (28, 40)), ("#FLG03", "+5V", (36, 40))]
-    s.notes = [((8, 52),
-        "Hub carrier for the radio pod (spec 2b): passive. J1 plugs onto hub-core's 2x5 expansion header; J2 is a key board's bay header (same pins, two M2 holes\n"
-        "placed by the board script), so the same pod fits. Pod 3.3 V from the Pico's 3.3 V, the pod's 5 V pins from the hub's +5V (level shifter only).\n"
-        "UART: GP0 (expansion pin 3, UART0 TX of the Pico) -> bay pin 9 (the pod's MISO pin, its input); GP1 (pin 4, UART0 RX) <- bay pin 10 (the pod's MOSI pin,\n"
-        "its output, 33 R on the pod). hub-core's 4.7 k pull-ups on GP0 / GP1 keep the lines high while idle.\n"
-        "Bay pin 6 (SPARE) is tied to GND: the pod reads it low and knows it sits in the hub. Bay pin 4 (LED data, 5 V level) is open.\n"
-        "CS -> SP1, SCK -> SP2, INT -> SP3: these reach no Pico pin today (reserved lines of the stack), wired for a later core board; SP4 open.")]
-    return s, 110, 70
-
-
-BUILDERS = {"pod": (build_pod, "Radio pod (nRF52840)"), "pod-power": (build_power, "Power board of a cable-free module"),
-            "hub-radio": (build_carrier, "Hub carrier for the radio pod")}
+BUILDERS = {"pod": (build_pod, "Radio pod (nRF52840)"), "pod-power": (build_power, "Power board of a cable-free module")}
 
 
 def generate(name):
@@ -423,28 +398,41 @@ def verify_power():
     return c
 
 
-def verify_carrier(pod):
-    c = load("hub-radio")
-    hub = load("hub-core")
-    exp = [r for r, v in hub.comps.items() if v == "EXPANSION"]
+def unconnected(n):
+    """Checker.net reports a pin with no wire as a net called unconnected-*, or None."""
+    return n is None or n.startswith("unconnected-")
+
+
+def verify_hub(pod):
+    """hub-core's own bay header (the pod plugs on it) and its expansion header, against sch_hub and the pod."""
+    from sch_hub import HUB_BAY, PICO_GPIO
+    c = load("hub-core")
+    bay = [r for r, v in c.comps.items() if v == "BAY"]
+    c.eq("hub-core has one BAY header", len(bay), 1)
+    if len(bay) != 1:
+        return c
+    for p in range(1, 13):
+        want = HUB_BAY[p]
+        got = c.net(bay[0], p)
+        if want is None:
+            c.eq(f"bay pin {p} open", unconnected(got), True)
+        else:
+            c.eq(f"bay pin {p} net", got, want)
+    hub = {p: c.net(bay[0], p) for p in range(1, 13)}
+    gp_tx, gp_rx = PICO_GPIO[0], PICO_GPIO[1]
+    c.eq("pod 3.3 V pin on the hub's 3.3 V", (BAY[5], hub[5]), ("+3V3", "+3V3"))
+    c.eq("pod 5 V pins on +5V", {(BAY[p], hub[p]) for p in (1, 2)}, {("+5V", "+5V")})
+    c.eq("pod GND pins on GND", {(BAY[p], hub[p]) for p in (3, 11)}, {("GND", "GND")})
+    c.eq("spare pin low = in the hub", (BAY[6], hub[6], pod.net("J1", 6)), ("SPARE", "GND", "SPARE"))
+    c.eq("Pico TX (GP0) into the pod's input", (BAY[9], hub[9], gp_tx), ("MISO", gp_tx, gp_tx))
+    c.eq("Pico RX (GP1) from the pod's output", (BAY[10], hub[10], gp_rx), ("MOSI", gp_rx, gp_rx))
+    c.eq("bay pin 4 (LED data) open", unconnected(hub[4]), True)
+    footprints(c, "hub-core")
+    exp = [r for r, v in c.comps.items() if v == "EXPANSION"]
     c.eq("hub-core has one expansion header", len(exp), 1)
-    for p, n in EXPANSION.items():
-        c.eq(f"hub-core expansion pin {p}", hub.net(exp[0], p), n)
-    same = {"SDA": "UART_H2P", "SCL": "UART_P2H"}
-    for bay, e in CARRIER.items():
-        hub_net = EXPANSION[e]
-        c.eq(f"bay pin {bay} on expansion pin {e} ({hub_net})", c.net("J2", bay), c.net("J1", e))
-        c.eq(f"expansion pin {e} net", c.net("J1", e), same.get(hub_net, hub_net))
-    c.eq("bay pin 4 (LED data) open", (c.net("J2", 4) or "").startswith("unconnected-"), True)
-    c.eq("SP4 open", (c.net("J1", 8) or "").startswith("unconnected-"), True)
-    # what the pod presents on each bay pin, against what the hub gives it
-    c.eq("pod 3.3 V pin fed from the Pico's 3.3 V", (BAY[5], EXPANSION[CARRIER[5]]), ("+3V3", "+3V3"))
-    c.eq("pod 5 V pins on +5V", {EXPANSION[CARRIER[p]] for p in (1, 2)}, {"+5V"})
-    c.eq("pod GND pins on GND", {EXPANSION[CARRIER[p]] for p in (3, 11)}, {"GND"})
-    c.eq("spare pin low = in the hub", (BAY[6], EXPANSION[CARRIER[6]], pod.net("J1", 6)), ("SPARE", "GND", "SPARE"))
-    c.eq("Pico TX (GP0) into the pod's input", (BAY[9], EXPANSION[CARRIER[9]]), ("MISO", "SDA"))
-    c.eq("Pico RX (GP1) from the pod's output", (BAY[10], EXPANSION[CARRIER[10]]), ("MOSI", "SCL"))
-    footprints(c, "hub-radio")
+    if exp:
+        for p, n in EXPANSION.items():
+            c.eq(f"hub-core expansion pin {p}", c.net(exp[0], p), n)
     return c
 
 
@@ -470,7 +458,7 @@ def pinmap():
                        "int": POD["INT"][0], "led_data": POD["LED_DATA"][0],
                        "expander_addresses": {"left": [0], "numpad": [1], "right": [2, 3]}},
         "hub": {"uart": {"pod_tx": POD["MOSI"][0], "pod_rx": POD["MISO"][0], "pico_tx": "GP0", "pico_rx": "GP1", "pico_uart": "uart0"},
-                "note": "HUB_DETECT reads low; hub firmware must not start I2C0 on GP0 / GP1 with a carrier fitted (hub-pinmap.json lists them as I2C0); the Pico's I2C0 pull-ups (4.7 k) hold both lines high; CS, SCK, INT go to SP1, SP2, SP3 (no Pico pin)",
+                "note": "HUB_DETECT reads low; hub firmware must not start I2C0 on GP0 / GP1 with a pod fitted (hub-pinmap.json: they are UART0 then); the Pico's I2C0 pull-ups (4.7 k) hold both lines high; CS, SCK, INT go to SP1, SP2, SP3 (no Pico pin)",
                 "hub_pinmap": "firmware/hub-pinmap.json" if hub else None},
     }
 
@@ -486,7 +474,7 @@ def main():
         PINMAP.write_text(want)
         print("wrote", PINMAP)
     pod = verify_pod()
-    checks = [pod, verify_power(), verify_carrier(pod)]
+    checks = [pod, verify_power(), verify_hub(pod)]
     pm = Checker("pod-pinmap.json", {}, {}, {})
     pm.eq("file matches the tables", PINMAP.read_text() if PINMAP.exists() else None, want)
     sys.exit(1 if report(checks + [pm]) else 0)

@@ -6,7 +6,8 @@ Spec: plans/keyboard.md section 1 (wire plan, hub column), section 3 (power) and
 connector, pin map, port circuit, pack priority). The tables below are the source; the spec quotes them.
 
 hub-core: Pico 2 W on pin sockets, three pogo pins to its underside pads (TP2 USB D-, TP3 USB D+,
-          TP6 BOOTSEL), the footprints of the former power / reset / boot buttons (cost session B: none fitted), the frozen 2x25 stack connector, expansion header.
+          TP6 BOOTSEL), the footprints of the former power / reset / boot buttons (cost session B: none fitted), the frozen 2x25 stack connector, the radio pod's
+          2x6 bay header (always fitted, hub-radio until 2026-12-17), the 2x5 expansion header (holes only).
 hub-conn: three module ports (24-pin USB-C receptacle, TPS25810 Type-C source switch, 74LVC125 SPI
           buffer gated by the port's CS, ESD arrays), one 74AHCT125 for LED data, the host USB-C
           receptacle with its eFuse (TPS25942A) and ESD parts, and the power path: five pack inputs (TVS, Schottky diode onto
@@ -83,6 +84,11 @@ PICO_GPIO = {
 PICO_HEADER = {1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5, 9: 6, 10: 7, 11: 8, 12: 9, 14: 10, 15: 11, 16: 12, 17: 13,
                19: 14, 20: 15, 21: 16, 22: 17, 24: 18, 25: 19, 26: 20, 27: 21, 29: 22, 31: 26, 32: 27, 34: 28}
 PICO_GND = (3, 8, 13, 18, 23, 28, 33, 38)
+
+# ---- the pod's bay header on hub-core (hub-radio until 2026-12-17): a key board's 2x6 header, same pins (sch_pod.BAY);
+# GP0 / GP1 are UART0 TX / RX towards the pod's MISO (its input) and MOSI (its output); pin 4 (LED data) stays open,
+# pin 6 low tells the pod that it sits in the hub; CS, SCK, INT reach the reserved lines SP1-SP3 only
+HUB_BAY = {1: "+5V", 2: "+5V", 3: "GND", 4: None, 5: "+3V3", 6: "GND", 7: "SP3", 8: "SP1", 9: "SDA", 10: "SCL", 11: "GND", 12: "SP2"}
 
 # ---- hub receptacle (spec section 1 wire plan, hub column), per port ---------------------------------
 RECEPTACLE_HUB = {"SCK_{p}": ["A2", "B2"], "GND": ["A3", "B3", "A1", "B1", "A12", "B12", "SH"],
@@ -191,10 +197,12 @@ def build_core():
            (44, 36), pico, {"MPN": "Raspberry Pi Pico 2 W (SC1634) on 2 x 1x20 2.54 mm sockets"})
     b.part("J", "Connector_Generic:Conn_02x25_Odd_Even", "STACK (ESQ, tails down)",
            FP_STACK, (44, 36), STACK, {"MPN": MPN_STACK})
-    b.part("J", "Connector_Generic:Conn_02x05_Odd_Even", "EXPANSION",
+    b.dnp.add(b.part("J", "Connector_Generic:Conn_02x05_Odd_Even", "EXPANSION",
            "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical", (40, 22),
            {1: "+3V3", 2: "+5V", 3: "SDA", 4: "SCL", 5: "SP1", 6: "SP2", 7: "SP3", 8: "SP4", 9: "GND", 10: "GND"},
-           {"MPN": "generic 2x5 2.54 mm header"})
+           {"MPN": "not fitted (user, 2026-12-17): holes for a generic 2x5 2.54 mm header"}))
+    b.part("J", "Connector_Generic:Conn_02x06_Odd_Even", "BAY", "Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical", (40, 24),
+           HUB_BAY, {"MPN": "generic 2x6 2.54 mm header"})
     b.row(2)
     # pogo pins to the Pico's underside test pads
     for net, name in (("USB_DN", "TP2 USB D-"), ("USB_DP", "TP3 USB D+"), ("BOOTSEL", "TP6 BOOTSEL")):
@@ -215,6 +223,7 @@ def build_core():
     b.c("100n", "+3V3")
     b.r("4.7k", "+3V3", "SDA")
     b.r("4.7k", "+3V3", "SCL")
+    b.c("10u", "+3V3")                      # the pod's 3.3 V at the bay header
     for net in ("GND", "VSYS"):
         b.flag(net)
     w, h = b.finish(
@@ -223,7 +232,10 @@ def build_core():
         "Host USB D+/D- and BOOTSEL reach the Pico through three pogo pins on its underside pads TP2, TP3, TP6.\n"
         "J1 is the frozen 2x25 stack connector to the connector layer; pin map in tools/sch_hub.py STACK.\n"
         "No power switch: a wire link joins PWR_SW_A (UVLO output, pack level, microamps) to PWR_SW_B (battery-switch gate); open = gate to GND = off.\n"
-        "On USB the hub is on regardless of the switch. GP0/GP1 (SDA/SCL) and SP1-SP4 go to the expansion header and the stack.")
+        "On USB the hub is on regardless of the switch. GP0/GP1 (SDA/SCL) and SP1-SP4 go to the expansion header (holes, not fitted) and the stack.\n"
+        "J3 BAY is a key board's bay header for the same radio pod (spec 2b): 3.3 V from the Pico, 5 V for its level shifter, UART0 on GP0 (TX, to the pod's MISO pin, its input)\n"
+        "and GP1 (RX, from its MOSI pin, 33 R on the pod); R1 / R2 hold both lines high while idle. Pin 6 low = the pod sits in the hub; pin 4 (LED data) open.\n"
+        "CS -> SP1, SCK -> SP2, INT -> SP3: no Pico pin today. With a pod fitted the firmware must not start I2C0.")
     return b, w, h
 
 
@@ -603,7 +615,8 @@ SIGNALS = {
     "CC1_SENSE": ("adc", "analog", "host CC1 through 100k / 10n; Rp level gives the current cap"),
     "CC2_SENSE": ("adc", "analog", "host CC2 through 100k / 10n"),
     "VBAT_SENSE": ("adc", "analog", "highest pack (less a Schottky drop) x 1/3, fixed 3.3k / 1.65k + 100n: pack terminal = 3 x reading + about 0.30 V (BAT54C at 1 mA); on USB with no pack it is not 0: empty inputs float up on Schottky leakage (pin volts about 0.04 V at 25 C, 0.12 V at 40 C, 0.44 V at 60 C typ.; worst case 0.39 V at 40 C, 1.1 V at 60 C, near a real pack's reading above 70 C: tools/sim_switchover.py leak)"),
-    "SDA": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"), "SCL": ("i2c", "i2c0", "reserved, expansion; 4.7k pull-up"),
+    "SDA": ("i2c", "i2c0", "UART0 TX to the radio pod on the bay header: no I2C0 with a pod fitted; without one, expansion (holes); 4.7k pull-up"),
+    "SCL": ("i2c", "i2c0", "UART0 RX from the radio pod on the bay header: no I2C0 with a pod fitted; without one, expansion (holes); 4.7k pull-up"),
 }
 
 

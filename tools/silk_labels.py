@@ -343,6 +343,9 @@ def add(b, name):
     elif name == "hub-core":                   # no button: a wire link on SW1's pads 1 and 2
         fp = fps["SW1"]
         L.text_near("sw1", ["SW1: link 1-2 = ON", "SW1: link 1-2 = ON".replace(": ", ":\n")], fp.IsFlipped(), fp_box(fp))
+        L.pin1(fps["J3"])                      # the radio pod's bay header (on hub-core since 2026-12-17)
+        L.text_near("pod", ["RADIO POD", "RADIO\nPOD"], fps["J3"].IsFlipped(), fp_box(fps["J3"]))
+        L.text_near("exp", ["EXPANSION", "EXP"], fps["J2"].IsFlipped(), fp_box(fps["J2"]))
     elif name == "pod":
         L.pin1(fps["J4"])                      # SWD
     elif name == "pod-power":

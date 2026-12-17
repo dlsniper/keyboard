@@ -1,7 +1,7 @@
-"""Hub tower, core section: shell, lid and the radio (carrier hub-radio + pod), M3 session 5.
+"""Hub tower, core section: shell, flat lid and the radio pod on hub-core (M3 session 5; pod on hub-core's own bay header since
+2026-12-17, when the carrier board hub-radio was merged into hub-core).
 
-  HUB_HEIGHT=lid|section|ring HUB_SUPPORT=shelf|tab /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd mech/hub/build_core.py
-  HUB_OPTIONS=1 ... (or exec in the GUI): document "hub_core_options", the variants side by side
+  /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd mech/hub/run_core.py
   output: build/mech/hub/core/ (STL as printed, report.txt); GUI document "hub_core"
 
 Numbers: mech/hub/hub_geom.py. The section model of the whole stack stays mech/hub/build_hub.py.
@@ -11,15 +11,11 @@ core board (screwed seam to the connector section: bosses with through holes at 
 seam, LID_SEAM above the board's top. The lip stands on a 1.4 mm band of the wall (rev 8's lip had nothing under it).
 Lid magnets: two shelves on the rear wall behind the core board, each on a 45 degree wedge (FDM).
 
-Where the pod's extra height comes from (HUB_HEIGHT):
-  lid      the core section is the same with and without the radio; the radio comes with a deeper lid
-  section  the core section itself is taller, one flat lid
-  ring     a ring between the core section and the flat lid
-What carries the carrier (HUB_SUPPORT):
-  shelf    a shelf on the west wall under the carrier's west edge with an open pocket for an M2 nut, and a loose printed
-           sleeve with a nut pocket standing on the core board under the east screw; nothing overhangs the core board
-  tab      (board change) the carrier grows a tab to the core board's west-rear screw and stands there on a standoff
-The pod's far end (it points to the front, 32 mm past its screws) rests on a horn on the west wall.
+Radio: the pod stands front left, level with the Pico, so the one flat lid serves a hub with and without it (until
+2026-12-17: carrier on the expansion header, pod above the Pico, a lid 8 mm deeper, a wall shelf and a nut sleeve).
+It is held by its bay header and two printed posts (pod-post, print two) with an M2 insert in each end: M2 x 6 from below
+through hub-core, M2 x 6 from above through the pod. Its far end (32 mm past the screws, in front of hub-core's front
+edge) rests on a horn on the west wall.
 """
 import math
 import os
@@ -43,8 +39,7 @@ BAND = g.LIP_T + g.LIP_CLR                               # 1.4: wall band that c
 SHELF_T = g.SKIN + g.MAGNET[2] + 0.4 + g.SHELF_FLOOR     # 3.6
 SHELF_D = g.MAGNET[1] + 2 * g.POCKET_CLR + 0.4           # 11.0
 SHELF_L = g.MAGNET[0] + 2 * g.POCKET_CLR + 2.4           # 23.0
-Z_CAR = ZT + g.BAY_GAP                                   # carrier underside
-Z_POD = Z_CAR + g.T_PCB + g.BAY_GAP                      # pod underside
+Z_POD = ZT + g.BAY_GAP                                   # pod underside
 Z_NEED = Z_POD + g.T_PCB + g.POD_TOP + g.RADIO_AIR       # roof underside with the radio
 COL = dict(shell=(0.8, 0.8, 0.85), lid=(0.55, 0.6, 0.8), loose=(0.9, 0.5, 0.1), board=(0.1, 0.45, 0.2), part=(0.25, 0.25, 0.28),
            pod=(0.95, 0.75, 0.1), magnet=(0.7, 0.1, 0.1))
@@ -147,22 +142,24 @@ def lid(z, rim):
 
 
 def H(a, t):
-    return g.CAR_XY[0] - a, g.CAR_XY[1] - t
+    return g.POD_XY[0] - a, g.POD_XY[1] - t
 
 
-def build(height="lid", support="shelf", radio=True):
+def pod_post():
+    """Printed post under a pod screw: an insert hole in each end."""
+    d, depth = g.INSERT
+    return cyl(g.POST_D, 0, 0, 0, g.BAY_GAP).cut(cyl(d, 0, 0, -1, depth)).cut(cyl(d, 0, 0, g.BAY_GAP - depth, g.BAY_GAP + 1))
+
+
+def build(radio=True):
     """Returns parts {name: shape}, refs {name: (shape, colour)}, report lines."""
     parts, refs, rep = {}, {}, []
     z0 = ZC - g.SPLIT
     z1 = ZT + g.LID_SEAM
-    need = Z_NEED - (z1 + g.LID_RIM)                   # extra height for the radio
-    if height == "section":
-        z1 += need
     px0, px1 = H(g.POD_A, 0)[0], H(-g.POD_A, 0)[0]     # pod west / east edge
     py0, py1 = H(0, g.POD_T[1])[1], H(0, g.POD_T[0])[1]  # pod front end (its rear edge) / rear end in the tower
-    pod_gap = [box(-XI - 0.01, px0 + 1.5, py0 - 2, py1 + 2, Z_POD - 4.0, Z_POD + 20)] if radio else []   # no band / lip beside the pod
     # ---- core section
-    top, pockets, magnets = seam_top(z1, pod_gap if height == "section" else [])
+    top, pockets, magnets = seam_top(z1, [])
     sec = tube(z0, z1).fuse(top)
     cuts = list(pockets)
     c = g.LIP_CLR
@@ -187,76 +184,51 @@ def build(height="lid", support="shelf", radio=True):
     refs["core_parts"] = (Part.makeCompound(buttons + [
         box(sx_ - 32.0, sx_ + 32.0, sy_ - g.ESQ_W / 2, sy_ + g.ESQ_W / 2, ZT, ZT + g.ESQ_BODY_H),
         box(px - 25.4, px + 25.4, py + 8.89 - 1.27, py + 8.89 + 1.27, ZT, zp), box(px - 25.4, px + 25.4, py - 8.89 - 1.27, py - 8.89 + 1.27, ZT, zp),
-        box(ex - 6.35, ex + 6.35, ey - 2.54, ey + 2.54, ZT, ZT + (g.BAY_GAP if radio else 8.5))]), "part")
+        box(ex - 6.35, ex + 6.35, ey - 2.54, ey + 2.54, ZT, ZT + 8.5)]), "part")         # expansion header: holes only, its room kept
     refs["pico"] = (box(px - g.PICO[0] / 2, px + g.PICO[0] / 2, py - g.PICO[1] / 2, py + g.PICO[1] / 2, zp, zp + g.PICO[2] + 2.1), "board")
+    hx0, hx1 = H(7.7, 0)[0], H(-7.7, 0)[0]
+    hy0, hy1 = H(0, 9.6)[1], H(0, 4.4)[1]
+    refs["bay_header"] = (box(hx0, hx1, hy0, hy1, ZT, ZT + 2.54 + 6.0), "part")                     # always fitted (pins 6 mm above the body)
+    screws = [H(a, t) for a, t in g.BAY_SCREWS]                                                      # east, west
     if radio:
-        out = list(g.CAR_OUT)
-        if support == "tab":
-            out = [(-52.0, 31.5), (-50.5, 31.5), (-50.5, 16.0), (-39.5, 16.0), (-39.5, 31.5)] + out[1:]
-        car = prism_xy(out, Z_CAR, Z_CAR + g.T_PCB)
-        hx0, hx1 = H(7.7, 0)[0], H(-7.7, 0)[0]
-        hy0, hy1 = H(0, 9.6)[1], H(0, 4.4)[1]
-        refs["carrier"] = (car, "board")
         zt_pod = Z_POD + g.T_PCB
         mx = H(7.0, 0)[0]
-        ux = H(-9.0, 0)[0]
         pod = [box(px0, px1, py0, py1, Z_POD, zt_pod),
-               box(hx0, hx1, hy0, hy1, Z_CAR + g.T_PCB, Z_POD),                                  # bay header and socket
-               box(mx - 5.3, mx + 5.3, py0 + 0.3, py0 + 0.3 + 15.6, zt_pod, zt_pod + 2.05),       # radio module, antenna end to the front
-               box(H(-15.0 + 7.35, 0)[0], H(-15.0, 0)[0], H(0, g.POD_USB_T + 4.47)[1], H(0, g.POD_USB_T - 4.47)[1], zt_pod, zt_pod + g.POD_TOP),   # USB4105 (SMD) on the pod's west edge (2026-11-23): mouth towards the tower's centre
+               box(hx0, hx1, hy0, hy1, ZT + 2.54, Z_POD),                                           # bay socket on the header's body
+               box(mx - 5.3, mx + 5.3, py0 + 0.3, py0 + 0.3 + 15.6, zt_pod, zt_pod + 2.05),          # radio module, antenna end to the front
+               box(H(-15.0 + 7.35, 0)[0], H(-15.0, 0)[0], H(0, g.POD_USB_T + 4.47)[1], H(0, g.POD_USB_T - 4.47)[1], zt_pod, zt_pod + g.POD_TOP),   # USB4105 (SMD) on the pod's west edge: mouth to the east in the tower
                box(H(-5.3, 0)[0], H(-11.7, 0)[0], H(0, g.POD_LEAD_T[1])[1], H(0, g.POD_LEAD_T[0])[1], zt_pod, zt_pod + 2.0)]
-        screws = [H(a, t) for a, t in g.BAY_SCREWS]                                               # west, east
-        pod += [cyl(4.6, x, y, Z_CAR + g.T_PCB, Z_POD).cut(cyl(2.3, x, y, Z_CAR, Z_POD + 1)) for x, y in screws]   # the modules' bay sleeves
+        for x, y in screws:
+            pod[0] = pod[0].cut(cyl(2.2, x, y, Z_POD - 1, zt_pod + 1))
         refs["pod"] = (Part.makeCompound(pod), "pod")
-        (qx, qy), (wx, wy) = screws                                # a = -11.5 is the east one in the tower
-        if support == "shelf":
-            # shelf under the carrier's west edge: ends 0.3 mm outside the core board's edge; narrower beside the bay header's tails
-            e1, e2 = -g.BOARD / 2 - 0.3, hx0 - 0.7
-            th = 3.5
-            sh = prism_xz([(-XI - 0.01, Z_CAR), (e1, Z_CAR), (e1, Z_CAR - th), (-XI - 0.01, Z_CAR - th - (XI + e1))], out[0][1] - 0.5, hy0 - 1.5)
-            sh = sh.fuse(prism_xz([(-XI - 0.01, Z_CAR), (e2, Z_CAR), (e2, Z_CAR - th), (-XI - 0.01, Z_CAR - th - (XI + e2))], hy0 - 1.5, out[-1][1] + 0.5))
-            sec = sec.fuse(sh)
-            cuts += [hexagon(g.NUT[0], wx, wy, Z_CAR - g.NUT[1] - 0.2, Z_CAR + 1), cyl(g.M2_CLEAR, wx, wy, Z_CAR - 8, Z_CAR + 1)]
-            prop = cyl(6.0, qx, qy, ZT, Z_CAR).cut(cyl(g.M2_CLEAR, qx, qy, ZT - 1, Z_CAR + 1)).cut(hexagon(g.NUT[0], qx, qy, Z_CAR - g.NUT[1] - 0.2, Z_CAR + 1))
-            parts["carrier-sleeve"] = prop
-            rep.append(f"carrier: shelf on the west wall to x = {e1:.1f} / {e2:.1f} (core board edge {-g.BOARD / 2:.1f}), top {g.BAY_GAP:.2f} above the core board; "
-                       f"M2 nut pocket at ({wx:.1f}, {wy:.1f}); nut sleeve {g.BAY_GAP:.2f} mm on the core board at ({qx:.1f}, {qy:.1f}); "
-                       f"screws M2 x {2 * g.T_PCB + g.BAY_GAP + g.NUT[1]:.1f} (M2 x 16) through pod, bay sleeve and carrier")
-        else:
-            mxy = g.CORE_XY[1] if g.CORE_XY[1][0] < 0 and g.CORE_XY[1][1] > 0 else (-g.HOLE_X, 20.0)
-            refs["standoff"] = (cyl(4.0, mxy[0], mxy[1], ZT, Z_CAR), "loose")
-            rep.append(f"carrier: tab to the core board's screw at {mxy}, on an M2 standoff {g.BAY_GAP:.2f} mm (11 mm + washer); "
-                       f"tab edge {px - g.PICO[0] / 2 - (-39.5):.1f} mm from the Pico's antenna end; hub-radio is placed and routed again")
-        # horn under the pod's west edge near its far end, behind the antenna area
-        hy = (py0 + 6.0, py0 + 18.0)
-        hx = px0 + 3.0
-        zh = Z_POD - 0.1
-        horn = prism_xz([(-XI - 0.01, zh), (hx, zh), (hx, ZT + 9.0), (-XI - 0.01, ZT + 9.0 - (XI + hx))], *hy)
-        if height != "section":
-            horn = horn.cut(box(-XI - 1, -XI + g.LIP_CLR, hy[0] - 1, hy[1] + 1, z1, zh + 1))      # the lid's (ring's) wall passes outside it
-        sec = sec.fuse(horn)
-        rep.append(f"pod: x {px0:.1f} .. {px1:.1f} ({px0 + XI:.2f} mm from the west wall), y {py0:.2f} .. {py1:.2f}, underside {Z_POD - ZT:.2f}, "
-                   f"USB-C shell top {Z_POD + g.T_PCB + g.POD_TOP - ZT:.2f} above the core board; horn under its west edge y {hy[0]:.1f} .. {hy[1]:.1f}, {hx - px0:.1f} mm wide")
+        refs["pod_screws"] = (Part.makeCompound([cyl(3.8, x, y, zt_pod, zt_pod + 2.0) for x, y in screws]
+                                                + [cyl(3.8, x, y, ZC - 2.0, ZC) for x, y in screws]), "part")   # M2 x 6 heads, above and below
+        refs["pod_posts"] = (Part.makeCompound([pod_post().translated(V(x, y, ZT)) for x, y in screws]), "loose")
+        refs["pod_plug"] = (box(px1 + 0.5, px1 + 35.0, H(0, g.POD_USB_T)[1] - g.PLUG_MOULD[0] / 2, H(0, g.POD_USB_T)[1] + g.PLUG_MOULD[0] / 2,
+                                zt_pod + 1.6 - g.PLUG_MOULD[1] / 2, zt_pod + 1.6 + g.PLUG_MOULD[1] / 2), "loose")   # a cable in the service port, lid off
+        parts["pod-post"] = pod_post().translated(V(*screws[0], ZT))
+    # horn under the pod's west edge: in front of hub-core's front edge (the board drops in past it), behind the antenna area
+    hy = (g.CORE_FRONT_Y - 9.0, g.CORE_FRONT_Y - 1.0)
+    hx, zh = px0 + 3.0, Z_POD - 0.1
+    sec = sec.fuse(prism_xz([(-XI - 0.01, zh), (hx, zh), (hx, zh - 2.0), (-XI - 0.01, zh - 2.0 - (XI + hx))], *hy))
+    if radio:
+        rep.append(f"pod: x {px0:.1f} .. {px1:.1f} ({px0 + XI:.2f} mm from the west wall), y {py0:.2f} .. {py1:.2f} ({py0 - YF:.2f} mm from the front wall), "
+                   f"underside {Z_POD - ZT:.2f}, USB-C shell top {Z_POD + g.T_PCB + g.POD_TOP - ZT:.2f} above the core board; horn under its west edge y {hy[0]:.1f} .. {hy[1]:.1f}, {hx - px0:.1f} mm wide")
+        rep.append(f"pod posts: {g.BAY_GAP:.2f} mm tall, {g.POST_D} mm, at ({screws[0][0]:.1f}, {screws[0][1]:.1f}) and ({screws[1][0]:.1f}, {screws[1][1]:.1f}), an M2 insert in each end; "
+                   f"M2 x 6 from below and from above ({6.0 - g.T_PCB:.1f} mm in the insert)")
     for q in cuts:
         sec = sec.cut(q)
     parts["core-section"] = sec.removeSplitter()
     refs["magnets"] = (Part.makeCompound(magnets), "magnet")
-    # ---- lid(s), ring
-    zl = z1
-    if radio and height == "ring":
-        top, pockets, mg = seam_top(z1 + need, pod_gap)
-        add, cuts, mg2 = seam_bottom(z1, z1 + need)
-        ring = tube(z1, z1 + need).fuse(top).fuse(add)
-        for q in pockets + cuts:
-            ring = ring.cut(q)
-        parts["ring"] = ring.common(box(-XO, XO, g.FRONT_Y, g.REAR_Y, z1, z1 + need + 5)).removeSplitter()
-        zl = z1 + need
-    rim = g.LID_RIM + (need if radio and height == "lid" else 0)
-    name = "lid-radio" if radio and height == "lid" else "lid"
-    parts[name], mg = lid(zl, rim)
-    top_z = zl + rim + g.LID_ROOF
-    rep.insert(0, f"height {height}, support {support}, radio {radio}: section {z0 - ZT:.1f} .. {z1 - ZT:.1f} from the core board's top ({z1 - z0:.1f} mm), "
-               f"lid rim {rim:.1f} + roof {g.LID_ROOF:.1f}; room above the core board {top_z - g.LID_ROOF - ZT:.1f} mm; tower top at {top_z:.1f} mm with {N_BATT} battery modules")
+    # ---- lid: one, with and without the radio
+    parts["lid"], mg = lid(z1, g.LID_RIM)
+    top_z = z1 + g.LID_RIM + g.LID_ROOF
+    room = top_z - g.LID_ROOF - ZT
+    need = Z_NEED - ZT
+    rep.insert(0, f"radio {radio}: section {z0 - ZT:.1f} .. {z1 - ZT:.1f} from the core board's top ({z1 - z0:.1f} mm), "
+               f"lid rim {g.LID_RIM:.1f} + roof {g.LID_ROOF:.1f}; room above the core board {room:.1f} mm, the pod needs {need:.1f}; tower top at {top_z:.1f} mm with {N_BATT} battery modules")
+    if radio and need > room:
+        rep.append(f"CLASH lid / pod: {need - room:.2f} mm short")
     return parts, refs, rep
 
 
@@ -283,7 +255,7 @@ def show(doc, prefix, parts, refs, dx=0.0):
         s.translate(V(dx, 0, 0))
         o.Shape = s
         if getattr(o, "ViewObject", None):
-            col = refs[k][1] if k in refs else ("lid" if k.startswith(("lid", "ring")) else "loose" if k == "carrier-sleeve" else "shell")
+            col = refs[k][1] if k in refs else ("lid" if k == "lid" else "loose" if k == "pod-post" else "shell")
             o.ViewObject.ShapeColor = COL[col]
             o.ViewObject.Transparency = 70 if col == "lid" else 35 if col == "shell" else 0
 
@@ -291,44 +263,33 @@ def show(doc, prefix, parts, refs, dx=0.0):
 def main():
     report = []
     os.makedirs(OUT, exist_ok=True)
-    if os.environ.get("HUB_OPTIONS"):
-        if App.listDocuments().get("hub_core_options"):
-            App.closeDocument("hub_core_options")
-        doc = App.newDocument("hub_core_options")
-        for i, (prefix, kw) in enumerate((("H1_deep_lid__", dict(height="lid")), ("H2_tall_section__", dict(height="section")),
-                                          ("H3_ring__", dict(height="ring")), ("S2_tab__", dict(height="lid", support="tab")),
-                                          ("W_wired__", dict(radio=False)))):
-            parts, refs, rep = build(**kw)
-            show(doc, prefix, parts, refs, 150.0 * i)
-            report += [prefix] + rep + clashes(parts, refs)
-        doc.recompute()
-    else:
-        height, support = os.environ.get("HUB_HEIGHT", "lid"), os.environ.get("HUB_SUPPORT", "shelf")
-        if App.listDocuments().get("hub_core"):
-            App.closeDocument("hub_core")
-        doc = App.newDocument("hub_core")
-        parts, refs, rep = build(height, support)
-        bad = clashes(parts, refs)
-        wired, wrefs, wrep = build(height, support, radio=False)
-        bad += ["wired: " + b for b in clashes(wired, wrefs)]
-        if "lid-radio" in parts:
-            parts["lid"] = wired["lid"]                 # the flat lid for a hub without the radio
-            refs["flat_lid_hidden"] = refs.pop("magnets")
-        show(doc, "", {k: v for k, v in parts.items() if k != "lid" or "lid-radio" not in parts}, {k: v for k, v in refs.items() if k != "flat_lid_hidden"})
-        doc.recompute()
-        report += rep + wrep[:1] + bad
-        for k, s in parts.items():
-            s = s.copy()
-            if k.startswith("lid"):
-                s.rotate(V(0, g.AXIS_Y, s.BoundBox.ZMax), V(1, 0, 0), 180)     # printed roof down
-            s.translate(V(0, 0, -s.BoundBox.ZMin))
-            s.exportStl(os.path.join(OUT, k + ".stl"))
-            bb = s.BoundBox
-            report.append(f"  {k}.stl: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.1f} mm, {s.Volume / 1000:.1f} cm3")
-        report.append(f"{len(bad)} clashes")
+    if App.listDocuments().get("hub_core"):
+        App.closeDocument("hub_core")
+    doc = App.newDocument("hub_core")
+    parts, refs, rep = build()
+    real = {k: v for k, v in refs.items() if k not in ("pod_plug", "pod_posts")}      # the plug only with the lid off; posts stand on the board
+    bad = clashes(parts, real) + [l for l in rep if l.startswith("CLASH")]
+    bad += clashes({"pod_posts": refs["pod_posts"][0], "pod_plug": refs["pod_plug"][0]}, {k: v for k, v in refs.items() if k in ("core_parts", "pico", "bay_header", "core_board")})
+    wired, wrefs, wrep = build(radio=False)
+    bad += ["wired: " + b for b in clashes(wired, wrefs)]
+    show(doc, "", {k: v for k, v in parts.items() if k != "pod-post"}, {k: v for k, v in refs.items() if k != "pod_plug"})
+    doc.recompute()
+    report += rep + wrep[:1] + bad
+    for k, s in parts.items():
+        s = s.copy()
+        if k == "lid":
+            s.rotate(V(0, g.AXIS_Y, s.BoundBox.ZMax), V(1, 0, 0), 180)     # printed roof down
+        s.translate(V(0, 0, -s.BoundBox.ZMin))
+        s.exportStl(os.path.join(OUT, k + ".stl"))
+        bb = s.BoundBox
+        report.append(f"  {k}.stl: {bb.XLength:.1f} x {bb.YLength:.1f} x {bb.ZLength:.1f} mm, {s.Volume / 1000:.1f} cm3" + (" (print two)" if k == "pod-post" else ""))
+    for old in ("lid-radio.stl", "carrier-sleeve.stl", "options.txt"):                # parts that are gone
+        if os.path.exists(os.path.join(OUT, old)):
+            os.remove(os.path.join(OUT, old))
+    report.append(f"{len(bad)} clashes")
     for line in report:
         App.Console.PrintMessage(line + "\n")
-    open(os.path.join(OUT, "options.txt" if os.environ.get("HUB_OPTIONS") else "report.txt"), "w").write("\n".join(report) + "\n")
+    open(os.path.join(OUT, "report.txt"), "w").write("\n".join(report) + "\n")
 
 
 if globals().get("__name__") != "build_core":       # build_tower.py imports this file for its helpers and build()
