@@ -136,6 +136,8 @@ plain plate opening, hood, frame and wires gone; 9 designs, 6 assembled). `left`
 unchanged; joined by tabs with break-off holes, frame on all four sides with fiducials, open in front of both USB-C mouths;
 5 panels, 2 assembled. So 8 uploads, 5 of them assembled. Not chosen: V-cut (left's split edge is slanted), the board
 house drawing the panel, two separate orders.
+**Order decisions (user, 2026-12-17):** white mask on all but `pod-power` (green, Economic assembly); rails on `right`, `hub-conn`
+and `pod` by the board house, with our conditions (spec, "Order decisions"). Open: the questions' answers and the quote.
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
 
@@ -281,7 +283,7 @@ whoever delegates verifies what comes back.
 | D4 | Host USB port: decided, USB-C receptacle with an eFuse (TPS25942A) on `hub-conn`, recessed behind the connector section's rear wall | done |
 | D5 | Retired rev 8 folders: decided, moved to `archive/rev8/` | done |
 | D6 | Board house and assembly: JLCPCB (chosen 2026-11-13) or PCBWay (added as an option by the user, 2026-12-17, a friend uses it); both get the same questions (`docs/board-house-questions.md`), the answers and quotes decide | open, before D7 |
-| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` (and `port-module` until it was merged, 2026-12-17), user, 2026-11-14; plates 1.6 mm; to ask the board house: receptacle hole rules, the panel) | M2 end |
+| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` (and `port-module` until it was merged, 2026-12-17), user, 2026-11-14; plates 1.6 mm; mask, assembly service and rails per board, user, 2026-12-17; to ask the board house: receptacle hole rules, the panel, the rails' conditions) | M2 end |
 | D8 | Tenting, tilt, palm rest: decided 2026-11-14 (spec §2a) | done |
 | D9 | Keymap and layers | M5 |
 | D10 | Key LED type: decided 2026-11-13, SK6812MINI-E chain | done |

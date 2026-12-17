@@ -107,7 +107,32 @@ NO_PART_MPN = ("no part", "bare enig")
 # Assembled counts (user, options UI, 2026-11-25): 2 of 5 on every assembled design (not chosen: one full keyboard,
 # pod 4 / pod-power 3; wired complete with 2 pods). Plates: fallback, not in the order.
 # Solder mask white on every board, black silkscreen (user, options UI then "all white", 2026-11-25; was green).
+# PCB order session 8 (user, options UI, 2026-12-17): white stays on every design but pod-power, which is green with white
+# silkscreen and goes to JLCPCB's Economic assembly. Another colour saves nothing on the key boards (JLCPCB lists the key LED
+# SK6812MINI-E, C5149201, as "Standard Only") nor on hub-conn (1 oz inner copper is a special stack-up, Standard only).
+# Why pod and pod-power differ: Economic's oven is 255 +/- 5 C (not adjustable), Raytac allows 230 - 255 C peak for pod's radio
+# module; Standard is 240 +/- 5 C. Not chosen: both green in Economic, one joint white panel drawn by us, both white in Standard.
+# Rails, fiducials and tooling holes on right, hub-conn and pod: added by the board house (not chosen: drawn by us).
 FINISH, MASK, SILK = "ENIG", "white", "black"
+MASK_OF = {"pod-power": ("green", "white")}      # name: (solder mask, silkscreen), where it is not the default
+# JLCPCB's assembly service of every assembled design (PCBWay has no such split)
+SERVICE = {"left-numpad": "Standard", "right": "Standard", "hub-conn": "Standard", "pod": "Standard", "pod-power": "Economic"}
+# Rails (the break-off frame the assembler's conveyor needs) per design, measured on the board files 2026-12-17
+RAILS = {
+    "right": "added by the board house, 5 mm, on the rear and the front edge (the two long ones). Milled gap of 2 mm and tabs with break-off holes, "
+             "no V-cut (the edges are slanted). Opening of 14 mm in the rear rail in front of the USB-C receptacle J4, whose centre is 13 mm from the "
+             "corner at the split side; it stands 0.53 mm past the edge. Tabs on the rear edge from 21 mm after that corner on, on the front edge "
+             "between 13 and 221 mm from the split-side corner. No tab on the outer short edge (a signal track runs 0.58 mm inside it).",
+    "hub-conn": "added by the board house, 5 mm, only on the two side edges without ports (west and east in the board file). Nothing in front of the "
+                "module ports J4 - J6 (front edge) and the host port J2 (rear edge), which stand about 0.5 mm past their edges: no V-cut and no rail "
+                "there. Tabs not across the two open slots in each side edge and not within 8 mm of the screw holes H1 - H4.",
+    "pod": "added by the board house up to its least size (70 x 70 mm for JLCPCB's Standard assembly), on the west and the east edge (the two long "
+           "ones). Milled gap of 2 mm, no V-cut: the USB-C receptacle J3 is on the west edge, its centre 9.3 mm from the antenna edge; opening of 14 mm in the rail in front of it. Tabs on the west edge 17 to 27 mm or 43 to 48 mm from "
+           "the antenna edge, on the east edge 33 to 48 mm from it. At the antenna edge (rear, beside the radio module U1) no tab, no copper and no "
+           "fiducial, on any layer.",
+    "pod-power": "none (JLCPCB's Economic assembly does not need them). Parts stand up to 0.28 mm from the edge (R10); JLCPCB asks for 2.5 mm: in "
+                 "docs/board-house-questions.md.",
+}
 # Cost study (user, options UI, 2026-11-25): lead-free HASL where no spring-pin target pad or fine-pitch part needs a
 # flat finish (ENIG stays on battery, hub-conn and every 4-layer board); not chosen: per-key LEDs dropped.
 # Wireless was deferred to a second order, then put back into the first order (user, 2026-11-25): SECOND is empty.
@@ -117,6 +142,11 @@ SECOND = set()
 
 def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
+
+
+def mask(name):
+    """(solder mask, silkscreen) of a design."""
+    return MASK_OF.get(name, (MASK, SILK))
 # Panels: name: the boards on it, one of each (user, options UI, 2026-12-17: left and numpad as one panel, mouse bites,
 # drawn by us with tools/pcb_panel.py, frame on all four sides, 5 panels, 2 assembled; board house JLCPCB or PCBWay).
 # A board on a panel is ordered only through it; it is still exported alone (the fallback if a board house refuses the panel).
@@ -129,6 +159,8 @@ ORDER = {"left-numpad": (5, 2), "right": (5, 2),
          "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
     sys.exit("fab.py: ORDER and BARE disagree")
+if set(SERVICE) != {n for n, (_, a) in ORDER.items() if a} or not set(SERVICE) >= set(RAILS) - {"left-numpad"} or not set(MASK_OF) <= set(ORDER):
+    sys.exit("fab.py: SERVICE must name exactly the ordered designs with assembly; RAILS and MASK_OF only ordered designs")
 if set(ORDER) & set(PANEL_OF) or not set(PANELS) <= set(ORDER) or not set(PANEL_OF) <= set(BOARDS) or set(PANELS) & set(BOARDS):
     sys.exit("fab.py: ORDER, PANELS and BOARDS disagree (a board on a panel is ordered only through the panel)")
 
@@ -339,9 +371,14 @@ def export(name):
                  f"Parts: {sum(sides.values())} placed ({', '.join(f'{n} {s}' for s, n in sorted(sides.items())) or 'none'}), {kinds} BOM lines",
                  f"Assembly: {assembly}",
                  "Placement file: KiCad origin and rotations; check every polarised part in the board house's viewer before paying."]
+    mk, sk = mask(name)
     text += [f"Order (user, 2026-11-25" + ("; panel 2026-12-17" if name in PANEL_OF else "") + f"): {order_txt(name)}" +
-             (f"; surface finish {finish(name)}, solder mask {MASK}, {SILK} silkscreen." if name in ORDER or name in PANEL_OF else
-             f"; if ordered: no finish to choose (no copper), solder mask {MASK}.")]
+             (f"; surface finish {finish(name)}, solder mask {mk}, {sk} silkscreen." if name in ORDER or name in PANEL_OF else
+             f"; if ordered: no finish to choose (no copper), solder mask {mk}.")]
+    if name in SERVICE:
+        text += [f"Assembly service (user, 2026-12-17): JLCPCB {SERVICE[name]} assembly."]
+    if name in RAILS:
+        text += [f"Rails: {RAILS[name]}"]
     text += ["", "Notes:"] + [f"- {n}" for n in (PLATE_NOTE if not layers else notes or ["none"])]
     text += ["", f"Checks at export: DRC 0 errors, 0 unconnected" + (", schematic parity 0" if layers else "") + f"; {warnings} warnings."]
     (out / "fab-notes.txt").write_text("\n".join(text) + "\n")
@@ -520,7 +557,8 @@ def export_panel(name):
             "the panel's Fab layers say the same beside the boards.",
             f"Assembly: {' '.join(asm)}",
             "Placement file: KiCad origin and rotations; check every polarised part in the board house's viewer before paying.",
-            f"Order (user, 2026-11-25; panel 2026-12-17): {order_txt(name)}; surface finish {finish(name)}, solder mask {MASK}, {SILK} silkscreen.",
+            f"Order (user, 2026-11-25; panel 2026-12-17): {order_txt(name)}; surface finish {finish(name)}, solder mask {mask(name)[0]}, {mask(name)[1]} silkscreen.",
+            f"Assembly service (user, 2026-12-17): JLCPCB {SERVICE[name]} assembly.",
             "", "Notes:"] + [f"- {n}" for n in notes]
     text += ["", f"Checks at export: tools/pcb_panel.py passed (every copper, mask, paste and silkscreen object and every hole of "
              f"{' and '.join(members)} in the panel, only moved; DRC {len(drc['violations'])} violations, {len(drc['unconnected_items'])} unconnected; "
@@ -576,7 +614,10 @@ def main():
              f"`_all/` holds the gerber zip of every ordered design, one per quote-page upload ({len(uploads)} uploads: {', '.join(uploads)}; "
              f"{sum(1 for n in uploads if ORDER[n][1])} of them assembled), and `all-boards-for-quote.zip` (those designs' folders, this README and the board-house questions: "
              "one file for a quote by email; plates and the boards on a panel left out).",
-             f"Order options (user, options UI, 2026-11-24 / 25): surface finish {FINISH}, lead-free HASL on {', '.join(sorted(HASL))}; solder mask {MASK}, {SILK} silkscreen; "
+             f"Order options (user, options UI, 2026-11-24 / 25): surface finish {FINISH}, lead-free HASL on {', '.join(sorted(HASL))}; solder mask {MASK}, {SILK} silkscreen, except " +
+             ", ".join(f"`{n}` {m}, {k} silkscreen" for n, (m, k) in MASK_OF.items()) + "; "
+             "assembly service (JLCPCB's names; PCBWay has no such split): " + ", ".join(f"`{n}` {v}" for n, v in SERVICE.items()) + "; "
+             "rails, fiducials and tooling holes of `right`, `hub-conn` and `pod` added by the board house (fab-notes.txt, line `Rails`); "
              "quantities in the table.", "",
              "| Board | Per keyboard | Order | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + table +

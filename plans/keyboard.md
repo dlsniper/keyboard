@@ -191,8 +191,18 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   three slanted edges), tabs without holes, the board house drawing the panel (JLCPCB's panel option is for copies of
   one design), two separate orders, rails only at the rear and front. The panel suits the published rules of both
   JLCPCB and PCBWay (D6, open); what is left to ask is in `docs/board-house-questions.md`. Found on the way (JLCPCB's
-  tables, 2026-12-17): Standard assembly takes single boards from 70 x 70 mm, and Economic has no white mask with ENIG,
-  so `pod` and `pod-power` as ordered fit neither as they are (asked there; the mask stays white).
+  tables, 2026-12-17): Standard assembly takes single boards from 70 x 70 mm, and Economic has no white mask with ENIG
+  (decided the same day, next item).
+- **Order decisions (2026-12-17, user, options UI; tables, terms and part pages read at the source):** white mask and black
+  silkscreen on every design **except `pod-power`: green mask, white silkscreen, ENIG, JLCPCB's Economic assembly**, ordered
+  alone, no rails. `left-numpad`, `right`, `hub-conn` and `pod` go to Standard assembly. Reasons: the key LEDs SK6812MINI-E
+  are "Standard Only" at JLCPCB, so no mask colour takes the key boards to Economic; `hub-conn` is Standard by its 1 oz inner
+  copper; `pod` would fit Economic in green, but that oven runs at 255 +/- 5 C and Raytac allows 230 to 255 C for the
+  radio module (Standard: 240 +/- 5 C). Below 70 x 70 mm JLCPCB adds the rails itself in Standard, so `pod` needs no panel.
+  **Rails and fiducials on `right`, `hub-conn` and `pod` are added by the board house**, with our conditions on sides, tabs
+  and receptacles (`tools/fab.py` `RAILS`, `docs/board-house-questions.md` point 6). Not chosen: black or green key boards,
+  both pod boards green, one joint panel of `pod` and `pod-power`, both white, rails drawn by us. PCBWay stays an option
+  (D6, open); it has no Economic / Standard split.
 - **Cable-free modules are a wanted upgrade (user, 2026-11-13), not rev 9's first
   build.** The module's cable connector doubles as a **pod socket**: a later pod
   (its own controller with radio, its own AA pack and converter) plugs in where the
