@@ -1,7 +1,7 @@
 # Split K860-alike, rev 9: hub tower, one Pico 2 W, Go firmware
 
 Three-piece MX keyboard styled on the Logitech ERGO K860: `left` (alphas), `right`
-(alphas + arrows + nav + dial), `numpad`, each cabled to a **hub tower** that is the
+(alphas + arrows + nav + dial, the encoder soldered on it), `numpad`, each cabled to a **hub tower** that is the
 keyboard as far as the host is concerned. Firmware in Go (TinyGo).
 
 **Rev 9.1 (2026-11-13, user):** the hub tower and the AA battery modules are back.
@@ -154,6 +154,27 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   of H5); LED rail 0.80 mm; ESD stubs 0.0 mm; no via in a solder pad; DRC 0 errors, 0 warnings, parity 0, 0 unconnected.
   `tools/power_path.py` (numpad 0.8 mm), `tools/esd_stub.py`, `tools/via_in_pad.py` and `tools/check_interconnect.py`
   cover `numpad` too. With it **`port-module` is gone** (board, `tools/pcb_port.py`, its checks, its fab order).
+- **PCB session 6 (2026-12-17, user, options UI; `right`, `plate-right` and the right case shown in KiCad and FreeCAD first): the
+  dial board is merged into `right`.** The encoder is **soldered on the key board** with its **15 mm shaft** (not chosen:
+  20 mm, shaft top 34.5, knob 6 mm above the caps); the plate has a **plain opening**, no hood (not chosen: a printed ring
+  round the encoder); **both dial holes of `plate-right` are gone** (not chosen: the rear one as a real screw into the tray;
+  leaving them open). Found on the way: Bourns measures the shaft from the top of the encoder's body, not from the board, so
+  the old design's shaft top was 36.1 mm, not the 29.6 mm written here before. Now: body top 14.5 mm (1.5 above the plate),
+  shaft top 29.5, cap tops 30.5; an 18 x 15 mm example knob stands 16.5 to 31.5 (knob not chosen; up to about 19 mm diameter
+  fits between the caps).
+  - **`right`**: J3 (JST GH) gone. New: SW111 (Bourns PEC11R-4215F-S0024, through-hole, top side, by hand), D111 (B5819W),
+    R25 / R26 (1 k), C13 / C14 (10 n), U23 (TPD4E1U06 ESD footprint, not fitted, as on the dial board). A / B / C pins to the
+    rear, filter parts behind the dial on the back, diode and U23 under the encoder. Nets as before; expander pins unchanged
+    (U1 GPB3 / GPB4, push switch row 0 column 10). Only copper within 25 mm of the dial changed (`tools/route_keys.py right
+    --dial`, can be run again); every other track of the accepted board is untouched. 0 errors, 0 parity, 0 open, 0 warnings,
+    pours checked by eye.
+  - **`plate-right`**: opening 14.0 x 15.5 mm (was 17.0 x 16.75), 5 holes (was 7), DRC 0.
+  - **Case**: `dial-hood`, `dial-frame`, the five wires, the 7.0 x 1.4 mm wire notch in the tray's rear wall, two M2 screws
+    (M2 x 6, M2 x 10) and two M2 nuts are gone. Clash checks: `right` 69 pairs, `right` with the pod 74, 0 clashes. Tray size
+    unchanged. The push on the knob goes into the tray's support posts under the key board.
+  - **Gone**: `hardware/dial`, its parts of the scripts and checks, its fab order, the JST SM05B-GHS-TB for it. Order: **9
+    designs, 6 of them assembled** (were 10 and 6); bare boards `hub-core`, `battery`, `chain-cap`. D111, R25 / 26, C13 / 14 are
+    now placed by JLC on `right` (2 of 5); the encoder is fitted by hand, one per `right` board (2 for 2 boards).
 - **Cable-free modules are a wanted upgrade (user, 2026-11-13), not rev 9's first
   build.** The module's cable connector doubles as a **pod socket**: a later pod
   (its own controller with radio, its own AA pack and converter) plugs in where the
@@ -176,7 +197,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
 | Matrix (rows x cols), by physical position; final | 6 x 7 | 6 x 11 | 6 x 4 |
 | Reader | 1 x SPI expander (13 pins used) | 2 x SPI expander (17 matrix + 2 dial) | 1 x SPI expander (10 pins) |
 | LEDs (SK6812MINI-E, D10) | 36 | 52 (none under the dial) | 22 |
-| Dial | none | PEC11R, 24 detents, push switch in the matrix, on the separate dial board | none |
+| Dial | none | PEC11R, 24 detents, push switch in the matrix, soldered on the key board (since 2026-12-17; the separate dial board is gone) | none |
 
 - Switches: MX, hotswap sockets **HanElectricity CPG151101S11-2 (JLC C49352235), fitted by JLC (user, 2026-11-15,
   cost session C)**: its drawing equals Kailh's CPG151101S11 dimension for dimension (6.35 x 2.54 mm receptacles,
@@ -250,7 +271,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   a 1.5 mm skin with the M0 test cell's 14.1 mm cut-outs, 15.6 mm square pockets under it for the switch latches,
   pockets for the stabiliser housings and wire (sizes from memory: `PRINT_STAB`, `PRINT_WIRE`), ribs everywhere else
   down to 0.2 mm above the key board, 6 mm bosses at the plate screws standing on the board (no loose spacers; the
-  same M2 x 10). **Same outline, top face and holes as the FR4 plate, so no tray, cover or dial part changed** and
+  same M2 x 10). **Same outline, top face and holes as the FR4 plate, so no tray or cover part changed (the dial's two holes and its opening went with the dial board, 2026-12-17; the printed plate follows `tools/pcb_plate.py`)** and
   either plate fits. Bending stiffness per key pitch at a row of cut-outs (estimate, E = 2 GPa): 75 kN mm2 against
   38 for FR4 1.6 mm and 2.8 for a flat 1.5 mm print. 29 / 62 / 112 g (numpad / left / right). Printed top face
   down, no supports. **`right` (240.6 x 170.2 mm) in one piece, on the H2S** (it fits the CORE One with 4.7 mm to
@@ -264,7 +285,7 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   inner edge (user, 2026-11-14)**, so plate and key board share the strip and front screw places (5 on `left` and
   `right`, 4 on `numpad`); 14.0 mm square switch cut-outs with 0.5 mm corners (Cherry's figure for a machined plate;
   the test cell's 14.1 mm was for FDM), Cherry stabiliser cut-outs with the wire notch on the large-hole side, a slot
-  over the spare-pin header, a 17 mm opening at the dial (provisional until the dial board is mounted, M3). Plate top
+  over the spare-pin header, an opening at the dial (17 mm, provisional, until 2026-12-17; **now 14.0 x 15.5 mm** for the encoder soldered on the key board, no holes of its own). Plate top
   5 mm above the key board. The script checks every cut-out against the routed key board's footprints and stops on
   a mismatch; least web 1.44 mm (switch to stabiliser cut-out). DRC 0 errors, 0 warnings.
 - **Key board outline (M2, user, 2026-11-13):** four straight edges with 3 mm fillets (outer, front parallel to the
@@ -331,19 +352,20 @@ upgradeable; FDM-printed ASA case; parts from Mouser Europe / European distribut
   **palm rest separate and attachable**, one per alpha half, none on the numpad.
 - Feet: four 3M Bumpon recesses (8.4 mm); the tilt bars carry their own.
 - **`left` and `right` (M3 session 3, 2026-11-14)**: the same script; wired trays 154.4 x 169.6 mm (`left`) and
-  246.0 x 175.6 mm (`right`), 14 clash pairs / 26 with the dial, 0 clashes. The bay cover is mirrored on `right`
+  246.0 x 175.6 mm (`right`), 14 clash pairs / 26 with the dial (the dial parts are gone since 2026-12-17), 0 clashes. The bay cover is mirrored on `right`
   (its open side faces the outer end; found: it was built along the whole rear strip). The tilt-bar inserts now keep
   clear of the foot recesses.
-- **Dial on `right` (user, 2026-11-14)**: the key board runs on under the dial and only 3.4 mm lie between key board
+- **Dial on `right` (2026-12-17, PCB session 6: see §2, "PCB session 6")**: the encoder is soldered on the key board, its body top 14.5 mm and
+  shaft top 29.5 mm; the plate has a plain 14.0 x 15.5 mm opening; no board, hood, frame, wires, notch, screws or nuts.
+  **Replaced**: the dial board on the plate, as follows (history, user, 2026-11-14): the key board runs on under the dial and only 3.4 mm lie between key board
   and plate, so **the dial board lies on top of the plate, long end to the rear**, held by **two M2 screws through
   two new holes in `plate-right`** (the dial board's H901 / H902; front M2 x 6 (2026-11-21: an M2 x 5 held 1.4 of the nut's 1.6 mm), rear M2 x 10 through the hood) into
   nuts held by a printed frame between key board and plate (`dial-frame`). The plate's dial opening became
   17.0 x 16.75 mm (encoder pins and lugs; least web 1.25 mm to the front hole; 2.6 mm since 2026-11-23, when the dial board grew 1.4 mm to the front and its front hole moved 1.35 mm, section 3d); `plate-right` re-run by
   `tools/pcb_plate.py` (DRC 0, fab output again); **the key board is not changed**. A printed hood (`dial-hood`,
-  top 22.0, cap tops about 30.5) covers the board's rear end, its plug and the wires; the five wires go to the rear
+  top 22.0, cap tops about 30.5) covered the board's rear end, its plug and the wires; the five wires go to the rear
   wall, down a 7.0 x 1.4 mm notch in its inner face and forward under the key board to J3 (on its underside,
-  17 mm from the edge). Shaft top 29.6 with the 15 mm shaft. Serviced from the top. To check on parts: the GH
-  plug beside the hood's screw pillar (0.3 mm in the model), the encoder's tails in the opening.
+  17 mm from the edge). Shaft top 29.6 with the 15 mm shaft (**wrong**: Bourns measures from the top of the encoder's body, so it was 36.1 mm). Serviced from the top.
 - **Tent base joint (user, 2026-11-14)**: **screwed, four M2 from below** into tray inserts: the two tilt-bar
   inserts and two new ones near the rear edge (in the `left` and `right` trays, both variants; the numpad has
   none). **The base's underside repeats the tray's insert pattern and feet**, so the same tilt bars screw under it.
@@ -1241,7 +1263,7 @@ in the order on the key boards), 2 more placed parts per key board (D2 and a thi
 fabrication (5 boards) is gone and the key boards are 2-layer as before (not priced here).
 
 **Decided by the user (2026-11-15, "all of them" plus the options UI). Applied in `tools/fab.py`:**
-- `hub-core`, `battery`, `chain-cap`, `dial` are ordered **bare** and soldered by hand (`BARE`; `hub-radio` was one until 2026-12-17).
+- `hub-core`, `battery`, `chain-cap` are ordered **bare** and soldered by hand (`BARE`; `hub-radio` and `dial` were too, until 2026-12-17).
 - **MCP23S17 and TPS22918 on the key boards are fitted by hand** (`HAND`: left out of the placement file and BOM;
   bought in Europe; spare assembled boards carry none). JLC had 6 MCP23S17 in stock against 8 needed.
 - **Pod debug header J4 unfitted** (`HAND`), footprint kept; soldered on, or pogo pins held on, for a first flash or
@@ -1319,7 +1341,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   `PICO_XY` (3, 6)** (moved again 2026-12-17, see §3a "PCB session 5") (user, options UI: 9 mm was my estimate and leaves the west-rear screw at 17.8 mm; 11.6 mm is the
   least, 13 gives 21 mm; not chosen: 12 mm, Pico stays with the west screws at y -23 / +34.2, Pico stays with a signed
   exception; a u.FL antenna was asked about: the Pico 2 W has no socket for one). No exception to the screw rule exists on any board (pod-power: H2 moved 1.75 mm west instead, test pads 1.0 mm, 2026-11-23).
-- **Small boards done (screw-seat session, 2026-11-23; user, options UI)**. **Dial**: the decided "move both holes
+- **Small boards done (screw-seat session, 2026-11-23; user, options UI)**. **Dial** (board and both holes gone since 2026-12-17: the history below stays as it was): the decided "move both holes
   about 1.4 mm" could not be done: the front hole would have broken the board's front edge (2.3 mm away; my estimate,
   made without looking at the edge) and the rear hole would have had 0.5 mm of FR4 to the west edge. Chosen instead:
   **the board is 1.4 mm longer at the front (20 x 35.4 mm), H901 1.35 mm forward** (KiCad (110, 100.95); `DIAL_HOLES`
@@ -1349,14 +1371,13 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
   the spare header moved east for a rear lane, which its pin row blocks as placed). All other items in the seats were
   autorouter tracks, gone with the new routing.
 - **One screwdriver (user, 2026-11-23, options UI)**: **every screw is an M2 socket head cap screw (ISO 4762,
-  1.5 mm hex key)**, the dial's two included (its footprint is drawn for an ISO 7380 button head, 1.3 mm key: to
-  change; the front screw's 2.0 mm head under the hood to check). Not chosen: Torx T6, Phillips PH0 pan head. No
+  1.5 mm hex key)**, the dial's two included (until 2026-12-17; the dial's screws are gone with its board). Not chosen: Torx T6, Phillips PH0 pan head. No
   other thread size or head type may enter the design. **The hub's four male / female hex standoffs (4 mm across
   flats) are to be replaced** by a joint in which only screws are turned (not chosen: a printed 4 mm socket in the
   kit, finger-tight and written down); this reopens "Core screws" in 3a: the earlier study found no room for
   inserts beside hub-conn (108 mm in 110 mm) without notching the board or moving hub-core's holes, so it is to be
   drawn again in FreeCAD and put to the user, together with the hub rework above. Not turned by a driver and kept:
-  heat-set inserts (set once), the dial's nuts (held by `dial-frame`).
+  heat-set inserts (set once; the dial's nuts held by `dial-frame` are gone since 2026-12-17).
 - **Hub joint without standoffs (user, 2026-11-23, options UI, drawn in FreeCAD: `mech/hub/joint_options.py`): posts
   through notches.** The connector section's four insert posts rise through four edge notches in hub-conn (about
   7.5 x 15 mm each for a 6.5 mm post at 11.5 mm from the wall) up to the core seam; the core screws (M2 x 14 through
@@ -1405,7 +1426,7 @@ Rules for every board, present and future; both are steps of `tools/all.sh`.
 - Hub tower concept and CAD script (`archive/rev8/mech/hub/build_hub.py`), stacking
   layers, pogo/magnet battery seams, front buttons, expansion port.
 - Battery modules and power path as specified in rev 8.1 (§3).
-- The host port circuit (USB-C receptacle, CC sense, ESD), now on `hardware/hub-conn`; `hardware/dial`; `hardware/lib/kiswitch`; the PEC11R footprint.
+- The host port circuit (USB-C receptacle, CC sense, ESD), now on `hardware/hub-conn`; `hardware/lib/kiswitch`; the PEC11R footprint (`hardware/dial` is gone since 2026-12-17, merged into `right`).
 - Tooling: `tools/schlib.py`, `tools/gen_kicad.py`, `tools/kicad-check.sh`.
 - Mechanical decisions: ASA on FDM, Ruthex M2 inserts, magnet seams, 3M Bumpon feet.
 

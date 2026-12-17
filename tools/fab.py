@@ -42,7 +42,7 @@ PORT_NOTES = ["Port merged into the key board (user, 2026-12-16; numpad 2026-12-
 # name: layers, inner copper oz (None for 2 layers), boards per keyboard, assembly, extra notes
 BOARDS = {
     "left": (2, None, "1", PORT_ASM, PORT_NOTES),
-    "right": (2, None, "1", PORT_ASM + " J3 (dial connector) is on the bottom.", PORT_NOTES),
+    "right": (2, None, "1", PORT_ASM + " The dial encoder SW111 (Bourns PEC11R-4215F-S0024, through-hole) is on the TOP side, soldered by hand after assembly (2026-12-17, the dial board is merged into right); U23 (ESD, TPD4E1U06) is a DNP footprint, not fitted.", PORT_NOTES),
     "numpad": (2, None, "1", PORT_ASM, PORT_NOTES),
     "hub-core": (2, None, "1", "Mostly through-hole (Pico sockets, stack connector, spring pins), by hand; SMD parts on the TOP side. No buttons (cost session B): SW1 = a wire link between pads 1 and 2, SW2 and SW3 unfitted. Since the hub-radio merge (2026-12-17): the 2x6 bay header J3 for the radio pod (with its 10 uF C4) is always fitted; the 2x5 expansion header J2 is NOT fitted, holes only (DNP in the schematic).", []),
     "hub-conn": (4, 1.0, "1",
@@ -60,7 +60,6 @@ BOARDS = {
                 ["Surface finish ENIG (cost session B): the bare target pads on the bottom are spring-pin contacts.",
                  "Pack lines 1.5 mm, their vias 1.5 / 0.9 mm."]),
     "chain-cap": (2, None, "1 per AA module (up to 5)", "No SMD parts: riser pins (Samtec DW-08-09-T-D-496) and the spring-pin strip (Preci-Dip 813-S1-016-10-017101), by hand.", []),
-    "dial": (2, None, "1", "20 x 35.4 mm (rev 9.1: 1.4 mm longer at the front than the rev 8 board; rev 8 boards do not fit the plate's holes).", []),
     "pod": (4, 0.5, "4 (one per key module, one for the hub)",
             "All SMD parts and the USB-C receptacle (SMD; its four shell legs go through plated slots and are reflowed) on the TOP side; the 2x6 socket J1 on the BOTTOM side, by hand.",
             ["Radio module Raytac MDBT50Q-P1MV2 (printed antenna; cost session D, was the -1MV2 with a chip antenna, same pads): no copper on any layer under its antenna end (rule area in the board file); keep it so in panelisation (no rails with copper along the rear edge).",
@@ -82,12 +81,13 @@ BOARDS = {
 # Cost review (user, 2026-11-15): the board house's fixed fees weigh as much as the parts on a one-off, so:
 # BARE = ordered without assembly, the few easy parts soldered by hand; HAND = values left out of the assembler's
 # placement file and BOM on an assembled board (bought in Europe and fitted by hand; the footprints stay).
-BARE = {"hub-core", "battery", "chain-cap", "dial"}
+BARE = {"hub-core", "battery", "chain-cap"}
 HAND = {"left": ("MCP23S17-E/SO", "TPS22918"), "right": ("MCP23S17-E/SO", "TPS22918"), "numpad": ("MCP23S17-E/SO", "TPS22918"),
         "pod": ("SWD",), "hub-conn": ("STACK (ESQ, socket up)", "TPS3840PL36")}
 # Through-hole parts soldered by hand on an assembled board, named by schematic footprint prefix (not by reference):
 # left out of the placement file and BOM, listed in the notes as "by hand".
-HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:",),
+# right's encoder SW111 (footprint keyboard:RotaryEncoder_Bourns_PEC11R; hand soldering, 2026-12-17: dial board merged).
+HAND_FP = {"left": ("Connector_PinHeader_2.54mm:",), "right": ("Connector_PinHeader_2.54mm:", "keyboard:RotaryEncoder_Bourns_PEC11R"),
            "numpad": ("Connector_PinHeader_2.54mm:",),
            "pod": ("Connector_PinSocket_2.54mm:PinSocket_2x06",),
            "pod-power": ("Connector_JST:JST_XH", "Button_Switch_THT:"),
@@ -103,7 +103,7 @@ FINISH, MASK, SILK = "ENIG", "white", "black"
 # Cost study (user, options UI, 2026-11-25): lead-free HASL where no spring-pin target pad or fine-pitch part needs a
 # flat finish (ENIG stays on battery, hub-conn and every 4-layer board); not chosen: per-key LEDs dropped.
 # Wireless was deferred to a second order, then put back into the first order (user, 2026-11-25): SECOND is empty.
-HASL = {"left", "right", "numpad", "hub-core", "dial", "chain-cap"}
+HASL = {"left", "right", "numpad", "hub-core", "chain-cap"}
 SECOND = set()
 
 
@@ -111,7 +111,7 @@ def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
 ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2),
          "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
-         "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0), "dial": (5, 0)}
+         "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
     sys.exit("fab.py: ORDER and BARE disagree")
 

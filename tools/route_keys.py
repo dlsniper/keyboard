@@ -28,6 +28,9 @@ Then: tools/pcb_check.sh left   (DRC with schematic parity)
 3. GND pours on both sides, refilled and saved through kicad-cli; reference texts moved off pads and each
    other (tools/silk_keys.py).
 The strip router's result differs from run to run: if tools/pcb_check.sh reports an open net, place and route again.
+
+`right --dial` (2026-12-17) changes only the dial on the accepted, routed board: its parts are placed again (pcb_keys.DIAL), the
+copper of DIAL_TRACKS / DIAL_VIAS and of DIAL_JOIN is drawn again, the pours are filled; every other track stays as it is.
 """
 import math
 import os
@@ -40,6 +43,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import silk_keys  # noqa: E402
+import pcb_keys  # noqa: E402
 from pcb_keys import BAY, PITCH, RAIL, REAR, REC_A, REC_T, ROOT, frame, meet, rot, strip_frame  # noqa: E402
 
 JAR = Path.home() / ".kicad-mcp/freerouting.jar"
@@ -836,6 +840,105 @@ PORT_FENCE = ((-6.9, 9.4), (11.0, REAR))        # what the strip router must sta
 PORT_OWN_GND = re.compile(r"(?:J4|U2\d|D1)$")  # grounded by the list above, not by stitch()
 
 
+# ---- the dial on `right` (user, 2026-12-17) -----------------------------------------------------------------------------
+# Frame: the dial's key (x, y to the front), parts as in pcb_keys.DIAL. Each channel runs encoder pin -> 1 k -> 10 n
+# on the back; the encoder's pins go to the unfitted ESD array between them; the push switch's diode has its row on the front.
+DIAL_TRACKS = [
+    ("DIAL_A_SW", _B, 0.25, [(2.5, -7.5), (2.5, -10.1)]),
+    ("DIAL_A_SW", _B, 0.25, [(2.5, -7.5), (2.5, -4.35), (1.3, -3.15)]),
+    ("DIAL_B_SW", _B, 0.25, [(-2.5, -7.5), (-2.5, -10.1)]),
+    ("DIAL_B_SW", _B, 0.25, [(-2.5, -7.5), (-2.5, -4.35), (-1.3, -3.15)]),
+    ("DIAL_A", _B, 0.25, [(2.5, -12.1), (5.0, -12.1)]),
+    ("DIAL_B", _B, 0.25, [(-2.5, -12.1), (-5.0, -12.1)]),
+    ("N_R0C10", _B, 0.25, [(2.5, 7.0), (2.5, 4.05), (1.65, 3.2), (1.65, -0.9), (1.3, -1.25)]),
+    ("COL10", _B, 0.25, [(-2.5, 7.0), (-3.6, 5.9), (-3.6, 1.05), (-1.3, -1.25)]),
+    ("ROW0", _B, 0.25, [(-1.65, 3.2), (-2.75, 3.2)]),
+    ("GND", _B, 0.4, [(1.3, -2.2), (0.0, -2.2)]),
+    ("GND", _B, 0.4, [(5.0, -10.0625), (5.0, -8.6)]),
+    ("GND", _B, 0.4, [(-5.0, -10.0625), (-5.0, -8.6)]),
+]
+DIAL_VIAS = [("ROW0", -2.75, 3.2), ("GND", 0.0, -2.2), ("GND", 5.0, -8.6), ("GND", -5.0, -8.6)]
+# ... and the joins to the lanes of the accepted board, only drawn by --dial (a new strip routing finds its own way to the parts)
+DIAL_JOIN = [
+    ("COL10", _B, 0.25, [(-7.085, 9.0), (-8.0, 8.085), (-8.0, -2.701), (-7.085, -3.616)]),      # 0.9 mm aside, past the encoder's lug
+    ("COL10", _B, 0.25, [(-8.0, 7.0), (-2.5, 7.0)]),
+    ("ROW0", _F, 0.25, [(-2.75, 3.2), (-11.95, 3.2)]),
+    ("DIAL_A", _B, 0.25, [(-11.891, -22.77), (-9.403, -20.282), (1.0, -20.282), (2.5, -18.782), (2.5, -12.1)]),
+    ("DIAL_B", _F, 0.25, [(-10.394, -23.938), (-4.5, -23.938), (-2.5, -21.938), (-2.5, -17.3)]),
+    ("DIAL_B", _B, 0.25, [(-2.5, -17.3), (-2.5, -12.1)]),
+]
+DIAL_JOIN_VIAS = [("DIAL_B", -2.5, -17.3)]
+
+
+def dial_key(keys):
+    return next((k for k in keys if k["kind"] == "encoder"), None)
+
+
+def dial_copper(r, keys, join=False):
+    """Draw the dial's copper (locked); checks first that its parts are where the lists expect them."""
+    k = dial_key(keys)
+    if k is None:
+        return
+    by = {}
+    for f in r.b.GetFootprints():
+        for p in f.Pads():
+            by.setdefault(p.GetNetname().lstrip("/"), []).append(r.local(k, p))
+    for n, layer, w, pts in DIAL_TRACKS:
+        if not any(math.dist(q, p) < 0.02 for q in by.get(n, ()) for p in (pts[0], pts[-1])):
+            sys.exit(f"dial: no {n} pad at {pts[0]} or {pts[-1]}; pads near it: {[q for q in by.get(n, ()) if math.dist(q, pts[0]) < 15]}")
+    net = lambda n: r.b.FindNet("GND" if n == "GND" else "/" + n)
+    for n, layer, w, pts in DIAL_TRACKS + (DIAL_JOIN if join else []):
+        r.track(net(n), [r.P(k, *p) for p in pts], w, layer)
+    for n, x, y in DIAL_VIAS + (DIAL_JOIN_VIAS if join else []):
+        r.via(net(n), r.P(k, x, y))
+
+
+def redo_dial(name):
+    """--dial: see the module's text. The parts and the copper of the lists are taken off first, so it can run again."""
+    pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
+    keys, inner_sign, (lines, _, origin, phi, _) = frame(name)
+    k = dial_key(keys)
+    if k is None:
+        sys.exit(f"{name} has no dial")
+    b = pcbnew.LoadBoard(str(pcb))
+    comps = pcb_keys.read_netlist(pcb.with_suffix(".kicad_sch"))
+    mine = {r for r, c in comps.items() if c["key"] == k["id"] or any(n.lstrip("/") in ("DIAL_A_SW", "DIAL_B_SW") for n in c["nets"].values())}
+    mine |= {r for r, c in comps.items() if r.startswith("C") and any(n.lstrip("/") in ("DIAL_A", "DIAL_B") for n in c["nets"].values())}
+    at = lambda p: r0.P(k, *p)
+    r0 = Router(b, keys, inner_sign, origin, phi, lines, name=name)
+    near = lambda q, p: math.dist((MM(q.x), MM(q.y)), at(p)) < 0.01
+    segs = [(n, layer, a, c) for n, layer, w, pts in DIAL_TRACKS + DIAL_JOIN for a, c in zip(pts, pts[1:])]
+    gone = [t for t in b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T and any(
+        t.GetNetname().lstrip("/") == n and t.GetLayer() == layer and near(t.GetStart(), a) and near(t.GetEnd(), c) for n, layer, a, c in segs)]
+    gone += [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and any(
+        t.GetNetname().lstrip("/") == n and near(t.GetPosition(), (x, y)) for n, x, y in DIAL_VIAS + DIAL_JOIN_VIAS)]
+    old = [f for f in b.GetFootprints() if f.GetReference() in mine]
+    refs = {f.GetReference(): (f.Reference().GetPosition(), f.Reference().GetTextAngleDegrees()) for f in old}
+    for x in gone + old:
+        b.Remove(x)
+    if gone or old:                                 # a board that had things removed is read again (next.md, pitfalls)
+        pcbnew.SaveBoard(str(pcb), b)
+        b = pcbnew.LoadBoard(str(pcb))
+    bd = pcb_keys.Board.__new__(pcb_keys.Board)     # a Board on the loaded file, not on an empty one
+    bd.name, bd.path, bd.b, bd.comps, bd.placed, bd.extra = name, pcb, b, comps, {}, 0
+    bd.nets = {str(n): ni for n, ni in b.GetNetInfo().NetsByName().items()}
+    bd.placed = {f.GetReference(): f for f in b.GetFootprints()}
+    errors = pcb_keys.place_dial(bd, keys)
+    if errors:
+        sys.exit("\n".join(errors))
+    b.BuildListOfNets()
+    r = Router(b, keys, inner_sign, origin, phi, lines, name=name)
+    dial_copper(r, keys, join=True)
+    for ref, (pos, ang) in refs.items():            # a reference text stays where the silkscreen pass had put it
+        f = bd.placed[ref]
+        f.Reference().SetPosition(pos); f.Reference().SetTextAngleDegrees(ang)
+    if set(mine) - set(refs):
+        print("new parts:", " ".join(sorted(set(mine) - set(refs))), "(run tools/silk_keys.py for their references)")
+    pcbnew.SaveBoard(str(pcb), b)
+    subprocess.run([CLI, "pcb", "drc", "--refill-zones", "--save-board", "-o", str(ROOT / "build" / "kicad-check" / f"{name}-fill.rpt"), str(pcb)], capture_output=True)
+    print(f"{name}: dial placed, {r.count} segments and vias drawn")
+
+
 def port_parts(b):
     """References of the port's parts on this board (empty: the board has no port)."""
     if not any(f.GetValue().startswith("USB-C 24P") for f in b.GetFootprints()):
@@ -998,6 +1101,8 @@ def stitch(b, lock=False):
             bb = p.GetBoundingBox()
             own = (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())
             c = p.GetPosition()
+            if any(t.GetStart() == c and t.IsLocked() and t.GetNetname() == "GND" for t in b.GetTracks() if t.Type() != pcbnew.PCB_VIA_T):
+                continue                                    # grounded by script already (the dial's parts, dial_copper)
             done = False
             first = []
             if ref.startswith("CL"):                            # the key's "north" is from the +5V pad to the GND pad
@@ -1172,6 +1277,10 @@ def main():
     import json
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     name = args[0]
+    if "--dial" in sys.argv:
+        redo_dial(name)
+        sys.stdout.flush()
+        os._exit(0)
     pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
     b = pcbnew.LoadBoard(str(pcb))
     if len(b.GetTracks()):
@@ -1180,6 +1289,7 @@ def main():
     r = Router(b, keys, inner_sign, origin, phi, lines, FEED_LANE.get(name, FEED_NEAR), name in FEED_BULK, name)
     r.field()
     port_copper(r, name)
+    dial_copper(r, keys)
     print(f"{name}: key field, {r.count} locked segments and vias")
     led_windows(b)
     before = bool(port_parts(b)) and "--strip" in sys.argv

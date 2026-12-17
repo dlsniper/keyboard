@@ -108,6 +108,19 @@ RAIL = {"right": [
     ("R", ("LED_D0", "LED_DIN"), None, -3.9, 2.2, 180),
 ]}
 
+# The dial on `right` (user, 2026-12-17; was hardware/dial on top of the plate): encoder on the key board's front side with a 15 mm
+# shaft, everything else on the back. Dial frame = its key's frame (x, y to the front). The encoder stands turned by 180
+# degrees: A / C / B to the rear (A at x +2.5), S1 (x +2.5) / S2 to the front. Filter parts behind it, diode and the
+# unfitted ESD footprint between its pins. (reference prefix, nets, x, y, angle). Copper: tools/route_keys.py DIAL_TRACKS.
+DIAL = [
+    ("R", ("DIAL_A_SW", "DIAL_A"), 2.5, -11.1, 90),
+    ("C", ("DIAL_A", "GND"), 5.0, -11.1, 270),
+    ("R", ("DIAL_B_SW", "DIAL_B"), -2.5, -11.1, 90),
+    ("C", ("DIAL_B", "GND"), -5.0, -11.1, 270),
+    ("U", ("DIAL_A_SW", "DIAL_B_SW", "N_R0C10", "COL10", "GND"), 0.0, -2.2, 180),
+]
+DIAL_DIODE = (0.0, 3.2, 0)                                      # cathode to the west
+
 # D6 (user, 2026-11-13): JLCPCB makes and assembles. Their 2-layer limits with margin.
 RULES = {"min_clearance": 0.15, "min_track_width": 0.15, "min_via_diameter": 0.5, "min_via_annular_width": 0.13,
          "min_through_hole_diameter": 0.3, "min_hole_to_hole": 0.5, "min_hole_clearance": 0.25,
@@ -228,6 +241,8 @@ class Board:
             fp.SetField(fname, text)
             fp.GetField(fname).SetVisible(False)
         bom = pcbnew.FP_EXCLUDE_FROM_BOM                         # the symbol decides, not the library footprint
+        if c["dnp"]:
+            fp.SetDNP(True)
         fp.SetAttributes(fp.GetAttributes() | bom if c["no_bom"] else fp.GetAttributes() & ~bom)
         if ref.startswith(("LED", "CL", "D")) and c["key"] or ref.startswith("CL"):
             fp.Reference().SetVisible(False)                   # under-key parts: no room for silk; the fab layer names them
@@ -465,6 +480,26 @@ def place_port(bd, at, sb, A, inner_sign):
     return [] if math.dist(a1, want) < 0.01 else [f"{j}: A1 at {a1}, want {want}"]
 
 
+def place_dial(bd, keys):
+    """The dial of `right` (DIAL above); nothing on a board without one. Returns errors."""
+    k = next((k for k in keys if k["kind"] == "encoder"), None)
+    if k is None:
+        return []
+    at = lambda x, y: (k["x"] + rot(x, y, k["rot"])[0], k["y"] + rot(x, y, k["rot"])[1])
+    enc = bd.by_key("SW", k["id"])
+    bd.place(enc, *at(0, 0), 180 - k["rot"])
+    for prefix, nets, x, y, ang in DIAL:
+        got = [r for r in bd.comps if r not in bd.placed and r.rstrip("0123456789") == prefix
+               and sorted(n.lstrip("/") for n in bd.comps[r]["nets"].values() if not n.startswith("unconnected")) == sorted(nets)]
+        if len(got) != 1:
+            sys.exit(f"dial part {prefix} on {nets}: {got}")
+        bd.place(got[0], *at(x, y), ang - k["rot"], back=True)
+    x, y, ang = DIAL_DIODE
+    bd.place(bd.by_key("D", k["id"]), *at(x, y), ang - k["rot"], back=True)
+    want = {(enc, "A"): (2.5, -7.5), (enc, "S2"): (-2.5, 7.0), (bd.by_key("D", k["id"]), "1"): (-1.65, 3.2)}
+    return [f"dial: {r}.{p} at {bd.pad_xy(r, p)}, want {at(*xy)}" for (r, p), xy in want.items() if math.dist(bd.pad_xy(r, p), at(*xy)) > 0.02]
+
+
 def place_strip(bd, lines, origin, phi, inner_sign, keys):
     """Rear strip. Local frame: s along the rear edge from the outer board edge towards the split, t rearwards."""
     at, sb = strip_frame(lines, origin, phi, inner_sign)
@@ -538,11 +573,6 @@ def place_strip(bd, lines, origin, phi, inner_sign, keys):
     c = fp.GetBoundingBox(False).Centre()
     w = at(*want)
     fp.Move(vec(w[0] - pcbnew.ToMM(c.x), w[1] - pcbnew.ToMM(c.y)))
-    # dial connector (right): on the back, in the strip behind the dial
-    for j in (r for r, c in bd.comps.items() if c["value"] == "J_DIAL"):
-        dial = next(k for k in keys if k["kind"] == "encoder")
-        s_dial = inner_sign * rot(dial["x"] - origin[0], dial["y"] - origin[1], -phi)[0]
-        bd.place(j, *at(s_dial + 8.0, 8.0), A, back=True)
     # 220 R in front of the first LED: in the strip behind that key
     first = min((k for k in keys if k.get("led") is not None), key=lambda k: k["led"])
     r220 = bd.find("R", "LED_D0", "LED_DIN")
@@ -648,7 +678,7 @@ def main():
     bd = Board(name, "--force" in sys.argv)
     # corners come as front x outer, outer x rear, rear x inner, inner x front
     draw_outline(bd, corners)
-    errors = place_keys(bd, keys)
+    errors = place_keys(bd, keys) + place_dial(bd, keys)
     sb = place_strip(bd, lines, origin, phi, inner_sign, keys)
     front_holes(bd, lines, corners, front_rot, inner_sign, keys)
     missing = sorted(set(bd.comps) - set(bd.placed))

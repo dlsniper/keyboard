@@ -286,7 +286,7 @@
       "dial": {
         "row": 0,
         "col": 10,
-        "pins": "J_DIAL: DIAL_A, DIAL_B on the right expander U1; push key is a matrix key"
+        "pins": "encoder SW111 on the board: DIAL_A, DIAL_B on the right expander U1; push key is a matrix key"
       },
       "expanders": [
         {

@@ -83,6 +83,8 @@ GROOVE_W, MOUTH_AIR, WALL_MIN = 9.6, 0.3, 1.2   # groove in the wall's inside fa
 PLUG = (12.35, 6.5, 20.0)      # straight plug's overmould (USB Type-C at most), length modelled for the checks
 HEAD = (7.0, 6.2, 18.0, 12.0)  # side-angled plug's head as a box: height on the axis, reach to the split / outer side, length from the mouth
 HDR_BODY, HDR_PIN = 2.54, 8.54  # bay header on the key board: plastic body, pin tops above the board top
+ENC_H, ENC_L, ENC_TAIL = 6.5, 15.0, 3.7   # dial on `right`: Bourns PEC11R-4215F body height, shaft length from the body's top, pin tails below the board's top
+KNOB = (18.0, 15.0, 2.0)       # example knob (bought, not chosen yet): diameter, height, top above the shaft's end
 TILT = (4.0, 7.0)      # negative tilt: screwed-on front foot bars, swappable (user, 2026-11-14); flat = no bar
 BUMP_H = 2.2           # Bumpon height: the bar's underside is the desk plane less its own Bumpons
 BAR_DEPTH = 18.0
@@ -207,7 +209,7 @@ def build(name):
         board = board.cut(cyl(h, 2.2, Z_BOARD - 1, Z_BTOP + 1))
     plate = prism(poly([c(p) for p in d["plate"]["outline"]]), Z_PLATE, Z_PTOP)
     cuts = [prism(poly([c(p) for p in q]), Z_PLATE - 1, Z_PTOP + 1) for q in d["plate"]["cuts"]]
-    cuts += [cyl(h, d["plate"]["hole_d"], Z_PLATE - 1, Z_PTOP + 1) for h in plate_holes + [c(h) for h in d["plate"].get("dial_holes", [])]]
+    cuts += [cyl(h, d["plate"]["hole_d"], Z_PLATE - 1, Z_PTOP + 1) for h in plate_holes]
     plate = plate.cut(Part.makeCompound(cuts))
     hdr = prism(poly([B(-7.7, 4.4), B(7.7, 4.4), B(7.7, 9.6), B(-7.7, 9.6)]), Z_BTOP, Z_PORT)    # header and the pod's socket (pod_case.py)
     bbox = lambda a0, a1, t0, t1, z0, z1: prism(poly([B(min(a0, a1), min(t0, t1)), B(max(a0, a1), min(t0, t1)),
@@ -287,11 +289,6 @@ def build(name):
         tray = tray.fuse(cyl(p, BOSS_D, FLOOR - 0.1, Z_BOARD - POST_GAP)).cut(cyl(p, INSERT_D, -1, FOOT_INSERT))
     for h in holes:
         tray = tray.cut(cyl(h, INSERT_D, Z_BOARD - INSERT_DEPTH, Z_BOARD + 1))
-    dial = next((k for k in d["keys"] if k["kind"] == "encoder"), None)
-    if dial:                                      # the dial's five wires: from the plate down to J3 under the key board, in the rear wall's inner face
-        a_d = aa(c((dial["x"], dial["y"])))
-        tray = tray.cut(prism(poly([B(a_d - 8.5, d["rear"]), B(a_d - 1.5, d["rear"]), B(a_d - 1.5, d["rear"] + CLEAR + 1.4),
-                                    B(a_d - 8.5, d["rear"] + CLEAR + 1.4)]), FLOOR, Z_WALL + 1))
     tw_ = d["rear"] + CLEAR                       # groove (both variants) and, wired, the closed window in the rear wall
     tray = tray.cut(bbox(REC_A - GROOVE_W / 2, REC_A + GROOVE_W / 2, tw_ - 0.5, t_mouth + MOUTH_AIR, FLOOR, Z_WALL + 1))
     if VARIANT != "pod":
@@ -366,47 +363,30 @@ def build(name):
         cover = cover.cut(cyl(s, SCREW_D, Z_PORT_TOP - 1, Z_COVER + 1)).cut(cyl(s, HEAD_D, Z_COVER - HEAD_H, Z_COVER + 1))
     cover = cover.removeSplitter()                # no cable opening (2026-12-16): the plug goes in under the key board
 
-    # ---- dial (right; user, 2026-11-14): the dial board (hardware/dial, 20 x 34 mm) lies on the plate, long end to the
-    # rear; two M2 screws (front M2 x 6, rear M2 x 10 through the hood) into nuts held by a printed frame between key
-    # board and plate; a hood over its rear end, its plug and the wires. Dial frame: x east, y rear, from the encoder.
-    dparts, dref = {}, None
+    # ---- dial (right; user, 2026-12-17): the encoder (Bourns PEC11R-4215F) is soldered on the key board; body through a plain
+    # opening of the plate, no hood, no screws, no wires (until then a board of its own on the plate, under a hood). Bourns measures
+    # the shaft from the body's top face: shaft top = board top + 6.5 + 15. Dial frame: x east, y rear, from the encoder's centre.
+    dial, dref = next((k for k in d["keys"] if k["kind"] == "encoder"), None), None
     if dial:
-        assert abs(dial["rot"]) < 0.01, "the dial parts are drawn for an unrotated dial cell"
+        assert abs(dial["rot"]) < 0.01, "the dial reference is drawn for an unrotated dial cell"
         D = c((dial["x"], dial["y"]))
         dbx = lambda x0, x1, y0, y1, z0, z1: Part.makeBox(x1 - x0, y1 - y0, z1 - z0, D + V(x0, y0, z0))
-        dh = [c(h) for h in d["plate"]["dial_holes"]]          # front (H901), rear (H902)
-        zt = Z_PTOP + 1.6
-        dboard = dbx(-10, 10, -14.1, 21.3, Z_PTOP, zt)          # 20 x 35.4 mm (2026-11-23: 1.4 mm more at the front, H901's screw seat)
-        for h in dh:
-            dboard = dboard.cut(cyl(h, 2.2, Z_PTOP - 1, zt + 1))
-        pins = [dbx(-3.4, 3.4, 6.6, 8.4, Z_PTOP - 2.0, Z_PTOP), dbx(-3.4, 3.4, -7.9, -6.1, Z_PTOP - 2.0, Z_PTOP),
-                dbx(-8.0, -5.2, -1.8, 1.8, Z_PTOP - 2.0, Z_PTOP), dbx(5.2, 8.0, -1.8, 1.8, Z_PTOP - 2.0, Z_PTOP)]
-        dref = Part.makeCompound([dboard, dbx(-6.25, 6.25, -6.7, 6.7, zt, zt + 6.5), cyl(D, 6.0, zt + 6.5, zt + 15.0),
-                                  dbx(-7.4, 3.4, 16.0, 21.0, zt, zt + 4.25),
-                                  cyl(dh[0], 3.8, zt, zt + 2.0)] + pins)      # encoder, 15 mm shaft, plug J901 (1.5 mm west of centre line - 0.5), front screw's socket head
-        zf0, zf1 = Z_BTOP, Z_PLATE - 0.2
-        frame = dbx(-11.3, 11.3, -14.8, 21.4, zf0, zf1).cut(dbx(-8.7, 8.7, -8.2, 8.9, zf0 - 1, zf1 + 1))
-        for h in dh:                              # nut pockets from the plate side (M2 nut: 4.0 across flats, 1.6 high)
-            hexp = Part.Face(Part.makePolygon([h + V(2.37 * math.cos(math.radians(60 * i)), 2.37 * math.sin(math.radians(60 * i)), zf1 - 1.8)
-                                               for i in range(7)])).extrude(V(0, 0, 3))
-            frame = frame.cut(cyl(h, SCREW_D, zf0 - 1, zf1 + 1)).cut(hexp)
-        zh = Z_PTOP + 9.0
-        hood = dbx(-11.6, 11.6, 10.0, 80.0, Z_PTOP + 0.1, zh).common(prism(outer_f, 0, 99))
-        hood = hood.cut(dbx(-10.4, 10.4, 9.0, 80.0, 0, zh - 1.2).common(prism(cavity_f, -1, 99))).cut(prism(outer_f.cut(cavity_f), 0, Z_WALL + 0.2))
-        hood = hood.fuse(cyl(dh[1], 3.6, zt + 0.1, zh - 1.2)).fuse(cyl(dh[1], 6.8, zt + 4.4, zh))
-        hood = hood.cut(cyl(dh[1], SCREW_D, 0, 99)).cut(cyl(dh[1], HEAD_D, zh - HEAD_H, 99)).removeSplitter()
-        dparts = {"dial-hood": hood, "dial-frame": frame.removeSplitter()}
+        z_dial = Z_BTOP + ENC_H + ENC_L                       # shaft top
+        zk = z_dial + KNOB[2]
+        tails = [(x, x, 7.3, 7.7, 2.5 + 0.5) for x in (-2.5, 0.0, 2.5)] + [(x, x, -7.2, -6.8, 1.4 + 0.5) for x in (-2.5, 2.5)]   # A C B rear, S1 S2 front
+        pins = [dbx(x0 - 0.4, x1 + 0.4, y0, y1, Z_BTOP - ENC_TAIL, Z_BTOP + h) for x0, x1, y0, y1, h in tails]
+        pins += [dbx(s * 6.5 - 0.6, s * 6.5 + 0.6, -1.3, 1.3, Z_BTOP - ENC_TAIL, Z_BTOP + 0.6) for s in (-1, 1)]           # lugs, 14.0 across at the tips
+        knob = cyl(D, KNOB[0], zk - KNOB[1], zk).cut(cyl(D, KNOB[0] - 4.0, zk - KNOB[1] - 1, zk - KNOB[1] + 3.0)).cut(cyl(D, 6.1, 0, z_dial + 0.1))
+        dref = Part.makeCompound([dbx(-6.25, 6.25, -6.7, 6.7, Z_BTOP, Z_BTOP + ENC_H), cyl(D, 7.0, Z_BTOP + ENC_H, Z_BTOP + ENC_H + 5.0),
+                                  cyl(D, 6.0, Z_BTOP + ENC_H + 5.0, z_dial), knob] + [p.cut(board) for p in pins])
 
     # ---- printed plate
     pp = d["plate"]["printed"]
     zs = Z_PTOP - pp["thickness"]
     pout = poly([c(p) for p in d["plate"]["outline"]])
-    all_holes = plate_holes + [c(h) for h in d["plate"].get("dial_holes", [])]
     thru = [prism(poly([c(p) for p in q]), Z_BTOP - 1, Z_PTOP + 1) for q in pp["switch"] + pp["other"]]
-    thru += [cyl(h, PRINT_HOLE, Z_BTOP - 1, Z_PTOP + 1) for h in all_holes]
+    thru += [cyl(h, PRINT_HOLE, Z_BTOP - 1, Z_PTOP + 1) for h in plate_holes]
     ribs = prism(pout, Z_BTOP + RIB_GAP, zs).cut([prism(poly([c(p) for p in q]), Z_BTOP - 1, zs) for q in pp["pocket"]])
-    if dial:                                      # the dial frame keeps its place between board and skin
-        ribs = ribs.cut(dbx(-11.6, 11.6, -15.1, 21.7, 0, zs))
     pplate = prism(pout, zs, Z_PTOP).fuse([ribs] + [cyl(h, PRINT_BOSS, Z_BTOP, zs) for h in plate_holes]).cut(thru).removeSplitter()
     turned = pplate.copy(); turned.rotate(V(0, 0, 0), V(1, 0, 0), 180)
     FLAT["plate-print"] = turned                  # top face on the bed, ribs up, no supports
@@ -440,7 +420,6 @@ def build(name):
 
     parts = {"tray": tray, "cover": cover, "plate-print": pplate, "spacers": spacers, "sleeves": sleeves}
     parts.update({k_: v[0] for k_, v in bars.items()})
-    parts.update(dparts)
     refs = {"board": board, "plate": plate, "port": port, "caps": caps}
     refs.update(mref)
     if dref:
@@ -464,8 +443,8 @@ def build(name):
     rep.append(f"{len(holes)} bosses with inserts from the top ({len(plate_holes)} through the plate, 2 in the bay), {len(under)} with inserts from below "
                f"(2 at the front for the tilt bar{', 2 at the rear for the tent base' if rear_boss else ''}), {len(posts)} support posts, 4 feet")
     if dref:
-        rep.append(f"dial: board on the plate {Z_PTOP:.2f}-{zt:.2f}, shaft top {zt + 15.0:.1f} (15 mm shaft), hood top {zh:.1f}; screws M2 x 6 (front) and "
-                   f"M2 x 10 (rear, through the hood) into nuts in the frame ({zf0:.2f}-{zf1:.2f}); wire notch 7.0 x 1.4 mm in the rear wall")
+        rep.append(f"dial: encoder on the key board, body top {Z_BTOP + ENC_H:.2f} ({Z_BTOP + ENC_H - Z_PTOP:.2f} above the plate), shaft top {z_dial:.2f} ({ENC_L:.0f} mm shaft, "
+                   f"measured from the body's top); example knob {KNOB[0]:.0f} x {KNOB[1]:.0f} mm: {zk - KNOB[1]:.2f}-{zk:.2f}; pin tails to {Z_BTOP - ENC_TAIL:.2f}, floor {FLOOR:.2f}")
     rep.append(f"screws: plate M2 x {PLATE_T + (Z_PLATE - Z_BTOP) + PCB_T + 4:.1f} for a full insert (M2 x 10); "
                f"bay M2 x {(Z_COVER - HEAD_H - Z_PORT_TOP) + PORT_T + PORT_GAP + PCB_T + 4:.1f} for a full insert (M2 x 22)"
                + (" (through cover pillar, sleeve and key board)" if VARIANT != "pod" else ""))
@@ -491,12 +470,8 @@ def build(name):
              ("spacers", spacers, "plate", plate), ("spacers", spacers, "board", board), ("tray", tray, "caps", caps)]
     pairs += [(k_, v[0], "tray", parts["tray"]) for k_, v in bars.items()]
     if dref:
-        hood, frame = dparts["dial-hood"], dparts["dial-frame"]
-        pairs += [("plate-print", pplate, "dial-frame", frame), ("plate-print", pplate, "dial-hood", hood), ("plate-print", pplate, "dial", dref),
-                  ("dial-hood", hood, "caps", caps), ("dial-hood", hood, "plate", plate), ("dial-hood", hood, "dial", dref),
-                  ("dial-hood", hood, "tray", tray), ("dial-hood", hood, "cover", cover), ("dial-frame", frame, "board", board),
-                  ("dial-frame", frame, "plate", plate), ("dial-frame", frame, "dial", dref), ("dial-frame", frame, "spacers", spacers),
-                  ("dial", dref, "caps", caps), ("dial", dref, "plate", plate), ("dial", dref, "tray", tray)]
+        pairs += [("plate-print", pplate, "dial", dref), ("dial", dref, "caps", caps), ("dial", dref, "plate", plate), ("dial", dref, "tray", tray),
+                  ("dial", dref, "board", board), ("dial", dref, "spacers", spacers), ("dial", dref, "cover", cover)]
     if VARIANT == "pod":
         pairs = [(na, parts.get(na, a), nb, parts.get(nb, refs.get(nb, b))) for na, a, nb, b in pairs] + extra[0]
         rep += extra[1]
@@ -566,7 +541,7 @@ def build(name):
 
 
 COLOURS = {"tray": (0.25, 0.27, 0.30), "cover": (0.85, 0.45, 0.10), "spacers": (0.9, 0.8, 0.1), "sleeves": (0.9, 0.8, 0.1),
-           "board": (0.05, 0.35, 0.15), "plate": (0.75, 0.70, 0.50), "plate-print": (0.80, 0.25, 0.25), "port": (0.10, 0.45, 0.25), "caps": (0.85, 0.85, 0.88), "dial-hood": (0.85, 0.45, 0.10), "dial-frame": (0.9, 0.8, 0.1), "dial": (0.10, 0.45, 0.25), "tilt4": (0.85, 0.45, 0.10), "tilt7": (0.6, 0.3, 0.1),
+           "board": (0.05, 0.35, 0.15), "plate": (0.75, 0.70, 0.50), "plate-print": (0.80, 0.25, 0.25), "port": (0.10, 0.45, 0.25), "caps": (0.85, 0.85, 0.88), "dial": (0.55, 0.60, 0.70), "tilt4": (0.85, 0.45, 0.10), "tilt7": (0.6, 0.3, 0.1),
            "palm": (0.35, 0.55, 0.75), "tent7-long": (0.85, 0.45, 0.10), "usb": (0.75, 0.75, 0.78), "plug": (0.15, 0.15, 0.15),
            "plug-angled": (0.15, 0.15, 0.15)}
 SHOWN = ("tent7-long",)    # of the pose parts that share a place (tent*, tiltp*), the GUI shows these

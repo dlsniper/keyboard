@@ -8,13 +8,13 @@ or is cheaper (user, 2026-11-25: use both); the Pico 2 W from Farnell or a Raspb
 Stock: JLC's in-stock catalogue of 2026-11-24 (KiCad MCP `download_jlcpcb_database`, cdfer source; file
 `~/Library/Application Support/kicad-mcp/jlcpcb_parts.db`). Prices: none quoted here; check in the cart.
 Order quantities from `tools/fab.py` `ORDER`: every assembled design 2 of 5 (key boards, pod,
-pod-power, hub-conn; user, 2026-11-25; port-module was one of them until 2026-12-17); hub-core, battery, chain-cap, dial bare (hub-radio was bare too until 2026-12-17). **Cost study (user,
+pod-power, hub-conn; user, 2026-11-25; port-module was one of them until 2026-12-17); hub-core, battery, chain-cap bare (hub-radio and dial were bare too until 2026-12-17). **Cost study (user,
 2026-11-25): hand parts for ONE hub set** (the second assembled hub-conn is a spare); pod and pod-power are in
 this first order too (deferred, then put back by the user the same day); Samtec ESQ and DW asked for as free
-samples first. In this first order JLC places about 1,534 parts (right 502, left 354, numpad 236, hub-conn 322, pod-power 64,
+samples first. In this first order JLC places about 1,542 parts (right 510, was 502 until 2026-12-17; left 354, numpad 236, hub-conn 322, pod-power 64,
 pod 56). **Port merge, 2026-12-16 / 17:** `left`, `right` (2026-12-16) and `numpad` (2026-12-17) carry their own USB-C port (17 more placed
 parts per board, 2 assembled each); `port-module` (5 boards, 2 assembled, 15 placed parts and a hand-fitted 2x6 socket each) is no longer ordered:
-11 designs, 6 of them assembled (were 12 and 7). **Hub-radio merge, 2026-12-17:** `hub-radio` (5 bare boards) is merged into `hub-core` and no longer ordered: **10 designs, 6 of them assembled** (were 11 and 6). `hub-core` gains the pod's 2x6 bay header J3 and 10 uF C4; its 2x5 expansion header J2 is not fitted.
+11 designs, 6 of them assembled (were 12 and 7). **Hub-radio merge, 2026-12-17:** `hub-radio` (5 bare boards) is merged into `hub-core` and no longer ordered: **10 designs, 6 of them assembled** (were 11 and 6). `hub-core` gains the pod's 2x6 bay header J3 and 10 uF C4; its 2x5 expansion header J2 is not fitted. **Dial merge, 2026-12-17:** `dial` (5 bare boards) is merged into `right` and no longer ordered: **9 designs, 6 of them assembled** (were 10 and 6). `right` gains the dial's B5819W, 2 x 1k, 2 x 10n (JLC places them, 2 of 5) and a hand-fitted encoder; the JST GH connector is not needed any more.
 
 ## 1. JLC assembly, in JLC stock today
 Everything in `build/fab/<board>/<board>-bom.csv` not named in 2. JLC matches the BOM by value and footprint; in the
@@ -47,7 +47,7 @@ cart, pick the listed part. Numbers found:
 | ST USBLC6-2SC6 | C7519 | Extended | 32,269 |
 | Diodes AP2112K-3.3TRG1 | C51118 | Extended | 12,535 |
 | Sunlord MWSA0402S-2R2MT / -1R5MT | C408335 / C408334 | Extended | 12,375 / 618 |
-| JST SM06B / SM05B-GHS-TB | C133065 / C189896 | Extended | 16,902 / 42,748 |
+| JST SM06B-GHS-TB (SM05B-GHS-TB, C189896, was the dial's; not needed since 2026-12-17) | C133065 | Extended | 16,902 |
 | TI TPS25942ARVCR (host port eFuse, hub-conn) | C181295 | Extended | 2,885 |
 | 1 uF 50 V 0805 CL21B105KBFNNNE (hub-conn, host port input) | C28323 | Basic | not checked |
 | C&K PTS647SM38SMTR2LFS | C2689502 | Extended | 6,799 |
@@ -66,6 +66,12 @@ TPD4E1U06 2 (U21, U22), TVS0500 1 (D1), B5819W 1 more (D2, beside the 52 matrix 
 B5819W +2, resistors 14, capacitors 8. Together with `left`: receptacle 4, AP2112K 4, TPD4E1U06 8, TVS0500 4, B5819W +4, resistors 28, capacitors 16
 for the two merged key boards. Total JLC placed parts then: 502 + 354 + 202 + 322 + 64 + 56 + 30 (port-module) = 1,530 (before this merge
 the text said 1,494, but its own numbers added to 1,496).
+
+**Dial merge, 2026-12-17 (`right`, 2 assembled boards; from `hardware/right/right.kicad_sch` against `git show HEAD:...`, same export and `part_class` rule):**
+per board J3 (JST SM05B-GHS-TB) is gone (-1); new and placed by JLC: D111 B5819W (+1), R25 / R26 1k 0805 (+2), C13 / C14 10n 0805 (+2);
+U23 (TPD4E1U06 footprint) is not fitted and the encoder SW111 is fitted by hand. **+4 a board: 255 (was 251), 510 for 2 (was 502).** Total JLC
+placed parts in the first order: 510 + 354 + 236 + 322 + 64 + 56 = **1,542** (was 1,534). The dial board's own parts (B5819W, 2 x 10n, 2 x 1k, the
+connector, 2 sets) are no longer bought for hand soldering. Confirmed by `tools/fab.py`'s placement file (255 rows).
 
 **Counted for `numpad` (2 assembled boards; 2026-12-17, mine, from the schematic `hardware/numpad/numpad.kicad_sch` against
 `git show HEAD:hardware/numpad/numpad.kicad_sch`, the same `kicad-cli sch export bom --exclude-dnp` and `part_class` rule): 118 parts a board
@@ -102,7 +108,7 @@ The stock figures above (B5819W Basic 384,842; receptacle 49,971) still cover th
 | pod (2) | 2x5 1.27 mm SWD header, Samtec FTSH-105-01 class (only if wanted) | C19191729 (FTSH-105-01-F-DV-K-P: check the -K / -P pegs against the footprint) | 0-2 |
 | pod-power (2) | JST S2B-XH-A | C157931 | 2 |
 | pod-power (2) | C&K OS102011MA1QN1 | C226259 (205 in stock) | 2 |
-| dial (2) | B5819W, 10n 0805 x2, 1k 0805 x2, JST SM05B-GHS-TB, Bourns PEC11R-42xxx-S0024 | C8598, Basic passives, C189896, C143790 (PEC11R-4215F-S0024: check the shaft code) | 2 sets |
+| right (2) | Bourns PEC11R-4215F-S0024 (SW111, encoder, through-hole, top side, by hand; one per `right` board; exact code since 2026-12-17: 15 mm shaft, 24 detents, push switch) | C143790 | 2 |
 | hub-conn (1) | GCT USB4085-GF-A (host receptacle J2, soldered by hand; JLC does not place it) | C7095263 (extended, 4,359 in stock 2026-11-24) | 1 |
 | hub-core (1) | onsemi MBR120VLSFT1G, 10u 0805 x3 (one is C4 of the pod's bay header), 100n 0805, 4.7k 0805 x2, 2x6 header (J3, pod bay), 2 x 1x20 2.54 mm sockets | C223608, Basic passives, generic | 1 set |
 

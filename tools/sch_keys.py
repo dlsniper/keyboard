@@ -11,8 +11,8 @@ Everything per key comes from layout/keys.json (matrix row/col, LED order); noth
 
 Key board: MX hotswap switch + Schottky diode (B5819W) per key (column -> switch -> anode, cathode -> row),
 MCP23S17 expander(s) (SOIC-28) wired to the spec table, 10 k column pull-ups, SK6812MINI-E chain
-behind a TPS22918 load switch (+5V -> +5V_LED), 2x6 bay header, spare-pin header; `right` also has
-J_DIAL to the dial board (same 5-pin pin-out as hardware/dial).
+behind a TPS22918 load switch (+5V -> +5V_LED), 2x6 bay header, spare-pin header; `right` also carries the dial
+itself (dial_on_board; user, 2026-12-17: the separate board hardware/dial and its cable are gone).
 Port (module side, port_on_board): 24-pin USB-C receptacle wired per the module column of the wire plan,
 Rd on CC1/CC2, 3.3 V LDO from VBUS, CS RC filter, all on the key board; the bay header J1 then carries the same
 signals to a pod.
@@ -53,7 +53,7 @@ FP_LDO = "Package_TO_SOT_SMD:SOT-23-5"
 FP_HDR2 = "Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical"
 FP_SOCK2 = "Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Vertical"
 FP_TP = "TestPoint:TestPoint_Pad_D1.5mm"
-FP_DIAL = "Connector_JST:JST_GH_SM05B-GHS-TB_1x05-1MP_P1.25mm_Horizontal"  # as hardware/dial J901
+FP_DIAL = "keyboard:RotaryEncoder_Bourns_PEC11R-4xxxF-Sxxxx_Vertical"
 FP_USBC24 = "keyboard:USB_C_Receptacle_ShouHan_TYPE-C-24P-QCHT"
 
 # ---- spec: plans/keyboard.md section 2 "Key board circuit" and section 1 bay table ----------------
@@ -79,8 +79,9 @@ SPEC = {
 }
 BAY = {1: "+5V", 2: "+5V", 3: "GND", 4: "LED_DIN", 5: "+3V3", 6: "SPARE", 7: "INT", 8: "CS",
        9: "MISO", 10: "MOSI", 11: "GND", 12: "SCK"}
-# J_DIAL = hardware/dial J901 pin-out (1 SW_ROW, 2 ENC_A, 3 GND, 4 ENC_B, 5 SW_COL)
-DIAL_NETS = {"1": "ROW{r}", "2": "DIAL_A", "3": "GND", "4": "DIAL_B", "5": "COL{c}"}
+# the dial's encoder: pin -> net; S1 / S2 are one contact, so either may be the column side (S2: the shorter way on the board)
+ENCODER = {"A": "DIAL_A_SW", "B": "DIAL_B_SW", "C": "GND", "S1": "N_R{r}C{c}", "S2": "COL{c}", "MP": "GND"}
+DIAL_ESD = {"1": "DIAL_A_SW", "6": "DIAL_B_SW", "3": "N_R{r}C{c}", "4": "COL{c}", "2": "GND", "5": None}
 # module receptacle (wire plan, module column), both lanes of each pair tied
 RECEPTACLE = {"SCK": ["B11", "A11"], "GND": ["B10", "A10", "A1", "B1", "A12", "B12", "SH"], "MOSI": ["A2", "B2"],
               "MISO_CONN": ["A3", "B3"], "CS_CONN": ["A6", "B6"], "INT_CONN": ["A7", "B7"], "LED_DIN": ["A8", "B8"],
@@ -131,7 +132,7 @@ def dielectric(value):
 
 class Sheet:
     def __init__(self):
-        self.parts, self.flags, self.notes = [], [], []
+        self.parts, self.flags, self.notes, self.dnp = [], [], [], set()
         self.nr = self.nc = 0
 
     def part(self, *a):
@@ -195,6 +196,28 @@ def port_on_board(s, st, x, y):
     s.r("150", "MISO", "MISO_CONN", st.next())
     s.r("5.1k", "CC1", "GND", st.next())
     s.r("5.1k", "CC2", "GND", st.next())
+
+
+def dial_on_board(s, k, x, y):
+    """The dial of `right` (was hardware/dial until 2026-12-17: the same circuit without the 5-pin cable): Bourns PEC11R with 24
+    detents and push switch, hand-soldered; 1 k + 10 nF per channel (the 10 k pull-ups are in the column pull-ups' row): closed-contact
+    level about 0.30 V (< 0.2 VDD of the MCP23S17), discharge peak 3.3 mA (contact rating 10 mA), rise about 0.2 ms against
+    10 ms or more between edges at 60 RPM. C common to GND; the mounting lugs to GND too, so a discharge into the shaft has a
+    path past the contacts. The push switch is a matrix key with its Schottky diode, references as any key's (SW111, D111).
+    U23 (ESD, four channels on the encoder's side) is a footprint only: fit it if the ESD test asks for it. R and C are drawn last
+    so that nothing else on the board is renumbered."""
+    f = lambda nets: {p: n and n.format(r=k["row"], c=k["col"]) for p, n in nets.items()}
+    sw, d = key_refs(k)
+    s.part(sw, "keyboard:RotaryEncoder_Switch_MP", "PEC11R-4215F-S0024", FP_DIAL, (x, y + 8), f(ENCODER),
+           {"KeyID": k["id"], "MPN": "Bourns PEC11R-4215F-S0024 (24 detents, 24 pulses, push switch, 15 mm flatted shaft measured from the body's top)"})
+    s.part("U23", "keyboard:TPD4E1U06DBV", "TPD4E1U06", FP_TPS, (x + 24, y + 8), f(DIAL_ESD),
+           {"MPN": "TI TPD4E1U06DBVR", "DNP_reason": "fit only if ESD tests need it"})
+    s.dnp.add("U23")
+    for i, ch in enumerate("AB"):
+        s.r("1k", f"DIAL_{ch}_SW", f"DIAL_{ch}", (x + 42 + 8 * i, y + 6))
+        s.c("10n", f"DIAL_{ch}", "GND", (x + 58 + 8 * i, y + 6), v="50V")
+    s.part(d, "Device:D", "B5819W", FP_D, (x + 82, y + 6), f({"1": "ROW{r}", "2": "N_R{r}C{c}"}),
+           {"KeyID": k["id"], "MPN": "Schottky, SOD-123: B5819W (JSCJ, JLC C8598; rows driven high when idle, 20 us from row write to column read)"})
 
 
 def build_key_board(name, mod):
@@ -262,11 +285,8 @@ def build_key_board(name, mod):
     s.part("J2", f"Connector_Generic:Conn_01x{len(spare_pins):02d}", "SPARE", f"Connector_PinHeader_2.54mm:PinHeader_1x{len(spare_pins):02d}_P2.54mm_Vertical",
            (chip_x + 44, y + 11), {str(i + 1): n for i, n in enumerate(spare_pins)}, {"MPN": "generic 1xN 2.54 mm pin header"})
     cx = chip_x + 62
-    if name == "right":
-        d = mod["dial"]
-        s.part("J3", "Connector_Generic:Conn_01x05", "J_DIAL", FP_DIAL, (cx, y + 8),
-               {p: n.format(r=d["row"], c=d["col"]) for p, n in DIAL_NETS.items()}, {"MPN": "JST SM05B-GHS-TB"})
-    s.part("TP1", "Connector:TestPoint", "LED_DOUT", FP_TP, (cx + (22 if name == "right" else 0), y + 8), {"1": "LED_DOUT"}, {})
+    dial_at = (cx, y)
+    s.part("TP1", "Connector:TestPoint", "LED_DOUT", FP_TP, (cx + (98 if mod["dial"] else 0), y + 8), {"1": "LED_DOUT"}, {})
     # ---- passives, LED rail --------------------------------------------------------------------
     py = y + 30
     s.part("U10", "keyboard:TPS22918DBV", "TPS22918", FP_TPS, (24, py + 5),
@@ -290,6 +310,8 @@ def build_key_board(name, mod):
             s.r("10k", "+3V3", n, st.next())
     fy = st.bottom() + 2
     port_on_board(s, Strip(70, fy + 26, 150), 24, fy + 8)
+    if mod["dial"]:
+        dial_on_board(s, mod["dial"], *dial_at)
     int_pull = next((p[0] for p in s.parts if p[2] == "10k" and sorted(p[5].values()) == ["+3V3", "INT"]), None)
     s.flags = [("#FLG01", "+5V", (24, fy)), ("#FLG02", "+3V3", (32, fy)), ("#FLG03", "GND", (40, fy))]
     ymax = fy + 56
@@ -300,8 +322,9 @@ def build_key_board(name, mod):
                 "Matrix diodes are Schottky: a 1N4148 at 0.3 mA leaves the column above the expander's 0.2 VDD input-low limit. "
                 "INTA of every chip is wired to INT (firmware sets open drain before enabling interrupts; pull-up " + f"{int_pull} here" + "); INTB unused."
                 + "\nUSB-C port on this board (2026-12-16, was hardware/port-module): wire plan in spec section 1, module column; D2 keeps the 3.3 V of a pod on J1 out of the regulator U20."
-                + ("\nJ_DIAL pin-out matches hardware/dial J901: 1 ROW, 2 DIAL_A, 3 GND, 4 DIAL_B, 5 COL (the dial push key is a matrix key on the dial board)." if name == "right" else ""))]
-    width = max(X0 + max(cols * CW, per_row * LW), cx + 40) + 6
+                + ("\nDial on this board (2026-12-17, was hardware/dial): PEC11R, 1k + 10n per channel, push switch = matrix key SW111 / D111; U23 is a DNP footprint. "
+                   "Bourns: hand soldering 'not recommended'; see the build guide." if mod["dial"] else ""))]
+    width = max(X0 + max(cols * CW, per_row * LW), cx + (110 if mod["dial"] else 40)) + 6
     height = ymax + 10
     return s, width, height
 
@@ -351,7 +374,7 @@ def pinmap():
                                              "no inputs (rows are outputs): no interrupt used, MIRROR is harmless"))})
         out["modules"][name] = {"rows": m["rows"], "cols": m["cols"], "switches": len(m["switches"]), "leds": len(m["leds"]),
                                 **({"led_current_cap_ma": LED_CAP_MA[name]} if name in LED_CAP_MA else {}),
-                                **({"dial": {"row": m["dial"]["row"], "col": m["dial"]["col"], "pins": "J_DIAL: DIAL_A, DIAL_B on the right expander U1; push key is a matrix key"}} if m["dial"] else {}),
+                                **({"dial": {"row": m["dial"]["row"], "col": m["dial"]["col"], "pins": "encoder SW111 on the board: DIAL_A, DIAL_B on the right expander U1; push key is a matrix key"}} if m["dial"] else {}),
                                 "expanders": chips}
     return out
 
@@ -390,7 +413,7 @@ def generate(name, s, w, h, ref_base):
     sch = schlib.build(name, f"{name} key board",
                        ref_base, s.parts, s.flags, s.notes, paper=paper_for(w, h))
     sch.save(str(sch_path))
-    schlib.post_process(sch_path, set(), {}, {})
+    schlib.post_process(sch_path, s.dnp, {}, {})
     stable = {str(uuid.uuid5(uuid.NAMESPACE_URL, f"keyboard/{name}/{p[0]}")) for p in s.parts}
     normalise_uuids(sch_path, stable)
     schlib.to_current_format(sch_path)
@@ -445,7 +468,7 @@ def verify_key_board(name, mod, sch_path):
     sw = [r for r in comps if re.match(r"SW\d+$", r)]
     di = [r for r in comps if re.match(r"D\d{3}$", r)]     # D1 and D2 belong to the port
     le = [r for r in comps if re.match(r"LED\d+$", r)]
-    exp = len(mod["switches"])
+    exp = len(mod["switches"]) + bool(mod["dial"])           # the dial's push switch has a switch's reference and a diode
     c.eq("switch count", len(sw), exp)
     c.eq("diode count", len(di), exp)
     c.eq("LED count", len(le), len(mod["leds"]))
@@ -497,10 +520,20 @@ def verify_key_board(name, mod, sch_path):
         c.eq(f"bay J1.{p}", c.net("J1", p), n)
     c.eq("spare header nets", sorted(c.net("J2", p) for p in range(1, 1 + len(spare_expected))), sorted(spare_expected))
     c.eq("spare header pin count", sum(1 for r, p in net_of if r == "J2"), len(spare_expected))
-    if name == "right":
-        d = mod["dial"]
-        for p, n in DIAL_NETS.items():
-            c.eq(f"J_DIAL.{p}", c.net("J3", p), n.format(r=d["row"], c=d["col"]))
+    if mod["dial"]:
+        k = mod["dial"]
+        (enc, dd), n_sw = key_refs(k), f"N_R{k['row']}C{k['col']}"
+        for p, n in ENCODER.items():
+            c.eq(f"dial {enc}.{p}", c.net(enc, p), n.format(r=k["row"], c=k["col"]))
+        for p, n in DIAL_ESD.items():
+            if n:
+                c.eq(f"dial U23.{p}", c.net("U23", p), n.format(r=k["row"], c=k["col"]))
+        c.eq("dial diode", [c.net(dd, 1), c.net(dd, 2)], [f"ROW{k['row']}", n_sw])
+        c.eq("dial push net private", sorted(nodes[n_sw]), sorted([(enc, "S1"), (dd, "2"), ("U23", "3")]))
+        for ch, pin in (("A", "A"), ("B", "B")):
+            c.eq(f"dial {ch} series R", [(v, o) for _, v, o in c.partner(enc, pin, "R")], [("1k", f"DIAL_{ch}")])
+            r = c.partner(enc, pin, "R")[0][0]
+            c.eq(f"dial {ch} filter C", [(v, o) for _, v, o in c.partner(r, "2", "C")], [("10n", "GND")])
     # LED chain in keys.json order
     for i, k in enumerate(mod["leds"]):
         ref = f"LED{i + 1}"
@@ -549,7 +582,7 @@ def verify_port_nets(c, j, u, bay, v33):
     c.eq("CS pull-up", sorted((v, o) for _, v, o in c.partner(bay, 8, "R")), [("100k", "+3V3"), ("1k", "CS_CONN")])
     for cc in ("CC1", "CC2"):
         c.eq(f"{cc} Rd", sorted((v, o) for _, v, o in c.partner(j, "A5" if cc == "CC1" else "B5", "R")), [("5.1k", "GND")])
-    arrays = [r for r, v in c.comps.items() if v == "TPD4E1U06"]
+    arrays = [r for r, v in c.comps.items() if v == "TPD4E1U06" and r != "U23"]      # U23: the dial's, not fitted
     c.eq("ESD arrays: each conductor on one channel", sorted(c.net(r, p) for r in arrays for p in (1, 3, 4, 6)),
          sorted(n for n in RECEPTACLE if n not in ("GND", "+5V")))
 
@@ -577,7 +610,7 @@ def main():
             generate(name, s, w, h, 0)
         sw = len(mod["switches"])
         print(f"{name}: {sw} switches, {sw} diodes, {len(mod['leds'])} LEDs from keys.json"
-              + (f" (+ dial push at row {mod['dial']['row']} col {mod['dial']['col']} on the dial board)" if mod["dial"] else ""))
+              + (f" (+ dial push at row {mod['dial']['row']} col {mod['dial']['col']}, the encoder SW111)" if mod["dial"] else ""))
         checks.append(verify_key_board(name, mod, HW / name / f"{name}.kicad_sch"))
     want = pinmap_text()
     if not args.verify:

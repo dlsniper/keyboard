@@ -130,7 +130,8 @@ only after M4 step 2 has proven SPI over the real cable (spec O2).
 **Merges (user, 2026-11-25, cost study).** Done: the host port is on `hub-conn` (the usb-port board is gone);
 `port-module` is merged into `left` and `right` (2026-12-16) and `numpad` (2026-12-17), all on 2 layers; the port-module board, its
 script and its fab order are gone. `hub-radio` is merged into `hub-core` (2026-12-17: the pod stands on `hub-core`, the carrier board, the deep lid
-and its support are gone; 10 designs, 6 assembled). Next PCB session: `dial` into `right`. After it: the left
+and its support are gone; 10 designs, 6 assembled). `dial` is merged into `right` (2026-12-17: encoder soldered on the key board,
+plain plate opening, hood, frame and wires gone; 9 designs, 6 assembled). Next PCB session: the left
 and numpad boards on one panel (details in `next.md`).
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
@@ -153,7 +154,7 @@ Hub boards stay 94 mm.
 spacers, sleeves, tilt bars, two fit-print pieces; the key boards' M2 holes are final as routed. Session 2
 (2026-11-14): the wireless numpad shell (see M3b session 4). Session 3 (2026-11-14): `left` and `right` shells in
 both variants (0 clashes); decided (options UI, FreeCAD): `left` 4 cells and not widened, dial board on the plate
-on two new holes in `plate-right`, tent base screwed with four M2 and repeating the tray's underside, palm rest on
+on two new holes in `plate-right` (gone since 2026-12-17: encoder on the key board), tent base screwed with four M2 and repeating the tray's underside, palm rest on
 a screwed tongue with the pose parts under both, square split-side rail end. Session 4 (2026-11-14): pose parts of `left` / `right` in both variants
 (`mech/case/pose_case.py`, 0 clashes): tent bases 5 and 7 degrees (short and long, `left` lifted to level the split
 edges), palm rest 100 x 26 mm with a pillow top, tilt bars for under it; the tray's tilt bars got a second hole

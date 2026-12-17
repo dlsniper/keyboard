@@ -341,8 +341,8 @@ def build(c, parts, refs, fits):
              ("lid-side", "tray"), ("lid-rear", "tray"), ("lid-side", "cells"), ("lid-rear", "cells"), ("lid-side", "power"),
              ("lid-rear", "power"), ("port", "power"), ("port", "cells"), ("port", "lid-rear"), ("port", "lid-side"), ("power", "cells"),
              ("lid-side", "lid-rear"), ("tray", "port"), ("cover", "tray")]
-    if "dial-hood" in P:
-        names += [("dial-hood", "lid-rear"), ("dial-hood", "cells"), ("dial-hood", "tray")]
+    if "dial" in F:
+        names += [("dial", "lid-rear"), ("dial", "cells"), ("dial", "tray")]
     pairs = [(a, P.get(a, F.get(a)), b, P.get(b, F.get(b))) for a, b in names]
     col_min = 2 * g.SPRING_COL + 3 * (AA - g.AA_LMIN)
     bb = g.prism(R, 0, 1).BoundBox

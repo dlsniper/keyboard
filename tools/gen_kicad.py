@@ -26,7 +26,6 @@ LIBNAME = "keyboard"
 # Rev 9: only the boards still in hardware/. The rev 8 boards live under archive/rev8/ and
 # are not generated, checked or read by any tool; the rev 9 key boards are added at M1.
 PROJECTS = [
-    ("dial", 900, 1.6),
     ("left", 1, 1.6),
     ("right", 1, 1.6),
     ("numpad", 1, 1.6),

@@ -7,8 +7,7 @@ tools/route_keys.py runs this at its end. For a board that is already routed (Ki
     /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 tools/silk_keys.py left
 Then: tools/pcb_check.sh left   (no silk_overlap, no silk_over_copper)
 First it draws the board's labels again (tools/silk_labels.py: name and revision, pin-1 marks, setting and test-pad
-labels), so the tidy treats them as obstacles. `--pcb FILE` works on another file of that board (a copy);
-`--labels-only` leaves the references alone (the dial board, drawn by hand: tools/silk_keys.py dial --labels-only).
+labels), so the tidy treats them as obstacles. `--pcb FILE` works on another file of that board (a copy).
 `--again` (hub and pod boards) shows the hidden references first, so each gets another try at a free spot.
 """
 import math
@@ -158,10 +157,6 @@ def main():
         pcb = Path(sys.argv[sys.argv.index("--pcb") + 1]).resolve()
     b = pcbnew.LoadBoard(str(pcb))
     labels(b, name)
-    if "--labels-only" in sys.argv:                      # a board drawn by hand (dial): its references stay as they are
-        pcbnew.SaveBoard(str(pcb), b, True)              # the board only: the project file stays as it is
-        sys.stdout.flush()
-        os._exit(0)
     keys = name in ("left", "right", "numpad")
     if keys:
         _, _, (lines, _, _, _, _) = frame(name)
