@@ -131,8 +131,11 @@ only after M4 step 2 has proven SPI over the real cable (spec O2).
 `port-module` is merged into `left` and `right` (2026-12-16) and `numpad` (2026-12-17), all on 2 layers; the port-module board, its
 script and its fab order are gone. `hub-radio` is merged into `hub-core` (2026-12-17: the pod stands on `hub-core`, the carrier board, the deep lid
 and its support are gone; 10 designs, 6 assembled). `dial` is merged into `right` (2026-12-17: encoder soldered on the key board,
-plain plate opening, hood, frame and wires gone; 9 designs, 6 assembled). Next PCB session: the left
-and numpad boards on one panel (details in `next.md`).
+plain plate opening, hood, frame and wires gone; 9 designs, 6 assembled). `left` and `numpad` are ordered as one panel,
+`left-numpad` (2026-12-17, user, options UI): drawn by us with `tools/pcb_panel.py` from the two accepted boards, which stay
+unchanged; joined by tabs with break-off holes, frame on all four sides with fiducials, open in front of both USB-C mouths;
+5 panels, 2 assembled. So 8 uploads, 5 of them assembled. Not chosen: V-cut (left's split edge is slanted), the board
+house drawing the panel, two separate orders.
 
 **Exit check:** DRC 0 on all boards, review closed, the user approves the quote.
 
@@ -277,8 +280,8 @@ whoever delegates verifies what comes back.
 | D3 | Module cable and connector: decided 2026-11-13, full-featured USB-C cable, receptacle on a swappable port board in a pod bay; since 2026-12-16 / 17 the receptacle is on the key boards (cost study), the bay takes a pod only | done |
 | D4 | Host USB port: decided, USB-C receptacle with an eFuse (TPS25942A) on `hub-conn`, recessed behind the connector section's rear wall | done |
 | D5 | Retired rev 8 folders: decided, moved to `archive/rev8/` | done |
-| D6 | Board house and assembly: decided 2026-11-13, JLCPCB makes and assembles | done |
-| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` (and `port-module` until it was merged, 2026-12-17), user, 2026-11-14; plates 1.6 mm; to ask JLCPCB: receptacle hole rules) | M2 end |
+| D6 | Board house and assembly: JLCPCB (chosen 2026-11-13) or PCBWay (added as an option by the user, 2026-12-17, a friend uses it); both get the same questions (`docs/board-house-questions.md`), the answers and quotes decide | open, before D7 |
+| D7 | Place the order (already settled for it: inner copper 1 oz on `hub-conn` (and `port-module` until it was merged, 2026-12-17), user, 2026-11-14; plates 1.6 mm; to ask the board house: receptacle hole rules, the panel) | M2 end |
 | D8 | Tenting, tilt, palm rest: decided 2026-11-14 (spec §2a) | done |
 | D9 | Keymap and layers | M5 |
 | D10 | Key LED type: decided 2026-11-13, SK6812MINI-E chain | done |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fab outputs for every board (roadmap M2 step 5): Gerbers, drill files, placement file, BOM and fab notes.
 
-    python3 tools/fab.py [board ...]        # default: all; output in build/fab/<board>/ (generated, not committed)
+    python3 tools/fab.py [board ...]        # default: all boards and panels; output in build/fab/<board>/ (generated, not committed)
 
 Per board: <board>-gerbers.zip (Gerber X2 + Excellon, plated and non-plated holes apart), <board>-cpl.csv
 (placement, JLCPCB column names; none for a board without parts), <board>-bom.csv (from the schematic, grouped;
@@ -10,6 +10,13 @@ MPN where the schematic has one, no distributor numbers: sourcing is done at the
 build/fab/README.md sums them up. The table below is the source of what the board files do not say: copper
 weights, thickness, how many per keyboard, what to ask the board house. A board with DRC errors, open
 connections or a schematic-parity error is not exported.
+
+Panels (user, options UI, 2026-12-17): left and numpad are ordered as ONE design, the panel left-numpad, built and
+checked by tools/pcb_panel.py (run with KiCad's python; skipped when its last run passed and nothing it reads changed
+since). Its files in build/fab/left-numpad/ are made from the panel's board file (Gerbers, drill, assembly drawings) and
+from the two boards' own placement files and BOMs (moved, references prefixed L_ / N_: both boards have an R1). The two
+boards are still exported alone: the panel's files come from them, and they are the fallback if a board house refuses
+the panel. Asking for a panel exports its boards first.
 """
 import csv
 import json
@@ -19,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,20 +117,33 @@ SECOND = set()
 
 def finish(name):
     return "HASL lead-free" if name in HASL else FINISH
-ORDER = {"left": (5, 2), "right": (5, 2), "numpad": (5, 2),
+# Panels: name: the boards on it, one of each (user, options UI, 2026-12-17: left and numpad as one panel, mouse bites,
+# drawn by us with tools/pcb_panel.py, frame on all four sides, 5 panels, 2 assembled; board house JLCPCB or PCBWay).
+# A board on a panel is ordered only through it; it is still exported alone (the fallback if a board house refuses the panel).
+PANELS = {"left-numpad": ("left", "numpad")}
+PANEL_OF = {b: p for p, bs in PANELS.items() for b in bs}
+KICAD_PY = "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"
+HASL |= set(PANELS)
+ORDER = {"left-numpad": (5, 2), "right": (5, 2),
          "hub-conn": (5, 2), "pod": (5, 2), "pod-power": (5, 2),
          "hub-core": (5, 0), "battery": (5, 0), "chain-cap": (5, 0)}
 if {n for n, (_, a) in ORDER.items() if not a} != BARE:
     sys.exit("fab.py: ORDER and BARE disagree")
+if set(ORDER) & set(PANEL_OF) or not set(PANELS) <= set(ORDER) or not set(PANEL_OF) <= set(BOARDS) or set(PANELS) & set(BOARDS):
+    sys.exit("fab.py: ORDER, PANELS and BOARDS disagree (a board on a panel is ordered only through the panel)")
 
 
 def order_txt(name):
+    if name in PANEL_OF:
+        p = PANEL_OF[name]
+        return f"ordered on the panel {p} ({order_txt(p)})"
     if name not in ORDER:
         return "not in the first order (fallback)"
     n, a = ORDER[name]
+    what = "panels" if name in PANELS else "boards"
     if name in SECOND:
-        return f"second order (wireless, deferred 2026-11-25): {n} boards, " + (f"{a} assembled" if a else "bare (no assembly)")
-    return f"{n} boards, " + (f"{a} assembled" if a else "bare (no assembly)")
+        return f"second order (wireless, deferred 2026-11-25): {n} {what}, " + (f"{a} assembled" if a else "bare (no assembly)")
+    return f"{n} {what}, " + (f"{a} assembled" if a else "bare (no assembly)")
 PLATE_NOTE = ["FALLBACK, not in the first order (user, 2026-11-15): the first plates are printed in ASA "
               "(mech/case/build_case.py, part plate-print); this FR4 plate is ordered only if the printed one fails.",
               "Switch plate: FR4, 1.6 mm (user, 2026-11-14), NO COPPER on either side; order as a plain 2-layer board. "
@@ -211,17 +232,10 @@ def check(name, pcb, work):
     return bad, len(d["violations"]) - len(err)
 
 
-def export(name):
-    layers, inner, count, assembly, notes = BOARDS[name]
-    pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
-    out = OUT / name
-    shutil.rmtree(out, ignore_errors=True)
+def gerbers(name, pcb, out, layers):
+    """<name>-gerbers.zip in out (Gerber X2 + Excellon); returns the bounding box size from the job file."""
     g = out / "gerbers"
     g.mkdir(parents=True)
-    (errors, opens, parity), warnings = check(name, pcb, out)
-    if errors or opens or parity:
-        shutil.rmtree(out)
-        return f"{name}: NOT exported: {errors} DRC errors, {opens} unconnected, {parity} parity"
     cu = {0: [], 2: ["F.Cu", "B.Cu"], 4: ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]}[layers]
     plot = cu + (["F.Paste", "B.Paste"] if layers else []) + ["F.SilkS", "B.SilkS", "F.Mask", "B.Mask", "Edge.Cuts"]
     run("pcb", "export", "gerbers", "--output", str(g) + "/", "--layers", ",".join(plot), "--subtract-soldermask", pcb)
@@ -236,11 +250,34 @@ def export(name):
         for p in files:
             z.write(p, p.name)
     shutil.rmtree(g)
-    if layers:      # assembly drawings: the fab layer names every part inside its outline, also those with no silk reference
-        for side, more in (("top", ()), ("bottom", ("--mirror",))):     # (dense boards hide them; user, 2026-11-24)
-            run("pcb", "export", "pdf", "--output", out / f"{name}-assembly-{side}.pdf", "--layers",
-                f"{'F' if side == 'top' else 'B'}.Fab,Edge.Cuts", "--black-and-white", "--mode-single", "--ev", "--scale", "0", *more, pcb)   # --ev: no values, the BOM has them;
-            # --scale 0: fitted to the A4 page (at 1:1 the key boards, mirrored, ran off the page: left's bottom drawing was cut; 2026-11-24)
+    return size
+
+
+def drawings(name, pcb, out):
+    """Assembly drawings: the fab layer names every part inside its outline, also those with no silk reference
+    (dense boards hide them; user, 2026-11-24)."""
+    for side, more in (("top", ()), ("bottom", ("--mirror",))):
+        run("pcb", "export", "pdf", "--output", out / f"{name}-assembly-{side}.pdf", "--layers",
+            f"{'F' if side == 'top' else 'B'}.Fab,Edge.Cuts", "--black-and-white", "--mode-single", "--ev", "--scale", "0", *more, pcb)   # --ev: no values, the BOM has them;
+        # --scale 0: fitted to the A4 page (at 1:1 the key boards, mirrored, ran off the page: left's bottom drawing was cut; 2026-11-24)
+
+
+INFO = {}       # what a panel needs from its boards' export in the same run: {board: {"hand": BOM lines fitted by hand}}
+
+
+def export(name):
+    layers, inner, count, assembly, notes = BOARDS[name]
+    pcb = ROOT / "hardware" / name / f"{name}.kicad_pcb"
+    out = OUT / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    (errors, opens, parity), warnings = check(name, pcb, out)
+    if errors or opens or parity:
+        shutil.rmtree(out)
+        return f"{name}: NOT exported: {errors} DRC errors, {opens} unconnected, {parity} parity"
+    size = gerbers(name, pcb, out, layers)
+    if layers:
+        drawings(name, pcb, out)
     # placement, JLCPCB column names
     sides = {}
     if layers:
@@ -281,9 +318,15 @@ def export(name):
             sys.exit(f"{name}: HAND values / footprints not all in the BOM: {HAND.get(name)} {HAND_FP.get(name)}")
         with bom.open("w", newline="") as f:
             csv.writer(f, quoting=csv.QUOTE_ALL).writerows(l for i, l in enumerate(lines) if not cls.get(i))
+        INFO[name] = {"hand": hand}
         notes = notes + [f"By hand, not in the placement file or the BOM: {l[0]} ({l[1]}, {l[3] or l[2]})" for l in hand]
-        notes = notes + (["ORDER BARE (no assembly): all parts are soldered by hand; the placement file and BOM are the hand list."]
-                         if name in BARE else [f"Assembly of {ORDER[name][1]} of the {ORDER[name][0]} boards; every assembled board carries a full set of parts."])
+        if name in PANEL_OF:
+            p = PANEL_OF[name]
+            notes = notes + [f"Assembled on the panel {p}: {ORDER[p][1]} of the {ORDER[p][0]} panels. This board's own files are the "
+                             "fallback if the board house refuses the panel (then order it alone, as many as the panel)."]
+        else:
+            notes = notes + (["ORDER BARE (no assembly): all parts are soldered by hand; the placement file and BOM are the hand list."]
+                             if name in BARE else [f"Assembly of {ORDER[name][1]} of the {ORDER[name][0]} boards; every assembled board carries a full set of parts."])
     kinds = sum(1 for _ in (out / f"{name}-bom.csv").open()) - 1 if layers else 0
     text = [f"{name}  (keyboard rev 9.1, generated by tools/fab.py)", "",
             f"Boards per keyboard: {count}",
@@ -296,7 +339,8 @@ def export(name):
                  f"Parts: {sum(sides.values())} placed ({', '.join(f'{n} {s}' for s, n in sorted(sides.items())) or 'none'}), {kinds} BOM lines",
                  f"Assembly: {assembly}",
                  "Placement file: KiCad origin and rotations; check every polarised part in the board house's viewer before paying."]
-    text += [f"Order (user, 2026-11-25): {order_txt(name)}" + (f"; surface finish {finish(name)}, solder mask {MASK}, {SILK} silkscreen." if name in ORDER else
+    text += [f"Order (user, 2026-11-25" + ("; panel 2026-12-17" if name in PANEL_OF else "") + f"): {order_txt(name)}" +
+             (f"; surface finish {finish(name)}, solder mask {MASK}, {SILK} silkscreen." if name in ORDER or name in PANEL_OF else
              f"; if ordered: no finish to choose (no copper), solder mask {MASK}.")]
     text += ["", "Notes:"] + [f"- {n}" for n in (PLATE_NOTE if not layers else notes or ["none"])]
     text += ["", f"Checks at export: DRC 0 errors, 0 unconnected" + (", schematic parity 0" if layers else "") + f"; {warnings} warnings."]
@@ -305,38 +349,237 @@ def export(name):
     return (f"| {name} | {count} | {order_txt(name)} | {size['X']:.1f} x {size['Y']:.1f} | {layers or 'none'} | {inner_txt if layers else '-'} | "
             f"{sum(sides.values()) or '-'} | {kinds or '-'} | {warnings} |")
 
+# ---- panels -------------------------------------------------------------------------------------------------------
+def build_panel(name):
+    """Runs tools/pcb_panel.py (KiCad's python) unless its last run passed and nothing it reads changed since. The mark
+    `checks-passed` is written only after a run that passed (here or by tools/all.sh); it is removed before every run,
+    and pcb_panel.py writes the panel file before it checks it, so a failed run always leaves the panel stale."""
+    d = ROOT / "build" / "panel" / name
+    pcb, ok, tool = d / f"{name}.kicad_pcb", d / "checks-passed", ROOT / "tools" / "pcb_panel.py"
+    reads = [tool] + [f for b in PANELS[name] for f in (ROOT / "hardware" / b).glob(f"{b}.kicad_*")
+                      if f.suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru")]
+    made = [pcb, d / "panel.json", d / "drc.json"]
+    if ok.exists() and all(f.exists() for f in made) and ok.stat().st_mtime >= max(f.stat().st_mtime for f in reads + made):
+        return f"{name}: panel unchanged since its last passed run (tools/pcb_panel.py not run again)"
+    ok.unlink(missing_ok=True)
+    r = subprocess.run([KICAD_PY, str(tool)], capture_output=True, text=True, cwd=ROOT)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "pcb_panel.log").write_text(r.stdout + r.stderr)
+    if r.returncode:
+        sys.exit(f"{name}: tools/pcb_panel.py FAILED (exit {r.returncode}); nothing exported for the panel. Its output:\n{r.stdout}{r.stderr}")
+    ok.touch()
+    return f"{name}: tools/pcb_panel.py: {(r.stdout.strip().splitlines() or ['?'])[-1]}"
+
+
+def refs(text):
+    """'C5,C6,CL1-CL3' -> ['C5', 'C6', 'CL1', 'CL2', 'CL3']: kicad-cli writes a run of references as a range."""
+    out = []
+    for part in text.split(","):
+        part = part.strip()
+        m = re.fullmatch(r"([A-Za-z_]+)(\d+)-([A-Za-z_]+)(\d+)", part)
+        if m and m.group(1) == m.group(3) and int(m.group(2)) < int(m.group(4)):
+            out += [f"{m.group(1)}{i}" for i in range(int(m.group(2)), int(m.group(4)) + 1)]
+        elif re.fullmatch(r"[A-Za-z_]+\d+", part):
+            out.append(part)
+        else:
+            sys.exit(f"cannot read the reference {part!r} in {text!r}")
+    return out
+
+
+def footprints(pcb):
+    """[(reference, x nm, y nm, rotation)] of every footprint in a board file (its own position: the first `at` in it)."""
+    out = []
+    for blk in pcb.read_text().split("\n\t(footprint ")[1:]:
+        ref = re.search(r'\(property "Reference" "([^"]*)"', blk).group(1)
+        x, y, r = re.search(r"\(at (-?[\d.]+) (-?[\d.]+)(?: (-?[\d.]+))?\)", blk).groups()
+        out.append((ref, round(float(x) * 1e6), round(float(y) * 1e6), float(r or 0)))
+    return out
+
+
+def export_panel(name):
+    """The panel's order files from its board file and its boards' own placement files and BOMs (exported just before)."""
+    members = PANELS[name]
+    bad = [b for b in members if b not in INFO]
+    if bad:
+        return f"{name}: NOT exported: {', '.join(bad)} not exported in this run"
+    print(build_panel(name))
+    d = ROOT / "build" / "panel" / name
+    pcb, meta = d / f"{name}.kicad_pcb", json.loads((d / "panel.json").read_text())
+    drc = json.loads((d / "drc.json").read_text())
+    if set(meta["boards"]) != set(members):
+        sys.exit(f"{name}: panel.json has {sorted(meta['boards'])}, fab.py's PANELS {members}")
+    off = {b: (meta["boards"][b]["dx"], meta["boards"][b]["dy"]) for b in members}      # mm, the board file's frame (Y down)
+    pre = {b: meta["boards"][b]["prefix"] for b in members}
+    src = (ROOT / "tools" / "pcb_panel.py").read_text()
+    rail, mouth = (float(re.search(k, src, re.M).group(1)) for k in (r"^GAP, RAIL = [\d.]+, ([\d.]+)", r"^MOUTH_W = ([\d.]+)"))
+    out = OUT / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    layers = {BOARDS[b][0] for b in members}
+    if len(layers) != 1 or any(BOARDS[b][1] for b in members):
+        sys.exit(f"{name}: the boards on a panel must have the same copper layers and no inner copper")
+    layers = layers.pop()
+    size = gerbers(name, pcb, out, layers)
+    drawings(name, pcb, out)
+    fail = []
+
+    def need(ok, text):
+        if not ok:
+            fail.append(text)
+
+    # the panel's box: its outer outline is the largest of its own Edge.Cuts polygons (top-level gr_poly; the boards'
+    # windows and the milled slots lie inside it), so the box is the least and greatest x / y of all their points
+    pts = [(float(x), float(y)) for ln in pcb.read_text().split("\n") if ln.startswith("\t(gr_poly") and '(layer "Edge.Cuts")' in ln
+           for x, y in re.findall(r"\(xy (-?[\d.]+) (-?[\d.]+)\)", ln)]
+    x0, y0, x1, y1 = min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)
+    # (the Gerber job's size is the box plus the outline's line width, 0.1 mm, as on every board)
+    need(abs(x1 - x0 - meta["size"][0]) < 0.001 and abs(y1 - y0 - meta["size"][1]) < 0.001 and
+         0 <= size["X"] - (x1 - x0) <= 0.2 and 0 <= size["Y"] - (y1 - y0) <= 0.2,
+         f"panel box {x1 - x0:.3f} x {y1 - y0:.3f} mm, panel.json {meta['size']}, Gerber job {size['X']} x {size['Y']}")
+    # every footprint of every board is in the panel file where panel.json's offset puts it, turned the same; the rest
+    # are the panel's own break-off holes, tooling holes and fiducials
+    have = Counter(footprints(pcb))
+    for b in members:
+        dx, dy = (round(v * 1e6) for v in off[b])
+        for ref, x, y, r in footprints(ROOT / "hardware" / b / f"{b}.kicad_pcb"):
+            k = (ref, x + dx, y + dy, r)
+            need(have[k] > 0, f"{b} {ref}: not in the panel file at its position moved by panel.json's offset")
+            have[k] -= 1
+    own = Counter(re.match(r"[A-Z]+", k[0]).group(0) for k, n in have.items() for _ in range(n))
+    need(set(own) <= {"MB", "TH", "FID"}, f"footprints in the panel file that are neither the boards' nor the panel's own: {own}")
+    # placement: the boards' own rows, moved (Y up in the placement file: a part goes to x + dx, y - dy), prefixed
+    cpl, placed = [], {}
+    for b in members:
+        rows = list(csv.reader((OUT / b / f"{b}-cpl.csv").open()))
+        head, rows = rows[0], rows[1:]
+        placed[b] = len(rows)
+        for r in rows:
+            cpl.append([pre[b] + r[0], *r[1:3], f"{float(r[3]) + off[b][0]:.6f}", f"{float(r[4]) - off[b][1]:.6f}", *r[5:]])
+    with (out / f"{name}-cpl.csv").open("w", newline="") as f:
+        csv.writer(f).writerows([head] + cpl)
+    sides = Counter(r[6] for r in cpl)
+    need(len(cpl) == sum(placed.values()), f"placed parts: panel {len(cpl)}, boards {placed}")
+    outside = [r[0] for r in cpl if not (0 <= float(r[3]) - x0 <= x1 - x0 and 0 <= float(r[4]) + y1 <= y1 - y0)]
+    need(not outside, f"placements outside the panel's box: {outside[:10]}")
+    # BOM: the same part (Comment, Footprint, MPN, Voltage, Dielectric) of both boards on one line
+    lines, order = {}, []
+    for b in members:
+        rows = list(csv.reader((OUT / b / f"{b}-bom.csv").open()))
+        bhead, rows = rows[0], rows[1:]
+        for r in rows:
+            des = refs(r[0])
+            need(len(des) == int(r[6]), f"{b} BOM: {r[0]} is {len(des)} parts, Qty {r[6]}")
+            key = tuple(r[1:6])
+            if key not in lines:
+                lines[key] = []
+                order.append(key)
+            lines[key] += [pre[b] + x for x in des]
+    bom = [[",".join(lines[k]), *k, str(len(lines[k]))] for k in order]
+    with (out / f"{name}-bom.csv").open("w", newline="") as f:
+        csv.writer(f, quoting=csv.QUOTE_ALL).writerows([bhead] + bom)
+    in_bom = [x for r in csv.reader((out / f"{name}-bom.csv").open()) if r[0] != "Designator" for x in r[0].split(",")]
+    in_cpl = [r[0] for r in cpl]
+    need(all(len(r[0].split(",")) == int(r[6]) for r in bom), "panel BOM: Qty is not the number of designators on a line")
+    need(len(in_bom) == len(set(in_bom)) and len(in_cpl) == len(set(in_cpl)), "a designator twice in the panel's BOM or placement file")
+    need(set(in_bom) == set(in_cpl), f"BOM and placement file differ: only in the BOM {sorted(set(in_bom) - set(in_cpl))[:10]}, "
+                                     f"only in the placement file {sorted(set(in_cpl) - set(in_bom))[:10]}")
+    if fail:
+        shutil.rmtree(out)
+        sys.exit(f"{name}: self-checks FAILED, nothing exported for the panel:\n" + "\n".join("  " + t for t in fail))
+    # fab notes
+    hand = {}
+    for b in members:
+        for l in INFO[b]["hand"]:
+            hand.setdefault((l[1], l[3] or l[2]), []).extend(pre[b] + x for x in refs(l[0]))
+    notes = []
+    for b in members:
+        notes += [n for n in BOARDS[b][4] if n not in notes]
+    notes += [f"By hand, not in the placement file or the BOM: {', '.join(v)} ({k[0]}, {k[1]})" for k, v in hand.items()]
+    notes += [f"Assembly of {ORDER[name][1]} of the {ORDER[name][0]} panels; every assembled panel carries a full set of parts of " +
+              " and ".join(members) + "."]
+    asm = []
+    for b in members:
+        asm += [a for a in [BOARDS[b][3]] if a not in asm]
+    one = " + ".join(f"1 {b}" for b in members)
+    warnings = sum(1 for v in drc["violations"] if v["severity"] == "warning")
+    text = [f"{name}  (keyboard rev 9.1, generated by tools/fab.py)", "",
+            f"A PANEL OF {len(members)} DIFFERENT DESIGNS, {one}, made by us (tools/pcb_panel.py): {meta['tabs']} tabs with "
+            f"{own['MB']} break-off holes, frame {rail:g} mm on four sides, {own['FID']} fiducials per side, {own['TH']} tooling holes.",
+            f"Open {mouth:g} mm wide in front of each USB-C receptacle's mouth: keep it open; do not add another rail. "
+            "Deliver in the frame, do not break it apart.",
+            f"Panels per keyboard: 1 ({one})",
+            f"Size: {size['X']:.1f} x {size['Y']:.1f} mm (bounding box, as on the boards; the panel's outline itself {x1 - x0:.2f} x {y1 - y0:.2f} mm, frame included)",
+            "Material: FR4, 1.6 mm finished thickness",
+            f"Copper layers: {layers}",
+            f"Outer copper: {OZ[1.0]}",
+            f"Design rules: {RULES}",
+            f"Parts: {len(cpl)} placed ({', '.join(f'{n} {s}' for s, n in sorted(sides.items()))}; " +
+            ", ".join(f"{b} {placed[b]}" for b in members) + f"), {len(bom)} BOM lines",
+            "References: every designator in the placement file and the BOM carries its board's prefix, " +
+            ", ".join(f"{pre[b]} = {b}" for b in members) + " (both boards have an R1, a C1, ...); "
+            "the panel's Fab layers say the same beside the boards.",
+            f"Assembly: {' '.join(asm)}",
+            "Placement file: KiCad origin and rotations; check every polarised part in the board house's viewer before paying.",
+            f"Order (user, 2026-11-25; panel 2026-12-17): {order_txt(name)}; surface finish {finish(name)}, solder mask {MASK}, {SILK} silkscreen.",
+            "", "Notes:"] + [f"- {n}" for n in notes]
+    text += ["", f"Checks at export: tools/pcb_panel.py passed (every copper, mask, paste and silkscreen object and every hole of "
+             f"{' and '.join(members)} in the panel, only moved; DRC {len(drc['violations'])} violations, {len(drc['unconnected_items'])} unconnected; "
+             f"{warnings} warnings); placed parts = {' + '.join(str(placed[b]) for b in members)}; every designator once in the BOM "
+             "and once in the placement file; every placement inside the panel; Qty = designators on each line."]
+    (out / "fab-notes.txt").write_text("\n".join(text) + "\n")
+    return (f"| {name} | 1 ({one}) | {order_txt(name)} | {size['X']:.1f} x {size['Y']:.1f} | {layers} | - | "
+            f"{len(cpl)} | {len(bom)} | {warnings} |")
+
 
 def main():
-    names = [a for a in sys.argv[1:] if not a.startswith("-")] or list(BOARDS)
-    unknown = [n for n in names if n not in BOARDS]
+    every = list(BOARDS) + list(PANELS)
+    names = [a for a in sys.argv[1:] if not a.startswith("-")] or every
+    unknown = [n for n in names if n not in every]
     if unknown:
         sys.exit(f"unknown board: {unknown}")
+    full = set(names) == set(every)
+    for p in PANELS:            # a panel is made from its boards' files of the same run: they go first
+        if p in names:
+            names = [b for b in PANELS[p] if b not in names] + names
+    names = list(dict.fromkeys(n for n in names if n not in PANELS)) + list(dict.fromkeys(n for n in names if n in PANELS))
     OUT.mkdir(parents=True, exist_ok=True)
-    rows, failed = [], []
+    rows, failed = {}, []
     for n in names:
-        row = export(n)
-        (rows if row.startswith("|") else failed).append(row)
+        row = export_panel(n) if n in PANELS else export(n)
+        if row.startswith("|"):
+            rows[n] = row
+        else:
+            failed.append(row)
         print(row)
-    # All gerber zips of the ordered boards in one folder for the board house's upload (user, 2026-11-25); plates are a
-    # fallback and stay out so they are not ordered by mistake.
+    # README table: a panel's row just above its first board's
+    table = [rows[n] for b in BOARDS for n in ([PANEL_OF[b]] if b in PANEL_OF and PANELS[PANEL_OF[b]][0] == b else []) + [b] if n in rows]
+    uploads = [n for n in ORDER if n in rows]
+    # All gerber zips of the ordered designs in one folder for the board house's upload (user, 2026-11-25); plates are a
+    # fallback and stay out so they are not ordered by mistake; so are the boards on a panel (ordered through the panel).
     ALL = OUT / "_all"
-    if names == list(BOARDS):
+    if full:
         shutil.rmtree(ALL, ignore_errors=True)
     ALL.mkdir(exist_ok=True)
     for n in names:
         z = OUT / n / f"{n}-gerbers.zip"
         if n in ORDER and z.exists():
             shutil.copy2(z, ALL / z.name)
-    if names == list(BOARDS):
+    if full:
+        pan = "; ".join(f"`{p}` = {' + '.join(f'`{b}`' for b in bs)}" for p, bs in PANELS.items())
         (OUT / "README.md").write_text("\n".join(
             ["# Fab outputs, keyboard rev 9.1", "",
              "Generated by `python3 tools/fab.py`; one folder per board with `<board>-gerbers.zip`, `<board>-cpl.csv`,",
              "`<board>-bom.csv`, `fab-notes.txt` and `<board>-assembly-top.pdf` / `-bottom.pdf` (every reference, also those hidden on the silkscreen). All boards: FR4, 1.6 mm, outer copper 1 oz.",
-             "`_all/` holds every ordered board's gerber zip (one per quote-page upload) and `all-boards-for-quote.zip` (every ordered board's folder, this README and the board-house questions: one file for a quote by email; plates left out).",
+             f"Panels (user, options UI, 2026-12-17): {pan}, one design with the same files, built and checked by `tools/pcb_panel.py`; "
+             "references in its placement file and BOM carry the board's prefix (`L_`, `N_`). The boards on a panel are ordered only through it; "
+             "their own folders are the fallback if a board house refuses the panel.",
+             f"`_all/` holds the gerber zip of every ordered design, one per quote-page upload ({len(uploads)} uploads: {', '.join(uploads)}; "
+             f"{sum(1 for n in uploads if ORDER[n][1])} of them assembled), and `all-boards-for-quote.zip` (those designs' folders, this README and the board-house questions: "
+             "one file for a quote by email; plates and the boards on a panel left out).",
              f"Order options (user, options UI, 2026-11-24 / 25): surface finish {FINISH}, lead-free HASL on {', '.join(sorted(HASL))}; solder mask {MASK}, {SILK} silkscreen; "
              "quantities in the table.", "",
              "| Board | Per keyboard | Order | Size (mm) | Copper layers | Inner copper | Parts | BOM lines | DRC warnings |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + rows +
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"] + table +
             ["", "**Not the board house's defaults:** inner copper 1 oz on `hub-conn` (0.5 oz on `pod` and `pod-power`);",
              "the three plates carry no copper and their 1.6 mm thickness is what the switches clip into",
              "(**fallback only**: the first plates are printed in ASA, `build/case/<module>/<module>-plate-print.stl`).",

@@ -2,8 +2,10 @@
 # Every check in one command; one summary line per step, exit 1 if any step fails. Changes no tracked file.
 #   tools/all.sh          file formats, ERC / DRC / self-checks (kicad-check.sh), DRC + parity per routed board
 #                         (pcb_check.sh: 0 errors, 0 parity, 0 unconnected), ESD stubs (esd_stub.py), width of the 5 V feed and the LED rail on left, right and numpad (power_path.py), vias in pads (via_in_pad.py),
-#                         screw seats (screw_clear.py), antenna distance (antenna_clear.py)
-#   tools/all.sh --fab    the same, then the fab outputs of every board (tools/fab.py -> build/fab/)
+#                         screw seats (screw_clear.py), antenna distance (antenna_clear.py), the panel left-numpad (pcb_panel.py:
+#                         built from left and numpad, their copper unchanged in it, DRC; build/panel/left-numpad/)
+#   tools/all.sh --fab    the same, then the fab outputs of every board and panel (tools/fab.py -> build/fab/; it does not
+#                         build the panel again when this run's panel step passed and nothing the panel reads changed since)
 # Full logs: build/all/<step>.log
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -41,6 +43,10 @@ for n in left right numpad; do [[ " ${boards[*]} " == *" $n "* ]] && step "via-i
 # screw seats (7.0 mm round every mounting hole, both outer layers) and antenna distance (20 mm): user, 2026-11-23
 step screw-seats "$PY" "$ROOT/tools/screw_clear.py" "${boards[@]}"
 step antenna "$PY" "$ROOT/tools/antenna_clear.py"
+# left + numpad as one panel (user, options UI, 2026-12-17). The mark checks-passed is written only after a run that passed;
+# tools/fab.py builds the panel again unless the mark is newer than the panel and everything it is made from
+PANEL="$ROOT/build/panel/left-numpad"
+step panel bash -c 'rm -f "$1/checks-passed" && "$2" "$3" && touch "$1/checks-passed"' panel "$PANEL" "$PY" "$ROOT/tools/pcb_panel.py"
 if [ "${1:-}" = "--fab" ]; then
   step fab python3 "$ROOT/tools/fab.py"
 fi

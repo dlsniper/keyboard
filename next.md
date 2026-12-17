@@ -1,10 +1,50 @@
 # Next
 
-State 2026-12-17 (after PCB session 6, dial: **`dial` is merged into `right` (encoder on the key board, 15 mm shaft, plain plate opening, every other track of the accepted board untouched); the `dial` board, its cable, hood, nut frame and two plate holes are gone; `tools/all.sh --fab` all ok; next is left + numpad as one panel**; before it PCB session 5, hub-core: **`hub-radio` is merged into `hub-core` (pod front left on the board itself, level with the Pico; Pico moved to the rear and turned; every track by script); the `hub-radio` board, the deep radio lid, the wall shelf and the nut sleeve are gone; `tools/all.sh --fab` all ok**; before it PCB session 4, numpad: **port-module's circuit is merged into `numpad` (2 layers, as on left), its whole strip drawn by script, no autorouter; the `port-module` board is gone (hardware, scripts, checks, fab order, docs); `tools/all.sh --fab` all ok**; before it PCB session 3, right: **the same merge into `right`** (LED rail switch on the split side of the bay, LED_EN on U1 GPB7); before it PCB session 2, left: **the same merge into `left`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
+State 2026-12-17 (after PCB session 7, panel: **`left` and `numpad` are ordered as one panel, `left-numpad` (248.2 x 178.3 mm, 16 tabs with break-off holes, frame on four sides), built and checked by `tools/pcb_panel.py`; both boards unchanged; PCBWay is an option beside JLCPCB; new estimate about EUR 1,060; the PCB sessions of the cost study are done; `tools/all.sh --fab` all ok; next: mask colour, pod / pod-power below JLCPCB's least size, then the questions and the quote**; before it PCB session 6, dial: **`dial` is merged into `right` (encoder on the key board, 15 mm shaft, plain plate opening, every other track of the accepted board untouched); the `dial` board, its cable, hood, nut frame and two plate holes are gone; `tools/all.sh --fab` all ok**; before it PCB session 5, hub-core: **`hub-radio` is merged into `hub-core` (pod front left on the board itself, level with the Pico; Pico moved to the rear and turned; every track by script); the `hub-radio` board, the deep radio lid, the wall shelf and the nut sleeve are gone; `tools/all.sh --fab` all ok**; before it PCB session 4, numpad: **port-module's circuit is merged into `numpad` (2 layers, as on left), its whole strip drawn by script, no autorouter; the `port-module` board is gone (hardware, scripts, checks, fab order, docs); `tools/all.sh --fab` all ok**; before it PCB session 3, right: **the same merge into `right`** (LED rail switch on the split side of the bay, LED_EN on U1 GPB7); before it PCB session 2, left: **the same merge into `left`**; before it the host-port merge, PCB session 1: **usb-port is merged into hub-conn, TI TPS25942ARVCR eFuse in place of the Kinetic KTS1693, hub-conn routed again, case and docs follow; `tools/all.sh --fab all` all ok**; before it the order and sourcing session; before it the receptacle session: **the obsolete Amphenol 12401548E4-2A is replaced by Shou Han TYPE-C 24P QCHT (JLC C456013) on hub-conn J4-J6 and port-module J1, both boards routed again, 0 warnings; `tools/all.sh --fab` all ok**; before it the sourcing session: **JLC stock looked up, `docs/parts-by-supplier.md`, three Q1/24X variants in the BOM, Amphenol 12401548E4-2A found obsolete: replace it before ordering hub-conn / port-module**; before it the order preparation, D7: **order options chosen (all ENIG, green; quantities below), questions for the board house written (`docs/board-house-questions.md`), `tools/fab.py` carries both; nothing sent or ordered yet**; before it group D: **pod-power VOS by vias, hub-conn AUX_5V 1.0 mm, pod +5V 0.8 mm, three boards routed again, the copper questions before ordering are closed; `tools/all.sh --fab` is all ok**; before it the tidy session, group C: every board at 0 DRC warnings; hidden references accepted, assembly drawings in `build/fab/`; before it the holder session: battery seam 21.0 mm, bosses, riser DW-08-09-T-D-496, tower 0 clashes), branch `rev9-go`. Spec rev 9.1: `plans/keyboard.md`. Roadmap:
 `plans/roadmap.md`. **History (every session block until 2026-11-17, verbatim): `docs/history/next-until-2026-11-17.md`:
 not read at session start, grep it when a detail is missing.** Firmware rules and constants: `firmware/RULES.md`,
 pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `tools/all.sh` (`--fab` also writes
 `build/fab/`). M0-M3b drawing, routing and CAD are done; nothing is printed, ordered or measured.
+
+## PCB session 7 (2026-12-17): left + numpad as one panel
+- **User, options UI (both boards shown as a panel in KiCad first):** **mouse bites** (not chosen: V-cut, tabs without holes); **drawn by us**
+  (not chosen: JLCPCB's engineers on request, two separate orders); **frame on all four sides** (not chosen: rails at the rear and front
+  with a strip between the boards; rails without a strip); **5 panels, 2 assembled**. Then: **PCBWay is an option beside JLCPCB** (a friend uses it).
+- V-cut is out for a reason, not a taste: JLCPCB cuts only straight horizontal or vertical lines across the whole panel, left has three
+  slanted edges, and it wants 0.4 mm of free copper at the edge (we have 0.3).
+- **`tools/pcb_panel.py`** builds `build/panel/left-numpad/left-numpad.kicad_pcb` (generated, not committed; hardware/left and hardware/numpad stay
+  the only source) and checks it, about 55 s; a step of `tools/all.sh`. The boards are moved as text (pcbnew moves coordinates by 1 nm). Checked
+  object by object in the Gerber and drill files: copper, mask, paste identical to 0 nm; text strokes to 1 nm, holes to the drill file's 1 um.
+  Tried against itself: a track end 10 nm off and one missing via are both found.
+- Numbers: numpad moved by 151.0 / 12.6 mm, both fronts on one line; gap 2 mm (between the boards 2 mm at the front, 10 mm at the rear, milled
+  out whole); tabs 5 mm, each 6 holes of 0.55 mm with 0.35 mm between; holes outside the outline, 0.30 mm to the nearest pour, 3.2 mm to the nearest
+  machine-placed part. **Stubs of up to 0.28 mm stay after breaking: file them flush** (the tray has 0.3 mm of play).
+- **No tab on left's split edge and numpad's outer edge:** the ROW5 track runs 0.57 mm inside both.
+- In front of both USB-C mouths the frame is open: 14 mm wide, 10.7 mm deep (left), 16.8 mm (numpad).
+- The panel fits the published rules of both houses (table at the top of the script). After the user's choice I changed 7 holes of 0.5 mm to 6 of
+  0.55 and moved the fiducials from 3.85 to 5.2 mm from the edge: PCBWay wants 0.35 mm between holes and 5 mm to the edge.
+- Order: **8 uploads, 5 assembled** (were 9 and 6). In the panel's BOM and placement file left's R1 is `L_R1`, numpad's `N_R1`. left and numpad are still
+  exported alone, as a fallback; they are not in `build/fab/_all`.
+- Case: nothing moved, no case file changed.
+- **Estimate again (`tools/cost_estimate.py`; not a quote): about EUR 1,060, between 900 and 1,360**, with VAT and hand parts, wireless included. Boards 248
+  (assumed), assembly fees 448 (JLCPCB's price page), parts 208 (catalogue of 2026-11-24), shipping 53 and hand parts 100 (assumed). Possible on top: keyboard
+  surcharge 57, fixtures 86. The old figures (920; 680-720 with the cuts) took about USD 10 of fees per assembled design; the
+  price page says USD 25.56 + 8.21 stencil + 1.53 per kind of part in the Standard service. The panel saves about USD 42 of fees, less JLCPCB's charge for two
+  different designs (shown only in their calculator). PCBWay publishes no prices for our boards.
+- **Found, not decided (user):**
+  1. **White mask forces the Standard service.** JLCPCB's Economic table (read through a page that lost some of its columns: check it in the
+     calculator) has 1.6 mm lead-free HASL in green, black, blue, purple, ENIG only in green. With another colour on left-numpad, right, pod and pod-power the
+     fees would be about USD 155 lower (about EUR 160 with VAT), if our parts are allowed there. hub-conn stays Standard (1 oz inner copper).
+  2. **pod (30 x 51) and pod-power (48 x 22 mm) are below Standard's least board size, 70 x 70 mm.** White + ENIG is not in Economic either.
+     Ways out: green + ENIG (Economic takes 10 x 10 mm up), or a panel of several copies.
+  3. Standard assembly wants rails and fiducials on single boards too (right, hub-conn, pod, pod-power): who adds them is in the questions. Nothing may stand
+     in front of the USB-C mouths or near pod's antenna edge.
+- The BOMs list every hot-swap socket on its own line (the key's name is its value): 77 lines for 19 kinds of part on the panel. JLCPCB matches by part
+  number; PCBWay wants one line per part, so join them before sending to PCBWay.
+- **For the next session (order decisions, no new board planned):** decide 1 and 2 above through the options UI with pictures or a table of costs; if pod and
+  pod-power need a panel, `tools/pcb_panel.py` is written for left + numpad only (mouth, edges and tabs by name) and has to be made general, pod's antenna
+  edge free of copper and fiducials; then `fab.py`, the questions and the estimate again. After that the user sends the questions.
+- Pictures (git-ignored): `build/views/panel-left-numpad-draft.png` (what the user chose from), `panel-left-numpad.png` (as built).
 
 ## PCB session 6 (2026-12-17): dial merged into `right`, dial board gone
 - **User, options UI (cut through the dial in FreeCAD, both boards first):** **15 mm shaft** (not chosen: 20 mm, knob 6 mm above the caps);
@@ -205,8 +245,7 @@ pin maps `firmware/{hub,pod,keys}-pinmap.json`. One command for all checks: `too
   1. usb-port into hub-conn: **done 2026-12-16** (block above).
   2. port-module into the key boards, one board per session: **done 2026-12-16/17** (blocks above), port-module is gone.
   3. hub-radio into hub-core: **done 2026-12-17** (session 5); dial into right: **done 2026-12-17** (session 6, block above).
-  4. **Next.** Case and panels: left + numpad as one panel (board-house question), cases updated, `tools/all.sh --fab all`,
-     estimate again.
+  4. left + numpad as one panel: **done 2026-12-17** (session 7, block above); no case file changed; estimate made again.
 
 ## Receptacle session (2026-11-24/25): Shou Han TYPE-C 24P QCHT replaces the Amphenol 12401548E4-2A
 - Drawings (`build/ds/usbc24/`, git-ignored): Amphenol 12401598E4#2A customer drawing rev 4 (2020-08-20); Shou Han
@@ -913,6 +952,8 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   longest ESD stub, run after hub-conn and key board routing. `tools/pcb_plate.py [left right numpad]` plates: re-run after a key
   board is placed again (`--check`, `--dump`). `tools/case_dump.py [names]` -> `build/case/<name>.json`: re-run after a key
   board or plate changes, before build_case.
+- `tools/pcb_panel.py` (KiCad's Python, ~55 s) the panel left + numpad in `build/panel/left-numpad/` with its checks: after any change to left or numpad;
+  `python3 tools/cost_estimate.py` (after fab.py) the cost estimate.
 - `python3 tools/fab.py [board ...]` gerbers/CPL/BOM/notes in `build/fab/<board>/` (skips boards with DRC/open/parity errors).
 - Sims (ngspice, decks in `build/sim/`): `tools/sim_switchover.py` (Schottky default, `input=lm74610` for old), `sim_priority.py`
   (record only, no longer matches the board), `sim_crowbar.py` (record).
@@ -983,7 +1024,7 @@ KiCad helpers; `.venv/bin/python3.15` for matplotlib render), `python3` plain, F
   front edge; desk to palm rest's highest point and to left Alt cap).
 - Look at the key boards, hub boards and re-routed boards in KiCad (open `hardware/<name>/<name>.kicad_pro`, PCB editor,
   Inspect > Design Rules Checker, View > 3D Viewer); the user said "all looks good" only on renders and the FreeCAD section.
-- Send `docs/board-house-questions.md` to the board house and bring the answers; a real quote (costs so far are estimates).
+- Send `docs/board-house-questions.md` to JLCPCB and / or PCBWay and bring the answers; a real quote (costs so far are estimates).
 - Order options are chosen (2026-11-24, D7 block above); say so if the quote changes your mind.
 
 ## Open: before ordering PCBs
